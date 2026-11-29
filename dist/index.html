@@ -620,6 +620,10 @@ html,body{overflow:hidden;overscroll-behavior:none}
 .set{padding:0;gap:3px;border:0}.set>label{font-size:clamp(.7rem,3.3vh,.85rem);margin:0}
 .seg button{min-height:clamp(32px,9.2vh,42px);font-size:clamp(.74rem,3.4vh,.88rem);padding:0 6px}
 .note{font-size:.68rem;min-height:1em;margin:0}
+/* power saver / lite mode */
+html.lite .stars span,html.lite .mcloud,html.lite .castle .flag,html.lite .castle .win,html.lite .demo .fg,html.lite .demo .rg,html.lite .tapPlaque *,html.lite .crest .shield,html.lite .skipb,html.lite .rchip svg,html.lite .mbtn,html.lite .gbtn{animation:none!important}
+html.lite .modal,html.lite .sheet,html.lite .setsheet,html.lite .pc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lite .modal{background:rgba(5,13,36,.84)}
 /* ===== v21: tuned for short wide viewers (~690x300) up to full phones; vh-based sizing ===== */
 :root{--vh1:1vh}
 /* profile: vertical form panel, centred, scrolls if needed */
@@ -937,6 +941,7 @@ function applyLang(){document.documentElement.lang=LANG;const a=document.getElem
 
 // ---- strings for the strategic rules (override/extend 00-i18n.js) ----
 Object.assign(I18N.ar,{
+s_psave:'وضع توفير الطاقة',d_psave:'يقلل الإطارات والدقة والحركات لتخفيف حرارة الجهاز والبطارية.',ps0:'تلقائي',ps1:'تشغيل',ps2:'إيقاف',
 b_gear:'زر الإعدادات',b_skip:'زر تخطي الدور',b_help:'زر المساعدة',b_chat:'زر الدردشة',b_zin:'زر التكبير',b_zout:'زر التصغير',b_zfit:'زر العودة لقلعتي',bsec:'حجم أزرار التحكم',lay_edit:'تعديل أماكن الأزرار',lay_reset:'إعادة الأزرار للوضع الافتراضي',lay_title:'وضع تعديل الأزرار: اسحب أي زر لنقله',lay_save:'حفظ',lay_def:'الافتراضي',lay_cancel:'إلغاء',lay_saved:'تم حفظ أماكن الأزرار',lay_rst:'أُعيدت الأزرار للوضع الافتراضي',lay_ovl:'لا يمكن وضع الزر فوق زر آخر',
 s_hudOp:'شفافية أزرار اللعب',d_hudOp:'تتحكم في وضوح أزرار الواجهة أثناء اللعب.',
 st_pick:'دورك: اختر أرضًا مضيئة',
@@ -959,6 +964,7 @@ h5t:'النصر الاستراتيجي',h5d:'استولِ على القلعة ا
 h6t:'النقاط',h6d:'10 لكل أرض، 5 لكل هجوم ناجح، 25 لكل تحدٍّ ناجح، و40 لمالك القلعة الخضراء.',h7t:'نهاية الجولات',h7d:'إن لم يفز أحد استراتيجيًا، يفوز صاحب أعلى نقاط بعد آخر جولة.',
 f_shield:'القلعة الخضراء'});
 Object.assign(I18N.en,{
+s_psave:'Power saver',d_psave:'Lowers frame rate, resolution and animations to cut heat and battery use.',ps0:'Auto',ps1:'On',ps2:'Off',
 b_gear:'Settings button',b_skip:'Skip-turn button',b_help:'Help button',b_chat:'Chat button',b_zin:'Zoom in',b_zout:'Zoom out',b_zfit:'Back to my castle',bsec:'Control button size',lay_edit:'Edit button positions',lay_reset:'Reset buttons to default',lay_title:'Layout mode: drag any button to move it',lay_save:'Save',lay_def:'Default',lay_cancel:'Cancel',lay_saved:'Button layout saved',lay_rst:'Buttons reset to default',lay_ovl:'A button cannot sit on top of another',
 s_hudOp:'Game button opacity',d_hudOp:'Controls how solid the in-game buttons look.',
 st_pick:'Your turn: pick a glowing land',
@@ -1212,7 +1218,7 @@ BANK.push(...[["art",1,"من رسم لوحة العشاء الأخير؟","لي�
 
 // ---------- settings ----------
 const RMQ=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-const DEF={name:'',opps:3,ai:1,map:3,rounds:14,qdiff:0,timer:20,turnTime:30,hudOp:100,btnScale:{},btnPos:{},speed:1,cats:Object.keys(CATS),lang:'ar',confirmTap:true,pressFx:true,haptics:true,hints:true,invertPan:false,zoomBtns:true,panSens:100,zoomSens:100,quality:(navigator.hardwareConcurrency||8)<=4?1:2,bgQuality:2,fx:2,shadows:true,anim:true,reduce:RMQ,perf:false,mute:false,hero:'knight',voiceOn:true,voiceVol:.9,chatOn:true,masterVol:.9,musVol:.5,sfxVol:.7,uiVol:.6,showHints:true,confirmAns:false,showCorrect:true,showProgress:true,confirmExit:true,textSize:100,contrast:false,labels:false,symbols:true,font:'cairo'};
+const DEF={name:'',opps:3,ai:1,map:3,rounds:14,qdiff:0,timer:20,turnTime:30,hudOp:100,psave:0,btnScale:{},btnPos:{},speed:1,cats:Object.keys(CATS),lang:'ar',confirmTap:true,pressFx:true,haptics:true,hints:true,invertPan:false,zoomBtns:true,panSens:100,zoomSens:100,quality:(navigator.hardwareConcurrency||8)<=4?1:2,bgQuality:2,fx:2,shadows:true,anim:true,reduce:RMQ,perf:false,mute:false,hero:'knight',voiceOn:true,voiceVol:.9,chatOn:true,masterVol:.9,musVol:.5,sfxVol:.7,uiVol:.6,showHints:true,confirmAns:false,showCorrect:true,showProgress:true,confirmExit:true,textSize:100,contrast:false,labels:false,symbols:true,font:'cairo'};
 let ST=(function(){try{const r=JSON.parse(localStorage.getItem('qk-settings')||'null');const s=Object.assign({},DEF,r||{});if(s.v!==14){s.v=14;s.opps=3;}s.cats=(s.cats||[]).filter(c=>CATS[c]);if(!s.cats.length)s.cats=DEF.cats.slice();return s;}catch(e){return Object.assign({},DEF);}})();
 function saveST(){try{localStorage.setItem('qk-settings',JSON.stringify(ST));}catch(e){}}
 // ---------- audio ----------
@@ -1340,7 +1346,8 @@ function renderBase(map){}
 // ---------- state / camera / render ----------
 const PCOL=['#269BFF','#F15B50','#b36bff','#F5BD35'];const NEUT_GREEN='#3fae4a';
 const reduced=()=>!!(ST.reduce||ST.perf);
-function GX(){const p=ST.perf,q=p?0:ST.quality,bg=p?0:ST.bgQuality,fx=p?0:ST.fx;return{dpr:[1,1.5,2][q],os:[1,1.5,2][q],bg:bg,cloudN:bg===0?0:bg===1?3:6,motes:bg===2?22:0,shadows:ST.shadows&&!p,fx:[.35,.7,1][fx]};}
+function psOn(){return ST.psave===1||(ST.psave!==2&&!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches));}
+function GX(){const p=ST.perf,q=p?0:ST.quality,bg=p?0:ST.bgQuality,fx=p?0:ST.fx;return{dpr:Math.min([1,1.5,2][q],psOn()?1.25:2),os:[1,1.5,2][q],bg:bg,cloudN:bg===0?0:bg===1?3:6,motes:bg===2?22:0,shadows:ST.shadows&&!p,fx:[.35,.7,1][fx]};}
 const cv=$('#map'),cx=cv.getContext('2d');
 let G=null,W=0,H=0,dpr=1,lastT=0,clock=0;
 const cam={x:0,y:0,z:1,tx:0,ty:0,tz:1,min:.1,max:4,fit:.3};
@@ -1411,7 +1418,15 @@ function drawWorldFront(c,gx,dt,s){
  if(gx.cloudN&&G.sky){G.sky.forEach(cl=>{if(!cl.front)return;if(!reduced()&&!G.paused){cl.x+=cl.v*1.5*dt;if(cl.x>MAP_W+460)cl.x=-460;}if(cl.y<MAP_H-40&&cl.y>40)return;skyCloud(c,cl,.45);});}
  if(gx.shadows&&!reduced()){c.save();for(let i=0;i<3;i++){const x=((clock*22+i*620)%(MAP_W+900))-450;const g=c.createLinearGradient(x-90,0,x+90,MAP_H);g.addColorStop(0,'rgba(255,244,200,0)');g.addColorStop(.5,'rgba(255,244,200,.07)');g.addColorStop(1,'rgba(255,244,200,0)');c.fillStyle=g;c.beginPath();c.moveTo(x-40,0);c.lineTo(x+40,0);c.lineTo(x-230,MAP_H);c.lineTo(x-330,MAP_H);c.closePath();c.fill();}c.restore();}
  if(!reduced()){c.save();c.lineCap='round';c.lineJoin='round';BIRDS.forEach(b=>{if(!G.paused){b.x+=b.v*dt;if(b.x>MAP_W+260)b.x=-260;}const f=Math.sin(clock*7+b.ph)*.55,sz=b.sz*Math.max(1,s*.7);c.strokeStyle='rgba(20,40,80,.55)';c.lineWidth=2*Math.max(1,s*.6);c.beginPath();c.moveTo(b.x-sz,b.y-sz*f);c.quadraticCurveTo(b.x-sz*.4,b.y-sz*.1,b.x,b.y);c.quadraticCurveTo(b.x+sz*.4,b.y-sz*.1,b.x+sz,b.y-sz*f);c.stroke();});c.restore();}}
-function frame(t){requestAnimationFrame(frame);if(!G||G.demo)return;const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(!G.paused&&!reduced())clock+=dt;resize();const gx=GX(),B=G.map.bounds,now=performance.now();
+const PERF=window.__perf={draws:0,skipped:0};let lastDraw=0,lastIn=0;
+['pointerdown','pointermove','wheel','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=performance.now();},{passive:true}));
+function modalOpen(){return['qmodal','setModal','helpModal','statsModal','endModal'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden;})||!!document.getElementById('layEd');}
+setInterval(()=>{document.documentElement.classList.toggle('lite',psOn()||modalOpen());},400);
+function frame(t){requestAnimationFrame(frame);if(!G||G.demo||document.hidden)return;
+ if(modalOpen()){PERF.skipped++;return;}
+ const busy=t-lastIn<900||Math.abs(cam.tx-cam.x)>.4||Math.abs(cam.ty-cam.y)>.4||Math.abs(cam.tz-cam.z)>.002||(G.effects&&G.effects.length)||(G.parts&&G.parts.length)||G.crown;
+ const gap=1000/(busy?(psOn()?45:60):(psOn()?24:30));if(t-lastDraw<gap-2)return;lastDraw=t;PERF.draws++;
+ const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(!G.paused&&!reduced())clock+=dt;resize();const gx=GX(),B=G.map.bounds,now=performance.now();
  cam.tx=clamp(cam.tx,B.minX,B.maxX);cam.ty=clamp(cam.ty,B.minY,B.maxY);
  const k=Math.min(1,dt*10);cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;cam.z+=(cam.tz-cam.z)*k;
  const c=cx,u=1/cam.z,s=clamp(u*.85,.9,5);c.setTransform(dpr,0,0,dpr,0,0);
@@ -1808,7 +1823,7 @@ function applyAll(){LANG=ST.lang==='en'?'en':'ar';applyLang();try{ktLang();}catc
 // ---------- settings ----------
 const SCHEMA=[
 {id:'control',icon:'🎮',items:[{k:'confirmTap',t:'sw'},{k:'pressFx',t:'sw'},{k:'haptics',t:'sw'},{k:'hints',t:'sw'},{k:'invertPan',t:'sw'},{k:'zoomBtns',t:'sw'},{k:'panSens',t:'rg',min:50,max:200,u:'%'},{k:'zoomSens',t:'rg',min:50,max:200,u:'%'},{t:'hudbtns'}]},
-{id:'graphics',icon:'🖥',items:[{k:'quality',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'bgQuality',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'fx',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'shadows',t:'sw'},{k:'anim',t:'sw'},{k:'reduce',t:'sw'},{k:'perf',t:'sw'}]},
+{id:'graphics',icon:'🖥',items:[{k:'quality',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'bgQuality',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'fx',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'shadows',t:'sw'},{k:'anim',t:'sw'},{k:'reduce',t:'sw'},{k:'psave',t:'seg',o:[0,1,2],l:['ps0','ps1','ps2']},{k:'perf',t:'sw'}]},
 {id:'audio',icon:'🔊',items:[{k:'mute',t:'sw'},{k:'masterVol',t:'rg',vol:1},{k:'musVol',t:'rg',vol:1},{k:'sfxVol',t:'rg',vol:1},{k:'uiVol',t:'rg',vol:1},{k:'voiceVol',t:'rg',vol:1}]},
 {id:'game',icon:'⚙',items:[{k:'showHints',t:'sw'},{k:'confirmAns',t:'sw'},{k:'showCorrect',t:'sw'},{k:'speed',t:'seg',o:[1.5,1,.5],l:['slow','normal','fast']},{k:'showProgress',t:'sw'},{k:'confirmExit',t:'sw'},{k:'chatOn',t:'sw'},{k:'timer',t:'rg',min:10,max:45,u:'s'},{k:'turnTime',t:'rg',min:10,max:60,u:'s'},{k:'hudOp',t:'rg',min:30,max:100,u:'%'},{k:'quit',t:'btn'}]},
 {id:'lang',icon:'🌐',items:[{k:'lang',t:'sel',o:['ar','en'],l:['l_ar','l_en']}]},
@@ -1828,7 +1843,7 @@ function openSet(){SNAP=JSON.parse(JSON.stringify(ST));SETCAT='control';renderSe
 function closeSet(){show('#setModal',0);if(G)G.paused=false;}
 function cancelSet(){if(SNAP){Object.keys(SNAP).forEach(k=>ST[k]=SNAP[k]);if(G&&G.map)renderBase(G.map);applyAll();}closeSet();}
 function saveSet(){saveST();SNAP=null;closeSet();toast(t('saved'),1400);}
-function setVal(k,v){ST[k]=v;if(k==='quality'||k==='perf'){if(G&&G.map)renderBase(G.map);}applyAll();if(k==='lang'||k==='perf'||k==='reduce'||k==='quality'||k==='bgQuality'||k==='fx')renderSettings(true);}
+function setVal(k,v){ST[k]=v;if(k==='quality'||k==='perf'||k==='psave'){if(G&&G.map)renderBase(G.map);}applyAll();if(k==='lang'||k==='perf'||k==='reduce'||k==='quality'||k==='bgQuality'||k==='fx')renderSettings(true);}
 async function quitGame(){if(ST.confirmExit&&!(await confirmDlg(t('c_exit'))))return;saveST();SNAP=null;closeSet();toMenu();}
 $('#setNav').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;SETCAT=b.dataset.cat;SND.play('click');renderSettings();});
 $('#setBody').addEventListener('click',e=>{const sw=e.target.closest('.sw');if(sw){SND.play('click');setVal(sw.dataset.k,!ST[sw.dataset.k]);sw.setAttribute('aria-checked',String(!!ST[sw.dataset.k]));return;}

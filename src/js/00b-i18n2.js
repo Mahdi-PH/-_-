@@ -1,5 +1,6 @@
 // ---- strings for the strategic rules (override/extend 00-i18n.js) ----
 Object.assign(I18N.ar,{
+s_psave:'وضع توفير الطاقة',d_psave:'يقلل الإطارات والدقة والحركات لتخفيف حرارة الجهاز والبطارية.',ps0:'تلقائي',ps1:'تشغيل',ps2:'إيقاف',
 b_gear:'زر الإعدادات',b_skip:'زر تخطي الدور',b_help:'زر المساعدة',b_chat:'زر الدردشة',b_zin:'زر التكبير',b_zout:'زر التصغير',b_zfit:'زر العودة لقلعتي',bsec:'حجم أزرار التحكم',lay_edit:'تعديل أماكن الأزرار',lay_reset:'إعادة الأزرار للوضع الافتراضي',lay_title:'وضع تعديل الأزرار: اسحب أي زر لنقله',lay_save:'حفظ',lay_def:'الافتراضي',lay_cancel:'إلغاء',lay_saved:'تم حفظ أماكن الأزرار',lay_rst:'أُعيدت الأزرار للوضع الافتراضي',lay_ovl:'لا يمكن وضع الزر فوق زر آخر',
 s_hudOp:'شفافية أزرار اللعب',d_hudOp:'تتحكم في وضوح أزرار الواجهة أثناء اللعب.',
 st_pick:'دورك: اختر أرضًا مضيئة',
@@ -22,6 +23,7 @@ h5t:'النصر الاستراتيجي',h5d:'استولِ على القلعة ا
 h6t:'النقاط',h6d:'10 لكل أرض، 5 لكل هجوم ناجح، 25 لكل تحدٍّ ناجح، و40 لمالك القلعة الخضراء.',h7t:'نهاية الجولات',h7d:'إن لم يفز أحد استراتيجيًا، يفوز صاحب أعلى نقاط بعد آخر جولة.',
 f_shield:'القلعة الخضراء'});
 Object.assign(I18N.en,{
+s_psave:'Power saver',d_psave:'Lowers frame rate, resolution and animations to cut heat and battery use.',ps0:'Auto',ps1:'On',ps2:'Off',
 b_gear:'Settings button',b_skip:'Skip-turn button',b_help:'Help button',b_chat:'Chat button',b_zin:'Zoom in',b_zout:'Zoom out',b_zfit:'Back to my castle',bsec:'Control button size',lay_edit:'Edit button positions',lay_reset:'Reset buttons to default',lay_title:'Layout mode: drag any button to move it',lay_save:'Save',lay_def:'Default',lay_cancel:'Cancel',lay_saved:'Button layout saved',lay_rst:'Buttons reset to default',lay_ovl:'A button cannot sit on top of another',
 s_hudOp:'Game button opacity',d_hudOp:'Controls how solid the in-game buttons look.',
 st_pick:'Your turn: pick a glowing land',

@@ -19,7 +19,7 @@ function applyAll(){LANG=ST.lang==='en'?'en':'ar';applyLang();try{ktLang();}catc
 // ---------- settings ----------
 const SCHEMA=[
 {id:'control',icon:'🎮',items:[{k:'confirmTap',t:'sw'},{k:'pressFx',t:'sw'},{k:'haptics',t:'sw'},{k:'hints',t:'sw'},{k:'invertPan',t:'sw'},{k:'zoomBtns',t:'sw'},{k:'panSens',t:'rg',min:50,max:200,u:'%'},{k:'zoomSens',t:'rg',min:50,max:200,u:'%'},{t:'hudbtns'}]},
-{id:'graphics',icon:'🖥',items:[{k:'quality',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'bgQuality',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'fx',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'shadows',t:'sw'},{k:'anim',t:'sw'},{k:'reduce',t:'sw'},{k:'perf',t:'sw'}]},
+{id:'graphics',icon:'🖥',items:[{k:'quality',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'bgQuality',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'fx',t:'seg',o:[0,1,2],l:['q0','q1','q2']},{k:'shadows',t:'sw'},{k:'anim',t:'sw'},{k:'reduce',t:'sw'},{k:'psave',t:'seg',o:[0,1,2],l:['ps0','ps1','ps2']},{k:'perf',t:'sw'}]},
 {id:'audio',icon:'🔊',items:[{k:'mute',t:'sw'},{k:'masterVol',t:'rg',vol:1},{k:'musVol',t:'rg',vol:1},{k:'sfxVol',t:'rg',vol:1},{k:'uiVol',t:'rg',vol:1},{k:'voiceVol',t:'rg',vol:1}]},
 {id:'game',icon:'⚙',items:[{k:'showHints',t:'sw'},{k:'confirmAns',t:'sw'},{k:'showCorrect',t:'sw'},{k:'speed',t:'seg',o:[1.5,1,.5],l:['slow','normal','fast']},{k:'showProgress',t:'sw'},{k:'confirmExit',t:'sw'},{k:'chatOn',t:'sw'},{k:'timer',t:'rg',min:10,max:45,u:'s'},{k:'turnTime',t:'rg',min:10,max:60,u:'s'},{k:'hudOp',t:'rg',min:30,max:100,u:'%'},{k:'quit',t:'btn'}]},
 {id:'lang',icon:'🌐',items:[{k:'lang',t:'sel',o:['ar','en'],l:['l_ar','l_en']}]},
@@ -39,7 +39,7 @@ function openSet(){SNAP=JSON.parse(JSON.stringify(ST));SETCAT='control';renderSe
 function closeSet(){show('#setModal',0);if(G)G.paused=false;}
 function cancelSet(){if(SNAP){Object.keys(SNAP).forEach(k=>ST[k]=SNAP[k]);if(G&&G.map)renderBase(G.map);applyAll();}closeSet();}
 function saveSet(){saveST();SNAP=null;closeSet();toast(t('saved'),1400);}
-function setVal(k,v){ST[k]=v;if(k==='quality'||k==='perf'){if(G&&G.map)renderBase(G.map);}applyAll();if(k==='lang'||k==='perf'||k==='reduce'||k==='quality'||k==='bgQuality'||k==='fx')renderSettings(true);}
+function setVal(k,v){ST[k]=v;if(k==='quality'||k==='perf'||k==='psave'){if(G&&G.map)renderBase(G.map);}applyAll();if(k==='lang'||k==='perf'||k==='reduce'||k==='quality'||k==='bgQuality'||k==='fx')renderSettings(true);}
 async function quitGame(){if(ST.confirmExit&&!(await confirmDlg(t('c_exit'))))return;saveST();SNAP=null;closeSet();toMenu();}
 $('#setNav').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;SETCAT=b.dataset.cat;SND.play('click');renderSettings();});
 $('#setBody').addEventListener('click',e=>{const sw=e.target.closest('.sw');if(sw){SND.play('click');setVal(sw.dataset.k,!ST[sw.dataset.k]);sw.setAttribute('aria-checked',String(!!ST[sw.dataset.k]));return;}

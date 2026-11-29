@@ -620,6 +620,10 @@ html,body{overflow:hidden;overscroll-behavior:none}
 .set{padding:0;gap:3px;border:0}.set>label{font-size:clamp(.7rem,3.3vh,.85rem);margin:0}
 .seg button{min-height:clamp(32px,9.2vh,42px);font-size:clamp(.74rem,3.4vh,.88rem);padding:0 6px}
 .note{font-size:.68rem;min-height:1em;margin:0}
+/* power saver / lite mode */
+html.lite .stars span,html.lite .mcloud,html.lite .castle .flag,html.lite .castle .win,html.lite .demo .fg,html.lite .demo .rg,html.lite .tapPlaque *,html.lite .crest .shield,html.lite .skipb,html.lite .rchip svg,html.lite .mbtn,html.lite .gbtn{animation:none!important}
+html.lite .modal,html.lite .sheet,html.lite .setsheet,html.lite .pc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lite .modal{background:rgba(5,13,36,.84)}
 /* ===== v21: tuned for short wide viewers (~690x300) up to full phones; vh-based sizing ===== */
 :root{--vh1:1vh}
 /* profile: vertical form panel, centred, scrolls if needed */
