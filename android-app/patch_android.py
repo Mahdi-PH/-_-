@@ -43,3 +43,19 @@ public class MainActivity extends BridgeActivity {
 }
 ''', encoding='utf-8')
 print('patched', mf, java)
+
+# ---- launcher icons ----
+import shutil, os
+res = root / 'res'
+for d in pathlib.Path('icons').iterdir():
+    tgt = res / d.name
+    tgt.mkdir(parents=True, exist_ok=True)
+    for old in list(tgt.glob('ic_launcher*')):
+        old.unlink()
+    for f in d.glob('*.png'):
+        shutil.copy(f, tgt / f.name)
+anydpi = res / 'mipmap-anydpi-v26'
+anydpi.mkdir(parents=True, exist_ok=True)
+for name in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+    (anydpi / name).write_text('<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@mipmap/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n', encoding='utf-8')
+print('icons installed')
