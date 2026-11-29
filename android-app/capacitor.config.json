@@ -1,0 +1,7 @@
+{
+  "appId": "com.knowledgecastles.app",
+  "appName": "قلاع المعرفة",
+  "webDir": "www",
+  "backgroundColor": "#050d24",
+  "android": { "allowMixedContent": false }
+}
