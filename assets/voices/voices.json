@@ -1,0 +1,121 @@
+[
+{
+"id": "m0a",
+"gender": "m",
+"voice": "",
+"title": "نصرٌ عظيم",
+"file": "m_ar_1.mp3"
+},
+{
+"id": "m0b",
+"gender": "m",
+"voice": "",
+"title": "هها، أخذتها!",
+"file": "m_ar_2.mp3"
+},
+{
+"id": "m0c",
+"gender": "m",
+"voice": "",
+"title": "أنا الملك",
+"file": "m_ar_3.mp3"
+},
+{
+"id": "m1",
+"gender": "m",
+"voice": "Victor",
+"title": "It's a victory… ha ha ha!",
+"file": "m_victor_victory.mp3"
+},
+{
+"id": "m2",
+"gender": "m",
+"voice": "Victor",
+"title": "I've taken it!",
+"file": "m_victor_taken_it.mp3"
+},
+{
+"id": "m3",
+"gender": "m",
+"voice": "Victor",
+"title": "Come on, pro!",
+"file": "m_victor_come_on_pro.mp3"
+},
+{
+"id": "m4",
+"gender": "m",
+"voice": "Victor",
+"title": "Is this what you have?",
+"file": "m_victor_is_this_what_you_have.mp3"
+},
+{
+"id": "m5",
+"gender": "m",
+"voice": "Victor",
+"title": "I have taken the whole realm!",
+"file": "m_victor_whole_realm.mp3"
+},
+{
+"id": "m6",
+"gender": "m",
+"voice": "Victor",
+"title": "I'm the champion!",
+"file": "m_victor_champion.mp3"
+},
+{
+"id": "m7",
+"gender": "m",
+"voice": "Jack",
+"title": "I'm the champion!",
+"file": "m_jack_champion.mp3"
+},
+{
+"id": "m8",
+"gender": "m",
+"voice": "",
+"title": "Ha ha… be easy",
+"file": "m_ha_ha_be_easy.mp3"
+},
+{
+"id": "m9",
+"gender": "m",
+"voice": "",
+"title": "It's a… yyyyy",
+"file": "m_its_a_yyyyy.mp3"
+},
+{
+"id": "f1",
+"gender": "f",
+"voice": "Victoria",
+"title": "It's a victory!",
+"file": "f_victoria_victory.mp3"
+},
+{
+"id": "f2",
+"gender": "f",
+"voice": "Victoria",
+"title": "I've got it!",
+"file": "f_victoria_got_it.mp3"
+},
+{
+"id": "f3",
+"gender": "f",
+"voice": "Victoria",
+"title": "I'm the champion!",
+"file": "f_victoria_champion.mp3"
+},
+{
+"id": "f4",
+"gender": "f",
+"voice": "Victoria",
+"title": "I've taken the whole realm!",
+"file": "f_victoria_whole_realm.mp3"
+},
+{
+"id": "f5",
+"gender": "f",
+"voice": "Victoria",
+"title": "Easy one!",
+"file": "f_victoria_easy_one.mp3"
+}
+]
