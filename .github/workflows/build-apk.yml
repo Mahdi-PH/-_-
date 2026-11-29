@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['dist/index.html', 'android-app/**', '.github/workflows/build-apk.yml']
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -28,3 +30,10 @@ jobs:
         with:
           name: knowledge-castles-apk
           path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish release with APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk knowledge-castles.apk
+          gh release delete latest-apk --yes --cleanup-tag || true
+          gh release create latest-apk knowledge-castles.apk --title "قلاع المعرفة — APK" --notes "نسخة أندرويد تجريبية (أفقي فقط). نزّل knowledge-castles.apk وثبّته." --target ${{ github.sha }}
