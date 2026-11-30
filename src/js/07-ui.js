@@ -13,7 +13,7 @@ function buildCats(){$('#catSeg').innerHTML=Object.keys(CATS).map(k=>'<button da
 function syncUI(){document.querySelectorAll('.seg[data-k]').forEach(s=>{const v=ST[s.dataset.k];s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(parseFloat(b.dataset.v)===v)));});
  $('#catSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(ST.cats.includes(b.dataset.c))));
  $('#sRounds').value=ST.rounds;$('#oRounds').textContent=ST.rounds;$('#sTimer').value=ST.timer;$('#oTimer').textContent=ST.timer+' '+t('sec');document.querySelectorAll('#setup input[type=range]').forEach(fillRange);}
-function applyAll(){LANG=ST.lang==='en'?'en':'ar';applyLang();try{ktLang();}catch(e){}const h=document.documentElement;
+function applyAll(){LANG=ST.lang==='en'?'en':'ar';applyLang();const h=document.documentElement;
  h.classList.toggle('hc',!!ST.contrast);h.classList.toggle('rm',reduced());h.classList.toggle('noanim',!ST.anim);h.classList.toggle('nopress',!ST.pressFx);h.classList.toggle('labels',!!ST.labels);
  h.style.setProperty('--hudop',String(Math.max(.3,Math.min(1,(ST.hudOp==null?100:ST.hudOp)/100))));h.dataset.font=ST.font;h.style.fontSize=(16*ST.textSize/100)+'px';SND.apply();buildCats();syncUI();renderMenu();hudVis();try{applyHudBtns();}catch(e){}if(inGame()){updateHud();}}
 // ---------- settings ----------

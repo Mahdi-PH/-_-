@@ -1,3 +1,4 @@
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>قلاع المعرفة</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Tajawal:wght@500;700;800&family=Reem+Kufi:wght@600;700&display=swap">
 <style>
@@ -786,16 +787,11 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 #setup.fr #sGo{display:none}
 #mTribes svg{width:1.1em;height:1.1em}
 /* title overlay: landscape = full-bleed cover, portrait = cropped centre strip over a blurred backdrop */
-#ktTitle{position:fixed;inset:0;z-index:99999;background:#0b1d3a;overflow:hidden;direction:ltr}
-#ktw{position:absolute;left:0;top:0;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
-#ktcam{position:absolute;inset:0;transform-origin:50% 46%;will-change:transform}
+#ktTitle{position:fixed;inset:0;z-index:99999;background:linear-gradient(#1f7fe0,#6bb8f5);overflow:hidden;direction:ltr;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-sizing:border-box}
+#ktw{position:relative;width:min(calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),calc(100vh*var(--ar,2.2234)));width:min(calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),calc(100dvh*var(--ar,2.2234)));aspect-ratio:var(--ar,2.2234);overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
+#ktcam{position:absolute;inset:0;transform-origin:50% 42%;will-change:transform}
 #ktcam img,#ktcam canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ktfx{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-#kttap{position:absolute;left:34.4%;top:77%;width:31.4%;height:10.6%;cursor:pointer}
-#ktpatch{position:absolute;left:4%;top:8%;width:92%;height:84%;display:none;align-items:center;justify-content:center;border-radius:24px;background:linear-gradient(180deg,#014cb5 0%,#023a96 45%,#012b78 100%);box-shadow:0 0 12px 8px rgba(1,50,130,.9);transition:transform 150ms ease-out}
-#ktTitle.en #ktpatch{display:flex}
-#ktpatch b{font-family:'Cairo','Tajawal',sans-serif;font-weight:900;font-size:var(--ktfs,40px);line-height:1;white-space:nowrap;background:linear-gradient(180deg,#fff3b8,#ffd25a 45%,#e8960f);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #6b3a05) drop-shadow(0 0 8px rgba(255,190,60,.7))}
-#kttap:hover #ktpatch{transform:scale(1.04)}#kttap:active #ktpatch{transform:scale(.97)}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>
@@ -887,6 +883,6 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 <div id="endModal" class="modal" hidden><div class="sheet pad"><h2 id="endTitle"></h2><div id="endBody"></div>
 <div class="botrow" style="margin-top:10px"><button class="gbtn" id="endAgain" data-i="again"></button><button class="gbtn ghost" id="endMenu" data-i="tomenu"></button></div></div></div>
 </div>
-<div id="ktTitle" role="dialog" aria-label="قلاع المعرفة"><div id="ktw" tabindex="0" role="button" aria-label="اضغط للعب"><div id="ktcam"><img id="ktbg" alt="قلاع المعرفة" src="__TITLE_DATA_URI__"><canvas id="ktc"></canvas><div id="kttap" role="button" aria-label="اضغط للعب"><span id="ktpatch" aria-hidden="true"><b>Tap to play</b></span></div></div><div id="ktfx"></div></div></div>
+<div id="ktTitle"><div id="ktw" tabindex="0" role="button" aria-label="قلاع المعرفة"><div id="ktcam"><img id="ktbg" alt="قلاع المعرفة" src="__TITLE_DATA_URI__"><canvas id="ktc"></canvas></div><div id="ktfx"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>try{if(sessionStorage.getItem('kc-title')){var _t=document.getElementById('ktTitle');_t&&_t.remove();}}catch(e){}</script>
