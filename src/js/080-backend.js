@@ -1,0 +1,102 @@
+// ---- Tribes backend: same API for the local demo store and Supabase ----
+const XPL={level:xp=>Math.floor(Math.sqrt(Math.max(0,xp)/60))+1,base:l=>60*(l-1)*(l-1)};
+const rcode=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s;};
+const BErr=c=>{const e=new Error(c);e.code=c;return e;};
+const EMBLEMS=[['🛡️','#2a74e8','#0d3f9e'],['🦁','#c9302c','#7a1410'],['🐉','#2e9e5b','#115a2f'],['🦅','#c58a2a','#6b4208'],['👑','#8e44ad','#4a1d63'],['⚔️','#5b6b86','#2a3447']];
+// ===== local demo backend (localStorage + BroadcastChannel) =====
+const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('kc-bus'):null,subs={};let uid=null,myProfile=null;
+ const db=()=>{try{return Object.assign({users:{},tribes:{},msgs:{},rooms:{}},JSON.parse(localStorage.getItem(K)||'{}'));}catch(e){return{users:{},tribes:{},msgs:{},rooms:{}};}};
+ const put=d=>localStorage.setItem(K,JSON.stringify(d));
+ const emit=(topic,payload)=>{(subs[topic]||[]).slice().forEach(f=>{try{f(payload);}catch(e){}});if(bc)try{bc.postMessage({topic,payload});}catch(e){}};
+ if(bc)bc.onmessage=e=>{const{topic,payload}=e.data||{};(subs[topic]||[]).slice().forEach(f=>{try{f(payload);}catch(x){}});};
+ const sub=(topic,f)=>{(subs[topic]=subs[topic]||[]).push(f);return()=>{subs[topic]=(subs[topic]||[]).filter(x=>x!==f);};};
+ const tview=(d,t)=>{const m=Object.values(d.users).filter(u=>u.tribeId===t.id);return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0)});};
+ const need=d=>{const u=d.users[uid];if(!u)throw BErr('noprofile');return u;};
+ return{kind:'local',
+  async init(p){uid=window.__kcUid||null;if(!uid)try{uid=localStorage.getItem('kc-uid');}catch(e){}if(!uid){uid='u'+rcode(10);try{localStorage.setItem('kc-uid',uid);}catch(e){}}return this.saveProfile(p);},
+  async saveProfile(p){const d=db(),u=d.users[uid]||{uid,xp:0,tribeId:null};Object.assign(u,{name:p.name,username:p.user,av:p.av==null?0:p.av,seen:Date.now()});d.users[uid]=u;put(d);myProfile=u;return Object.assign({},u);},
+  async me(){const d=db(),u=d.users[uid];if(u){u.seen=Date.now();put(d);}return u?Object.assign({},u):null;},
+  async beat(){const d=db();if(d.users[uid]){d.users[uid].seen=Date.now();put(d);}},
+  uid:()=>uid,
+  async tribeCreate({name,desc,emblem,privacy}){const d=db(),u=need(d);name=(name||'').trim();if(name.length<3||name.length>20)throw BErr('invalid');if(u.tribeId)throw BErr('member');
+   if(Object.values(d.tribes).some(t=>t.name.toLowerCase()===name.toLowerCase()))throw BErr('exists');
+   let code;do code=rcode(6);while(Object.values(d.tribes).some(t=>t.code===code));
+   const t={id:'t'+rcode(8),code,name,desc:(desc||'').slice(0,80),emblem:emblem|0,privacy:privacy==='code'?'code':'open',leader:uid,matches:0,wins:0,created:Date.now()};d.tribes[t.id]=t;u.tribeId=t.id;u.role='leader';put(d);emit('tribe:'+t.id,0);return tview(d,t);},
+  async tribeGet(id){const d=db(),t=d.tribes[id];return t?tview(d,t):null;},
+  async tribeByCode(c){const d=db(),t=Object.values(d.tribes).find(x=>x.code===(c||'').trim().toUpperCase());return t?tview(d,t):null;},
+  async tribeSearch(q){const d=db();q=(q||'').trim().toLowerCase();return Object.values(d.tribes).filter(t=>!q||t.name.toLowerCase().includes(q)||t.code.toLowerCase()===q).slice(0,30).map(t=>tview(d,t));},
+  async tribeJoin({id,code}){const d=db(),u=need(d);if(u.tribeId)throw BErr('member');const t=code?Object.values(d.tribes).find(x=>x.code===code.trim().toUpperCase()):d.tribes[id];if(!t)throw BErr('notfound');
+   if(!code&&t.privacy==='code')throw BErr('forbidden');if(Object.values(d.users).filter(x=>x.tribeId===t.id).length>=50)throw BErr('full');
+   u.tribeId=t.id;u.role='member';put(d);emit('tribe:'+t.id,0);this.msgSend(t.id,{type:'sys',text:'join',data:{name:u.name}});return tview(d,t);},
+  async tribeLeave(){const d=db(),u=need(d),tid=u.tribeId;if(!tid)return;const t=d.tribes[tid];u.tribeId=null;u.role=null;
+   const rest=Object.values(d.users).filter(x=>x.tribeId===tid);
+   if(!rest.length){delete d.tribes[tid];}else if(t.leader===uid){t.leader=rest.sort((a,b)=>(b.xp||0)-(a.xp||0))[0].uid;rest.forEach(x=>x.role=x.uid===t.leader?'leader':'member');}
+   put(d);emit('tribe:'+tid,0);},
+  async tribeMembers(id){const d=db(),t=d.tribes[id];if(!t)return[];const now=Date.now();return Object.values(d.users).filter(u=>u.tribeId===id).map(u=>({uid:u.uid,name:u.name,username:u.username,av:u.av,xp:u.xp||0,role:u.uid===t.leader?'leader':'member',online:now-(u.seen||0)<20000})).sort((a,b)=>(a.role==='leader'?-1:b.role==='leader'?1:b.xp-a.xp));},
+  async tribeKick(target){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');const x=d.users[target];if(x&&x.tribeId===t.id&&target!==uid){x.tribeId=null;x.role=null;put(d);emit('tribe:'+t.id,0);}},
+  async tribeTransfer(target){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');if(d.users[target]&&d.users[target].tribeId===t.id){t.leader=target;put(d);emit('tribe:'+t.id,0);}},
+  async tribeUpdate({name,privacy}){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');if(name!=null){name=name.trim();if(name.length<3||name.length>20)throw BErr('invalid');if(Object.values(d.tribes).some(x=>x.id!==t.id&&x.name.toLowerCase()===name.toLowerCase()))throw BErr('exists');t.name=name;}if(privacy)t.privacy=privacy==='code'?'code':'open';put(d);emit('tribe:'+t.id,0);return tview(d,t);},
+  async msgList(tid){const d=db();return(d.msgs[tid]||[]).slice(-60);},
+  async msgSend(tid,m){const d=db(),u=d.users[uid];if(!u||u.tribeId!==tid)throw BErr('forbidden');const list=d.msgs[tid]=d.msgs[tid]||[];const msg={id:Date.now()+'-'+rcode(4),uid,name:u.name,av:u.av,type:m.type||'text',text:String(m.text||'').slice(0,300),data:m.data||null,t:Date.now()};list.push(msg);if(list.length>200)list.splice(0,list.length-200);put(d);emit('msg:'+tid,msg);return msg;},
+  msgSub:(tid,f)=>sub('msg:'+tid,f),tribeSub:(tid,f)=>sub('tribe:'+tid,f),
+  async roomCreate(tid,settings){const d=db(),u=need(d);if(u.tribeId!==tid)throw BErr('forbidden');let code;do code=rcode(5);while(d.rooms[code]);const r={code,tribeId:tid,host:uid,settings,state:'lobby',players:[{uid,name:u.name,av:u.av,ready:true}],created:Date.now()};d.rooms[code]=r;put(d);emit('rooms:'+tid,0);return r;},
+  async roomGet(code){return db().rooms[(code||'').trim().toUpperCase()]||null;},
+  async roomList(tid){const d=db();return Object.values(d.rooms).filter(r=>r.tribeId===tid&&r.state==='lobby'&&Date.now()-r.created<3600e3);},
+  async roomJoin(code){const d=db(),u=need(d),r=d.rooms[(code||'').trim().toUpperCase()];if(!r)throw BErr('notfound');if(r.tribeId!==u.tribeId)throw BErr('forbidden');if(r.players.some(p=>p.uid===uid))return r;if(r.state!=='lobby')throw BErr('started');if(r.players.length>=r.settings.players)throw BErr('full');r.players.push({uid,name:u.name,av:u.av,ready:false});put(d);emit('room:'+r.code,r);return r;},
+  async roomLeave(code){const d=db(),r=d.rooms[code];if(!r)return;r.players=r.players.filter(p=>p.uid!==uid);if(!r.players.length)delete d.rooms[code];else if(r.host===uid)r.host=r.players[0].uid;put(d);emit('room:'+code,d.rooms[code]||null);emit('rooms:'+r.tribeId,0);},
+  async roomReady(code,v){const d=db(),r=d.rooms[code];if(!r)return;const p=r.players.find(x=>x.uid===uid);if(p)p.ready=!!v;put(d);emit('room:'+code,r);},
+  async roomKick(code,target){const d=db(),r=d.rooms[code];if(!r||r.host!==uid||target===uid)return;r.players=r.players.filter(p=>p.uid!==target);put(d);emit('room:'+code,r);},
+  async roomStart(code){const d=db(),r=d.rooms[code];if(!r||r.host!==uid)throw BErr('forbidden');if(r.players.length<2)throw BErr('few');if(r.players.some(p=>!p.ready))throw BErr('notready');r.state='playing';r.startedAt=Date.now();put(d);emit('room:'+code,r);emit('rooms:'+r.tribeId,0);return r;},
+  async roomEnd(code){const d=db(),r=d.rooms[code];if(!r)return;r.state='done';put(d);emit('room:'+code,r);},
+  roomSub:(code,f)=>sub('room:'+code,f),roomsSub:(tid,f)=>sub('rooms:'+tid,f),
+  gameSend(code,m){emit('game:'+code,m);},gameSub:(code,f)=>sub('game:'+code,f),
+  async addXp(n){const d=db(),u=need(d);u.xp=(u.xp||0)+n;put(d);if(u.tribeId)emit('tribe:'+u.tribeId,0);return u.xp;},
+  async matchReport(tid,{win}){const d=db(),t=d.tribes[tid];if(!t)return;t.matches=(t.matches||0)+1;if(win)t.wins=(t.wins||0)+1;put(d);emit('tribe:'+tid,0);}
+ };})();
+// ===== Supabase backend (needs supabase/schema.sql applied; enabled by KC_SUPA_URL / KC_SUPA_KEY) =====
+const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
+ const Q=async p=>{const r=await p;if(r.error){const m=r.error.message||'';throw BErr(/duplicate|unique/i.test(m)?'exists':/policy|permission/i.test(m)?'forbidden':'error');}return r.data;};
+ const chan=(name,cfg)=>{const c=sb.channel(name,cfg);subs.push(c);return c;};
+ const un=c=>()=>{try{sb.removeChannel(c);}catch(e){}};
+ const tv=async t=>{if(!t)return null;const m=await Q(sb.from('profiles').select('uid,xp').eq('tribe_id',t.id));return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0),emblem:t.emblem,privacy:t.privacy});};
+ const rr=r=>r&&{code:r.code,tribeId:r.tribe_id,host:r.host,settings:r.settings,state:r.state,players:r.players||[],created:Date.parse(r.created_at||0)||Date.now()};
+ return{kind:'supabase',
+  async init(p){sb=window.supabase.createClient(KC_SUPA_URL,KC_SUPA_KEY,{auth:{persistSession:true}});let s=(await sb.auth.getSession()).data.session;if(!s){const r=await sb.auth.signInAnonymously();if(r.error)throw BErr('auth');s=r.data.session;}uid=s.user.id;return this.saveProfile(p);},
+  async saveProfile(p){const r=await Q(sb.from('profiles').upsert({uid,name:p.name,username:p.user,av:p.av==null?0:p.av,seen:new Date().toISOString()},{onConflict:'uid'}).select().single());return{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id};},
+  async me(){const r=await Q(sb.from('profiles').select('*').eq('uid',uid).maybeSingle());return r&&{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id,role:r.role};},
+  async beat(){await sb.from('profiles').update({seen:new Date().toISOString()}).eq('uid',uid);},uid:()=>uid,
+  async tribeCreate({name,desc,emblem,privacy}){name=(name||'').trim();if(name.length<3||name.length>20)throw BErr('invalid');const m=await this.me();if(m&&m.tribeId)throw BErr('member');
+   let t=null;for(let i=0;i<5&&!t;i++){const r=await sb.from('tribes').insert({code:rcode(6),name,descr:(desc||'').slice(0,80),emblem:emblem|0,privacy:privacy==='code'?'code':'open',leader:uid}).select().single();if(!r.error)t=r.data;else if(/name|tribes_name/i.test(r.error.message))throw BErr('exists');}
+   if(!t)throw BErr('error');await Q(sb.from('profiles').update({tribe_id:t.id,role:'leader'}).eq('uid',uid));return tv(Object.assign(t,{desc:t.descr}));},
+  async tribeGet(id){const t=await Q(sb.from('tribes').select('*').eq('id',id).maybeSingle());return t&&tv(Object.assign(t,{desc:t.descr}));},
+  async tribeByCode(c){const t=await Q(sb.from('tribes').select('*').eq('code',(c||'').trim().toUpperCase()).maybeSingle());return t&&tv(Object.assign(t,{desc:t.descr}));},
+  async tribeSearch(q){q=(q||'').trim();let r=sb.from('tribes').select('*').limit(30);if(q)r=r.or('name.ilike.%'+q.replace(/[%,()]/g,'')+'%,code.eq.'+q.toUpperCase().replace(/[^A-Z0-9]/g,''));const l=await Q(r);return Promise.all(l.map(t=>tv(Object.assign(t,{desc:t.descr}))));},
+  async tribeJoin({id,code}){const m=await this.me();if(m&&m.tribeId)throw BErr('member');const t=code?await this.tribeByCode(code):await this.tribeGet(id);if(!t)throw BErr('notfound');if(!code&&t.privacy==='code')throw BErr('forbidden');if(t.members>=50)throw BErr('full');
+   await Q(sb.from('profiles').update({tribe_id:t.id,role:'member'}).eq('uid',uid));await this.msgSend(t.id,{type:'sys',text:'join',data:{name:m.name}}).catch(()=>{});return t;},
+  async tribeLeave(){const m=await this.me();if(!m||!m.tribeId)return;const tid=m.tribeId;await Q(sb.from('profiles').update({tribe_id:null,role:null}).eq('uid',uid));
+   const rest=await Q(sb.from('profiles').select('uid,xp').eq('tribe_id',tid).order('xp',{ascending:false}));if(!rest.length)await sb.from('tribes').delete().eq('id',tid);else{const t=await this.tribeGet(tid);if(t&&t.leader===uid){await sb.from('tribes').update({leader:rest[0].uid}).eq('id',tid);await sb.from('profiles').update({role:'leader'}).eq('uid',rest[0].uid);}}},
+  async tribeMembers(id){const t=await this.tribeGet(id);const l=await Q(sb.from('profiles').select('uid,name,username,av,xp,seen').eq('tribe_id',id));const now=Date.now();return l.map(u=>({uid:u.uid,name:u.name,username:u.username,av:u.av,xp:u.xp||0,role:t&&u.uid===t.leader?'leader':'member',online:now-Date.parse(u.seen||0)<20000})).sort((a,b)=>(a.role==='leader'?-1:b.role==='leader'?1:b.xp-a.xp));},
+  async tribeKick(target){const m=await this.me();await Q(sb.rpc('kc_kick',{target}));},
+  async tribeTransfer(target){await Q(sb.rpc('kc_transfer',{target}));},
+  async tribeUpdate({name,privacy}){const m=await this.me(),u={};if(name!=null){name=name.trim();if(name.length<3||name.length>20)throw BErr('invalid');u.name=name;}if(privacy)u.privacy=privacy==='code'?'code':'open';const t=await Q(sb.from('tribes').update(u).eq('id',m.tribeId).select().single());return tv(Object.assign(t,{desc:t.descr}));},
+  async msgList(tid){const l=await Q(sb.from('messages').select('*').eq('tribe_id',tid).order('created_at',{ascending:false}).limit(60));return l.reverse().map(x=>({id:x.id,uid:x.uid,name:x.name,av:x.av,type:x.type,text:x.text,data:x.data,t:Date.parse(x.created_at)}));},
+  async msgSend(tid,m){const p=await this.me();return Q(sb.from('messages').insert({tribe_id:tid,uid,name:p.name,av:p.av,type:m.type||'text',text:String(m.text||'').slice(0,300),data:m.data||null}));},
+  msgSub(tid,f){const c=chan('msg'+tid+rcode(3)).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'tribe_id=eq.'+tid},e=>{const x=e.new;f({id:x.id,uid:x.uid,name:x.name,av:x.av,type:x.type,text:x.text,data:x.data,t:Date.parse(x.created_at)});}).subscribe();return un(c);},
+  tribeSub(tid,f){const c=chan('tr'+tid+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'profiles',filter:'tribe_id=eq.'+tid},()=>f()).on('postgres_changes',{event:'*',schema:'public',table:'tribes',filter:'id=eq.'+tid},()=>f()).subscribe();return un(c);},
+  async roomCreate(tid,settings){const p=await this.me();let r=null;for(let i=0;i<5&&!r;i++){const x=await sb.from('rooms').insert({code:rcode(5),tribe_id:tid,host:uid,settings,state:'lobby',players:[{uid,name:p.name,av:p.av,ready:true}]}).select().single();if(!x.error)r=x.data;}if(!r)throw BErr('error');return rr(r);},
+  async roomGet(code){return rr(await Q(sb.from('rooms').select('*').eq('code',(code||'').trim().toUpperCase()).maybeSingle()));},
+  async roomList(tid){const l=await Q(sb.from('rooms').select('*').eq('tribe_id',tid).eq('state','lobby').gt('created_at',new Date(Date.now()-3600e3).toISOString()));return l.map(rr);},
+  async roomJoin(code){const r=await Q(sb.rpc('kc_room_join',{p_code:(code||'').trim().toUpperCase()}));if(!r)throw BErr('notfound');if(r.error)throw BErr(r.error);return rr(r.room);},
+  async roomLeave(code){await Q(sb.rpc('kc_room_leave',{p_code:code}));},
+  async roomReady(code,v){await Q(sb.rpc('kc_room_ready',{p_code:code,p_ready:!!v}));},
+  async roomKick(code,target){await Q(sb.rpc('kc_room_kick',{p_code:code,target}));},
+  async roomStart(code){const r=await Q(sb.rpc('kc_room_start',{p_code:code}));if(r&&r.error)throw BErr(r.error);return rr(r.room);},
+  async roomEnd(code){await sb.from('rooms').update({state:'done'}).eq('code',code).eq('host',uid);},
+  roomSub(code,f){const c=chan('rm'+code+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'code=eq.'+code},e=>f(e.eventType==='DELETE'?null:rr(e.new))).subscribe();return un(c);},
+  roomsSub(tid,f){const c=chan('rms'+tid+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'tribe_id=eq.'+tid},()=>f()).subscribe();return un(c);},
+  _g:{},gameSend(code,m){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});c.subscribe();}c.send({type:'broadcast',event:'g',payload:m});},
+  gameSub(code,f){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});}c.on('broadcast',{event:'g'},e=>f(e.payload));if(c.state!=='joined'&&c.state!=='joining')c.subscribe();return()=>{try{sb.removeChannel(c);}catch(e){}delete this._g[code];};},
+  async addXp(n){const r=await Q(sb.rpc('kc_add_xp',{n}));return r;},
+  async matchReport(tid,{win}){await sb.rpc('kc_match_report',{p_win:!!win});}
+ };})();
+const NB=(KC_SUPA_URL&&KC_SUPA_KEY&&window.supabase)?SupaBackend:LocalBackend;

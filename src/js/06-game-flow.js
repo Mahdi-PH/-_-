@@ -16,20 +16,21 @@ window.Net=Net;
 const terrCount=p=>G.map.tiles.reduce((a,x)=>a+(x.owner===p.id&&x.kind!=='home'?1:0),0);
 function snapG(){return{v:SAVE_V,round:G.round,turn:G.turn,turnNo:G.turnNo,maxRounds:G.maxRounds,cats:G.cats,asked:[...G.asked].slice(-400),owners:G.map.tiles.map(x=>x.owner),
  players:G.players.map(p=>({human:p.human,remote:!!p.remote,name:p.name,correct:p.correct,asked:p.asked,atk:p.atk,chal:p.chal,pow:p.pow}))};}
-function saveGame(){if(!G||G.demo||G.over||G.win)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(snapG()));}catch(e){}}
+function saveGame(){if(!G||G.demo||G.over||G.win||ONLINE)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(snapG()));}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&s.v===SAVE_V&&s.owners&&s.owners.length===TERR.length&&s.players&&s.players.length>=2)return s;}catch(e){}return null;}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
-function newGame(sv){const np=sv?sv.players.length:ST.opps+1,an=t('ai_names').split('|');
- const g=newState({id:++GID,demo:false,map:buildMap(np),round:1,turn:0,turnNo:0,maxRounds:sv?sv.maxRounds:ST.rounds,asked:new Set(),cats:(sv?sv.cats:ST.cats).slice(),hist:[],win:null,over:false,crown:null,remoteWait:null,onTimeout:null,tLeft:0,timerOn:false});
- g.players=Array.from({length:np},(_,i)=>({id:i,human:i===0,remote:false,alive:true,color:PCOL[i],name:i===0?(ST.name||t('commander')):an[i-1],correct:0,asked:0,atk:0,chal:0,pow:{fifty:2,time:2,skip:1}}));
- setMap(g);g.map.caps.forEach((j,i)=>{g.map.tiles[j].owner=i;});
+let ONLINE=null;const CFG=k=>ONLINE?ONLINE.s[k]:ST[k];const seatOf=j=>ONLINE?(ONLINE.k+j)%ONLINE.n:j;
+function newGame(sv){const np=ONLINE?ONLINE.n:sv?sv.players.length:ST.opps+1,an=t('ai_names').split('|');
+ const g=newState({id:++GID,demo:false,map:buildMap(np),round:1,turn:0,turnNo:0,maxRounds:ONLINE?ONLINE.s.rounds:sv?sv.maxRounds:ST.rounds,asked:new Set(),cats:(ONLINE?ONLINE.s.cats:sv?sv.cats:ST.cats).slice(),hist:[],win:null,over:false,crown:null,remoteWait:null,onTimeout:null,tLeft:0,timerOn:false});
+ g.players=Array.from({length:np},(_,i)=>({id:i,human:i===0,remote:ONLINE?i!==0:false,alive:true,color:PCOL[seatOf(i)],name:ONLINE?ONLINE.names[i]:i===0?(ST.name||t('commander')):an[i-1],correct:0,asked:0,atk:0,chal:0,pow:{fifty:2,time:2,skip:1}}));
+ setMap(g);if(ONLINE){g.map.caps.forEach((j,s)=>{g.map.tiles[j].owner=(s-ONLINE.k+ONLINE.n)%ONLINE.n;});g.turn=(ONLINE.n-ONLINE.k)%ONLINE.n;}else g.map.caps.forEach((j,i)=>{g.map.tiles[j].owner=i;});
  if(sv){g.round=sv.round;g.turn=sv.turn;g.turnNo=sv.turnNo;sv.asked.forEach(q=>g.asked.add(q));sv.owners.forEach((o,i)=>{g.map.tiles[i].owner=o;});
   sv.players.forEach((q,i)=>Object.assign(g.players[i],{human:q.human,remote:q.remote,name:q.name,correct:q.correct,asked:q.asked,atk:q.atk,chal:q.chal,pow:q.pow}));}
  return g;}
 // difficulty: fixed level if chosen, otherwise it rises with game progress (round 1 easy ... last rounds hard); enemy land is a notch harder
 function progress(){return G.maxRounds>1?clamp((G.round-1)/(G.maxRounds-1),0,1):0;}
-function tileDiff(tt){if(ST.qdiff)return ST.qdiff;const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
-function chalSteps(){return ST.qdiff?CHAL_DIFF.slice():CHAL_DIFF.map(d=>clamp(Math.round(d+progress()*1.2),1,3));}
+function tileDiff(tt){if(CFG('qdiff'))return CFG('qdiff');const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
+function chalSteps(){return CFG('qdiff')?CHAL_DIFF.slice():CHAL_DIFF.map(d=>clamp(Math.round(d+progress()*1.2),1,3));}
 function pickQ(diff){const cats=G.cats;
  for(let n=0;n<40;n++){const cat=pick(cats),gens=GEN[cat],cur=BY[cat];let q=null;
   if(gens&&(!cur||Math.random()<.5))q=pick(gens)(diff);
@@ -70,7 +71,7 @@ async function humanPick(tg){G.mode='pick';G.selectable=new Set(tg);G.selected=n
  const r=await waitUser();G.mode=null;G.selectable=new Set();G.selected=null;showCard(null);$('#skipBtn').disabled=true;return r;}
 // question modal
 function ask(q,o){return new Promise((resolve,reject)=>{
- const me=G.players[0],m=$('#qmodal');let cur=q,total=ST.timer,left=total,elapsed=0,done=false,last=performance.now(),lastTick=99,sel=null;const gone=new Set();
+ const me=G.players[0],m=$('#qmodal');let cur=q,total=CFG('timer'),left=total,elapsed=0,done=false,last=performance.now(),lastTick=99,sel=null;const gone=new Set();
  G.mode='q';m.hidden=false;$('#qres').hidden=true;$('#qNext').hidden=true;$('#qConfirm').hidden=true;$('#pows').hidden=!ST.showHints;
  $('#qmode').textContent=o.mode==='attack'?t('mode_attack',o.def.name):o.mode==='defend'?t('mode_def',o.att.name):o.mode==='challenge'?t('mode_chal',o.step,o.of):t('mode_claim');
  const iv=setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;if(G.paused||done)return;left-=dt;elapsed+=dt;
@@ -138,13 +139,13 @@ function announce(a,p,tt){const def=a.prevOwner>=0?G.players[a.prevOwner]:null,m
   else if(a.kind==='attack')toast(p===me?t('r_atk_fail'):def===me?t('n_def',p.name):t('n_atk_no',p.name,def.name),2200);
   else toast(p===me?t('r_nonew'):t('n_claim_no',p.name),1600);}}
 async function applyAct(a){const p=G.players[a.p],tt=a.tile!=null?G.map.tiles[a.tile]:null;commit(a);if(!a.remote)Net.emit(a);G.focus=-1;updateHud();announce(a,p,tt);saveGame();await sleep(a.kind==='challenge'&&a.ok?2600:900);}
-async function playTurn(p){G.turn=p.id;G.tLeft=ST.turnTime;G.timerOn=true;updateHud();setTurnStatus(p);SND.play('turn');const tg=targetsFor(p);let act;
- if(p.remote&&Net.on){act=await new Promise(res=>{G.remoteWait=res;G.onTimeout=()=>{G.remoteWait=null;res(skipAct(p));};});act.remote=true;}
+async function playTurn(p){G.turn=p.id;G.tLeft=CFG('turnTime')+(p.remote&&Net.on?5:0);G.timerOn=true;updateHud();setTurnStatus(p);SND.play('turn');const tg=targetsFor(p);let act;
+ if(p.remote&&Net.on){act=await new Promise(res=>{G.remoteWait=res;G.onTimeout=()=>{G.remoteWait=null;res(skipAct(p));};if(window.__netPoll)setTimeout(window.__netPoll,0);});act.remote=true;}
  else if(!tg.length){toast(t('notargets',p.name));await sleep(900);act=skipAct(p);}
  else if(p.human){const idx=await humanPick(tg);G.timerOn=false;act=idx==null?skipAct(p):await resolveAction(p,idx);}
  else{await sleep(900);const idx=aiPick(p,tg);G.focus=idx;const tt=G.map.tiles[idx];cam.tx=tt.x;cam.ty=tt.cy;await sleep(800);G.timerOn=false;act=await resolveAction(p,idx);}
  G.timerOn=false;G.onTimeout=null;await applyAct(act);}
-function advance(){G.turnNo++;G.turn=(G.turn+1)%G.players.length;if(G.turn===0)G.round++;if(G.round>G.maxRounds)G.over=true;}
+function advance(){G.turnNo++;G.turn=(G.turn+1)%G.players.length;if(seatOf(G.turn)===0)G.round++;if(G.round>G.maxRounds)G.over=true;}
 async function gameLoop(){const id=G.id;try{saveGame();
  while(G&&G.id===id){await playTurn(G.players[G.turn]);if(G.win)return endGame();advance();if(G.over)return endGame();saveGame();updateHud();}
  }catch(e){if(e!=='abort')console.error(e);}}
@@ -162,4 +163,4 @@ function endGame(){G.mode='end';G.timerOn=false;G.selectable=new Set();G.focus=-
  const S=loadStats();S.games++;if(won)S.wins++;S.best=Math.max(S.best,ms);S.correct+=me.correct;S.asked+=me.asked;saveStats(S);
  $('#endTitle').textContent=won?t('e_win'):t('e_end');
  $('#endBody').innerHTML='<p class="sub endsub">'+esc(G.win?t('e_strat',win.name):t('e_points',win.name))+'</p>'+rk.map((r,i)=>'<div class="rk" style="--c:'+r.p.color+'"><div class="rank"><span>'+(i+1)+'</span><b>'+(ST.symbols?PGLYPH[r.p.id]+' ':'')+esc(r.p.name)+'</b><span>'+t('pts',r.s)+'</span></div><p class="sub">'+t('pts_break',r.n,r.p.atk,r.p.chal)+'</p></div>').join('')+'<p class="sub endsub">'+t('e_stat',me.correct,me.asked)+'</p>';
- SND.play(won?'win':'lose');$('#endModal').hidden=false;}
+ SND.play(won?'win':'lose');$('#endModal').hidden=false;if(ONLINE&&window.onlineEnd)window.onlineEnd(rk,me,won,ms);}

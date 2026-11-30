@@ -26,3 +26,10 @@ python3 tests/strat_test.py   # يحتاج Playwright
 1. تبويب **Actions** ← **Build Android APK** ← **Run workflow**.
 2. بعد اكتمال البناء (نحو 5–8 دقائق) افتح التشغيلة ونزّل **knowledge-castles-apk** من قسم Artifacts.
 3. فك الضغط وثبّت `knowledge-castles.apk` على الهاتف (اسمح بالتثبيت من مصدر غير معروف).
+
+## القبائل والأونلاين (Supabase)
+1. أنشئ مشروعًا مجانيًا على supabase.com.
+2. Authentication → Providers: فعّل **Anonymous sign-ins**.
+3. SQL Editor: شغّل محتوى `supabase/schema.sql`.
+4. الصق Project URL و anon public key في `src/js/079-config.js` ثم أعد البناء (`python3 build.py`).
+بدون هذه الإعدادات تعمل القبائل في وضع تجريبي محلي (بين نافذتين على نفس الجهاز).

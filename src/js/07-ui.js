@@ -82,8 +82,8 @@ let HPAGE=0;
 $('#helpBody').addEventListener('click',e=>{const b=e.target.closest('[data-hp]');if(!b)return;HPAGE=+b.dataset.hp;SND.play('click');$('#helpBody').querySelectorAll('[data-hp]').forEach(x=>x.setAttribute('aria-selected',String(+x.dataset.hp===HPAGE)));$('#helpBody').querySelectorAll('[data-hpage]').forEach(x=>x.hidden=+x.dataset.hpage!==HPAGE);});
 function openHelp(){HPAGE=0;renderHelp();show('#helpModal',1);$('#helpBody').scrollTop=0;}
 // ---------- screens ----------
-function startGame(resume){const sv=resume===true?loadSave():null;if(!sv)clearSave();saveST();SND.init();SND.resume();SND.apply();SND.musicStart();SND.musicMood('game');G=newGame(sv);show('#menu',0);show('#setup',0);show('#endModal',0);show('#hudTop',1);show('#hudBot',1);$('#skipBtn').disabled=true;showCard(null);updateHud();setStatus(t('ready'));hudVis();fitView(true,true);toast(t('begin'),2000);gameLoop();}
-function toMenu(){saveGame();SND.musicMood('menu');if(G&&G.pending)try{G.pending.rej('abort');}catch(e){}G=makeDemo();['#qmodal','#setModal','#endModal','#hudTop','#hudBot','#zoomBtns','#setup','#dlg'].forEach(s=>show(s,0));show('#menu',1);renderMenu();}
+function startGame(resume){const sv=resume===true?loadSave():null;if(!sv&&!ONLINE)clearSave();saveST();SND.init();SND.resume();SND.apply();SND.musicStart();SND.musicMood('game');G=newGame(sv);show('#menu',0);show('#setup',0);show('#endModal',0);show('#hudTop',1);show('#hudBot',1);$('#skipBtn').disabled=true;showCard(null);updateHud();setStatus(t('ready'));hudVis();fitView(true,true);toast(t('begin'),2000);gameLoop();}
+function toMenu(){saveGame();if(window.onlineLeave)onlineLeave();SND.musicMood('menu');if(G&&G.pending)try{G.pending.rej('abort');}catch(e){}G=makeDemo();['#qmodal','#setModal','#endModal','#hudTop','#hudBot','#zoomBtns','#setup','#dlg'].forEach(s=>show(s,0));show('#menu',1);renderMenu();}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SND.init();SND.resume();SND.musicStart();
  const sg=b.closest('.seg[data-k]');if(sg){ST[sg.dataset.k]=parseFloat(b.dataset.v);SND.play('click');syncUI();saveST();return;}
  if(b.dataset.c){const i=ST.cats.indexOf(b.dataset.c);if(i>=0){if(ST.cats.length>1)ST.cats.splice(i,1);}else ST.cats.push(b.dataset.c);SND.play('click');syncUI();saveST();return;}
@@ -97,7 +97,7 @@ $('#sBack').onclick=()=>{show('#setup',0);show('#menu',1);saveST();};$('#sGo').o
 $('#tcGo').onclick=confirmPick;$('#skipBtn').onclick=skipTurn;$('#qNext').onclick=runNext;$('#qConfirm').onclick=()=>G.q&&G.q.confirm();
 $('#pFifty').onclick=()=>G.q&&G.q.power('fifty');$('#pTime').onclick=()=>G.q&&G.q.power('time');$('#pSkip').onclick=()=>G.q&&G.q.power('skip');
 $('#zIn').onclick=()=>zoomAt(1.3,W/2,H/2);$('#zOut').onclick=()=>zoomAt(1/1.3,W/2,H/2);$('#zFit').onclick=()=>fitView(false);
-$('#endAgain').onclick=()=>startGame();$('#mResume').onclick=()=>startGame(true);$('#endMenu').onclick=toMenu;
+$('#endAgain').onclick=()=>{if(ONLINE)toMenu();else startGame();};$('#mResume').onclick=()=>startGame(true);$('#endMenu').onclick=toMenu;
 document.addEventListener('keydown',e=>{SND.init();SND.resume();const c=e.code;
  if(!$('#dlg').hidden){if(c==='Escape'&&confirmDlg.close)confirmDlg.close();return;}
  if(!$('#helpModal').hidden){if(c==='Escape'||c==='Enter')show('#helpModal',0);return;}
