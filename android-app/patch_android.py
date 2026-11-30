@@ -13,7 +13,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -26,6 +32,24 @@ public class MainActivity extends BridgeActivity {
         hideBars();
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+            // Live game is loaded from GitHub Pages; if it cannot load (offline / not published) fall back to the bundled copy.
+            getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
+                private void fallback(WebView v) {
+                    String u = v.getUrl();
+                    if (u == null || !u.startsWith("file:///android_asset")) v.loadUrl("file:///android_asset/public/index.html");
+                }
+                @Override
+                public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                    super.onReceivedError(v, r, e);
+                    if (r.isForMainFrame()) fallback(v);
+                }
+                @Override
+                public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) {
+                    super.onReceivedHttpError(v, r, e);
+                    if (r.isForMainFrame() && e.getStatusCode() >= 400) fallback(v);
+                }
+            });
+            getBridge().getWebView().getSettings().setAllowFileAccess(true);
         }
     }
     @Override

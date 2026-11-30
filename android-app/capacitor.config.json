@@ -3,5 +3,14 @@
   "appName": "قلاع المعرفة",
   "webDir": "www",
   "backgroundColor": "#050d24",
-  "android": { "allowMixedContent": false }
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "url": "https://mahdi-ph.github.io/-_-/",
+    "allowNavigation": [
+      "mahdi-ph.github.io"
+    ],
+    "cleartext": false
+  }
 }

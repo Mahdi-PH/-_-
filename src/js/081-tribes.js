@@ -5,7 +5,7 @@ const TR={ready:false,off:false,me:null,tribe:null,view:'home',unread:0,room:nul
 const avOf=(i,s)=>{const a=AVATARS[i==null?0:i]||AVATARS[0];return'<span class="av" style="--s:'+(s||28)+'px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span>';};
 const emOf=(i,s)=>{const a=EMBLEMS[i|0]||EMBLEMS[0];return'<span class="av emb" style="--s:'+(s||30)+'px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span>';};
 const trErr=e=>toast(t(e&&e.code&&I18N[LANG]['e_'+e.code]?'e_'+e.code:'e_net'),2200);
-const baseUrl=()=>(/^https?:$/.test(location.protocol)&&!/localhost|127\.0|claudeusercontent|claude\.ai/.test(location.host))?location.origin+location.pathname:'https://mahdi-ph.github.io/-_-/dist/';
+const baseUrl=()=>(/^https?:$/.test(location.protocol)&&!/localhost|127\.0|claudeusercontent|claude\.ai/.test(location.host))?location.origin+location.pathname:'https://mahdi-ph.github.io/-_-/';
 const inviteUrl=c=>baseUrl()+'?tribe='+c;
 function trDom(){if($('#tribeModal'))return;const d=document.createElement('div');d.innerHTML=
 '<div id="tribeModal" class="modal" hidden><div class="sheet wide tsheet"><div class="shead"><button class="ibtn" id="tBack" type="button" aria-label="back">‹</button><h2 id="tTitle"></h2><button class="ibtn" id="tX" type="button" aria-label="close">✕</button></div><div id="tBody" class="tbody"></div><div class="sfoot" id="tFoot"></div></div></div>'+
