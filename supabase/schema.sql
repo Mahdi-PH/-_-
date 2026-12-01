@@ -261,3 +261,12 @@ begin
   else return jsonb_build_object('rows','[]'::jsonb,'me',null); end if;
   return jsonb_build_object('rows',rows,'me',case when myrank is null then null else jsonb_build_object('rank',myrank) end,'country',mc);
 end $$;
+
+-- ===== privileges (new Supabase projects no longer auto-grant table access; RLS still guards every row) =====
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
+alter default privileges in schema public grant execute on functions to authenticated;
