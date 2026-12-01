@@ -51,4 +51,11 @@ rr=P.resolveRanked({players:pl,reports:{a:['a','b','c']},forfeits:['b','c'],time
 // ARKAN pricing + daily rewards
 {const A=ctx.ARKP;ok([0,1,2,3,4].map(A.price).join()==='1,2,4,8,16','paid use price per match 1,2,4,8,16');
  ok(A.price(40)===Math.pow(2,30),'price exponent capped');let w=0;for(let d=1;d<=7;d++)w+=A.daily(d);ok(w===9,'weekly total 9');ok(A.daily(7)===3&&A.daily(1)===1,'day7=3');}
+// level reward track
+{ok(P.REWARDS.every(r=>r.items.every(i=>P.ITEMS[i])),'every track item has a catalog entry');
+ ok(!P.REWARDS.some(r=>r.items.some(i=>/arkan/i.test(i))),'no ARKAN in level track');
+ ok(P.REWARDS.filter(r=>r.title).map(r=>r.lv).join()==='10,25,45,65,85','titles at existing levels');
+ ok(P.rewardState(P.REWARDS[0],4,[])==='locked'&&P.rewardState(P.REWARDS[0],5,[])==='available'&&P.rewardState(P.REWARDS[0],9,[5])==='claimed','reward states');
+ ok(P.ownedOf([5,50]).join()==='av_tiger,av_dragon,badge_50','owned items');
+ ok(Object.values(P.AV_ITEM).every(i=>P.ITEMS[i]&&P.ITEMS[i][0]==='avatar'),'avatar lock map');}
 console.log(f.length?'FAILS '+JSON.stringify(f):'progress tests OK');process.exit(f.length?1:0);

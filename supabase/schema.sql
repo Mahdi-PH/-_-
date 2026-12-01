@@ -18,12 +18,13 @@ drop policy if exists p_read on profiles; create policy p_read on profiles for s
 drop policy if exists p_ins on profiles; create policy p_ins on profiles for insert to authenticated with check (uid=auth.uid() and xp=0 and tribe_id is null);
 drop policy if exists p_upd on profiles; create policy p_upd on profiles for update to authenticated using (uid=auth.uid()) with check (uid=auth.uid());
 alter table profiles add column if not exists arkan int not null default 0;
+alter table profiles add column if not exists equipped jsonb not null default '{}'::jsonb;
 create or replace function lock_profile() returns trigger language plpgsql as $$ begin
   if current_setting('kc.trusted',true) is distinct from '1' then
     new.xp:=old.xp; new.rating:=old.rating; new.ranked_matches:=old.ranked_matches; new.ranked_wins:=old.ranked_wins; new.season_id:=old.season_id;
     new.daily_xp:=old.daily_xp; new.daily_date:=old.daily_date; new.streak:=old.streak; new.last_play:=old.last_play; new.win_day:=old.win_day;
     new.matches:=old.matches; new.wins:=old.wins; new.week_xp:=old.week_xp; new.week_start:=old.week_start; new.country:=old.country; new.country_changed:=old.country_changed;
-    new.arkan:=old.arkan;
+    new.arkan:=old.arkan; new.equipped:=old.equipped;
   end if; return new; end $$;
 drop trigger if exists lock_profile_t on profiles; create trigger lock_profile_t before update on profiles for each row execute function lock_profile();
 drop policy if exists t_read on tribes; create policy t_read on tribes for select to authenticated using (true);
@@ -392,3 +393,76 @@ begin
   return jsonb_build_object('ok',true,'tool',p_tool,'cost',price,'balance',bal-price,'uses',u+1,'next',(2^least(u+1,30))::int);
 end $$;
 grant execute on function kc_use_tool(text,uuid,uuid,int) to authenticated;
+
+-- ===== Level reward track (phase 6): cosmetic rewards every 5 levels, server-validated claims, equip =====
+-- Items: av_* avatars (unlock index in the avatar picker), frame_*, bg_*, flag_*, castle_*, win_*, cap_*, entry_*, badge_* (equippable), chat_* packs.
+-- Titles stay automatic by level (kc_level / PRG.titleOf); the track only presents them.
+create table if not exists level_rewards(lv int primary key, items text[] not null);
+insert into level_rewards(lv,items) values
+ (5,'{av_tiger}'),(10,'{frame_bronze}'),(15,'{chat_pack1}'),(20,'{flag_royal}'),(25,'{frame_silver}'),(30,'{av_knight}'),(35,'{win_fireworks}'),
+ (40,'{frame_silver_anim}'),(45,'{bg_palace}'),(50,'{av_dragon,badge_50}'),(55,'{chat_stickers}'),(60,'{castle_banner}'),(65,'{frame_gold}'),
+ (70,'{cap_sparks}'),(75,'{bg_stars}'),(80,'{av_phoenix}'),(85,'{frame_gold_anim}'),(90,'{castle_throne}'),(95,'{entry_royal}'),(100,'{frame_legend,badge_100}')
+on conflict (lv) do update set items=excluded.items;
+alter table level_rewards enable row level security; drop policy if exists lr_read on level_rewards; create policy lr_read on level_rewards for select to authenticated using (true);
+grant select on level_rewards to authenticated;
+create table if not exists reward_claims(uid uuid not null references profiles(uid) on delete cascade, lv int not null references level_rewards(lv), ref uuid not null, claimed_at timestamptz not null default now(), primary key(uid,lv));
+alter table reward_claims enable row level security; drop policy if exists rc_read on reward_claims; create policy rc_read on reward_claims for select to authenticated using (uid=auth.uid());
+grant select on reward_claims to authenticated;
+create or replace function kc_owned(p_uid uuid) returns text[] language sql stable security definer set search_path=public as $$
+  select coalesce(array_agg(i),'{}') from reward_claims c join level_rewards r on r.lv=c.lv, unnest(r.items) i where c.uid=p_uid $$;
+-- avatar picker index -> item (indices 0..11 are free)
+create or replace function kc_av_item(p_av int) returns text language sql immutable as $$
+  select case p_av when 12 then 'av_tiger' when 13 then 'av_knight' when 14 then 'av_dragon' when 15 then 'av_phoenix' else null end $$;
+create or replace function kc_rewards_state() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); p profiles;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  select * into p from profiles where uid=me; if not found then return jsonb_build_object('error','noprofile'); end if;
+  return jsonb_build_object('level',kc_level(coalesce(p.xp,0)),'xp',coalesce(p.xp,0),
+    'claimed',(select coalesce(jsonb_agg(lv order by lv),'[]') from reward_claims where uid=me),
+    'owned',to_jsonb(kc_owned(me)),'equipped',coalesce(p.equipped,'{}'::jsonb),
+    'track',(select jsonb_agg(jsonb_build_object('lv',lv,'items',items) order by lv) from level_rewards));
+end $$;
+create or replace function kc_claim_level_reward(p_lv int, p_ref uuid) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); p profiles; c reward_claims; it text[];
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if p_ref is null then return jsonb_build_object('error','invalid'); end if;
+  select * into p from profiles where uid=me for update; if not found then return jsonb_build_object('error','noprofile'); end if;
+  select items into it from level_rewards where lv=p_lv; if not found then return jsonb_build_object('error','invalid'); end if;
+  select * into c from reward_claims where uid=me and lv=p_lv;
+  if found then
+    if c.ref=p_ref then return jsonb_build_object('ok',true,'replay',true,'lv',p_lv,'items',to_jsonb(it)); end if;
+    return jsonb_build_object('error','claimed','lv',p_lv);
+  end if;
+  if kc_level(coalesce(p.xp,0))<p_lv then return jsonb_build_object('error','locked','lv',p_lv,'level',kc_level(coalesce(p.xp,0))); end if;
+  insert into reward_claims(uid,lv,ref) values(me,p_lv,p_ref);
+  return jsonb_build_object('ok',true,'lv',p_lv,'items',to_jsonb(it),'owned',to_jsonb(kc_owned(me)));
+end $$;
+create or replace function kc_equip(p_slot text, p_item text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); eq jsonb;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if p_slot not in ('frame','bg','flag','castle','win','cap','entry','badge') then return jsonb_build_object('error','invalid'); end if;
+  if p_item is not null and (split_part(p_item,'_',1)<>p_slot or not (p_item=any(kc_owned(me)))) then return jsonb_build_object('error','not_owned'); end if;
+  select coalesce(equipped,'{}'::jsonb) into eq from profiles where uid=me for update; if not found then return jsonb_build_object('error','noprofile'); end if;
+  eq:=case when p_item is null then eq-p_slot else jsonb_set(eq,array[p_slot],to_jsonb(p_item)) end;
+  perform set_config('kc.trusted','1',true); update profiles set equipped=eq where uid=me; perform set_config('kc.trusted','',true);
+  return jsonb_build_object('ok',true,'equipped',eq);
+end $$;
+-- equipped cosmetics of opponents (public, read-only); used at match start
+create or replace function kc_cosmetics(p_uids uuid[]) returns jsonb language sql stable security definer set search_path=public as $$
+  select coalesce(jsonb_object_agg(uid,coalesce(equipped,'{}'::jsonb)),'{}') from profiles where uid=any(p_uids[1:8]) $$;
+-- profile save: locked avatars require the matching reward claim
+create or replace function kc_save_profile(p_name text, p_username text, p_av int) returns profiles language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); r profiles; av int:=coalesce(p_av,0);
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if av<0 or av>15 or (kc_av_item(av) is not null and not (kc_av_item(av)=any(kc_owned(me)))) then av:=0; end if;
+  insert into profiles(uid,name,username,av,seen,season_id) values(me,left(p_name,14),left(p_username,16),av,now(),kc_season())
+  on conflict(uid) do update set name=excluded.name, username=excluded.username, av=excluded.av, seen=now()
+  returning * into r;
+  return r;
+end $$;
+grant execute on function kc_rewards_state(), kc_claim_level_reward(int,uuid), kc_equip(text,text), kc_cosmetics(uuid[]) to authenticated;
+revoke execute on function kc_owned(uuid) from public, authenticated;

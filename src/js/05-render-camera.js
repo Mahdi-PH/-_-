@@ -101,6 +101,7 @@ function frame(t){requestAnimationFrame(frame);if(!G||G.demo||document.hidden)re
  // castle banners (faction colours drawn over the banner slices of the artwork) + capture crown animation
  for(const id in FLAGS){const ti=tl.findIndex(q=>q.id===id);if(ti<0)continue;const tt=tl[ti],f=FLAGS[id],col=tt.owner>=0?G.players[tt.owner].color:tt.kind==='center'?NEUT_GREEN:PCOL[tt.seat];
   cloth(c,f[0]+2,f[1]+3,f[2]-8,f[3]-6,col);}
+ if(typeof rwMapOverlay==='function')rwMapOverlay(c);
  if(G.crown){const cr=G.crown,p=(now-cr.t0)/2600;if(p>=1)G.crown=null;else{const tt=tl[cr.i],x=tt.x,y=tt.y;c.save();c.globalCompositeOperation='lighter';
   for(let k=0;k<14;k++){const an=k/14*6.283+p*2.2,L=(260+120*Math.sin(p*9+k))*(.4+p),g=c.createLinearGradient(x,y,x+Math.cos(an)*L,y+Math.sin(an)*L*.6);g.addColorStop(0,'rgba(255,230,120,'+(.55*(1-p)).toFixed(2)+')');g.addColorStop(1,'rgba(255,230,120,0)');c.strokeStyle=g;c.lineWidth=14*s;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(an)*L,y+Math.sin(an)*L*.6);c.stroke();}
   for(let r=0;r<3;r++){const q=Math.max(0,p*1.3-r*.18);if(q<=0||q>1)continue;c.strokeStyle=hexA(cr.col,(1-q)*.9);c.lineWidth=12*s*(1-q);c.beginPath();c.ellipse(x,y,90+q*420,(90+q*420)*.6,0,0,7);c.stroke();}

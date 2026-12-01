@@ -27,6 +27,23 @@ call ak_fifty_paid1_replay POST /rest/v1/rpc/kc_use_tool "{\"p_tool\":\"fifty\",
 call ak_forge_balance PATCH "/rest/v1/profiles?uid=eq.$UID_" '{"arkan":9999}'
 call ak_wallet_end POST /rest/v1/rpc/kc_wallet '{}'
 call ak_forge_insert POST /rest/v1/profiles "{\"uid\":\"$UID_\",\"name\":\"x\",\"username\":\"forge$RANDOM\",\"arkan\":500}"
+# ---- level reward track ----
+call rw_state0 POST /rest/v1/rpc/kc_rewards_state '{}'
+call rw_claim5_locked POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":5,\"p_ref\":\"$(cat /proc/sys/kernel/random/uuid)\"}"
+if [ -n "${DB:-}" ]; then psql "$DB" -qc "select set_config('kc.trusted','1',false); update profiles set xp=(select sum(round(150*power(n,0.85))) from generate_series(1,11) n) where uid='$UID_'" >/dev/null && echo "(xp set to level 12 via DB)"; fi
+RW5=$(cat /proc/sys/kernel/random/uuid)
+call rw_claim5 POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":5,\"p_ref\":\"$RW5\"}"
+call rw_claim5_replay POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":5,\"p_ref\":\"$RW5\"}"
+call rw_claim5_again POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":5,\"p_ref\":\"$(cat /proc/sys/kernel/random/uuid)\"}"
+call rw_claim10 POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":10,\"p_ref\":\"$(cat /proc/sys/kernel/random/uuid)\"}"
+call rw_claim15_locked POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":15,\"p_ref\":\"$(cat /proc/sys/kernel/random/uuid)\"}"
+call rw_equip_owned POST /rest/v1/rpc/kc_equip '{"p_slot":"frame","p_item":"frame_bronze"}'
+call rw_equip_not_owned POST /rest/v1/rpc/kc_equip '{"p_slot":"frame","p_item":"frame_gold"}'
+call rw_forge_equipped PATCH "/rest/v1/profiles?uid=eq.$UID_" '{"equipped":{"frame":"frame_legend"}}'
+call rw_cosmetics POST /rest/v1/rpc/kc_cosmetics "{\"p_uids\":[\"$UID_\"]}"
+TRK=$(curl -s -X POST "$URL/rest/v1/rpc/kc_rewards_state" "${H[@]}" -H "Authorization: Bearer $TOK" -d '{}' | jq -c '[.track[]|[.lv,.items]]')
+JS=$(node -e "const vm=require('vm'),fs=require('fs'),c={};vm.createContext(c);vm.runInContext(fs.readFileSync('src/js/078-progress.js','utf8')+';this.P=PRG',c);console.log(JSON.stringify(c.P.TRACK))")
+[ "$TRK" = "$JS" ] && echo "TRACK MATCH server==client" || { echo "TRACK MISMATCH"; echo "$TRK"; echo "$JS"; }
 call set_country POST /rest/v1/rpc/kc_set_country '{"p_code":"IQ"}'
 call me_after_country GET "/rest/v1/profiles?uid=eq.$UID_&select=uid,username,country,rating,season_id"
 call beat PATCH "/rest/v1/profiles?uid=eq.$UID_" "{\"seen\":\"$(date -u +%FT%TZ)\"}"

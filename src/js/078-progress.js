@@ -7,9 +7,21 @@ const PRG=(()=>{
  const level=xp=>{xp=Math.max(0,xp|0);let l=1;while(l<LV.max&&xp>=CUM[l+1])l++;const max=l>=LV.max,into=xp-CUM[l],need=max?0:CUM[l+1]-CUM[l];return{level:l,into,need,pct:max?100:Math.round(into/need*1000)/10,max,xp};};
  const TITLES=[[1,'مبتدئ','Rookie'],[10,'فارس','Knight'],[25,'قائد','Commander'],[45,'أمير','Prince'],[65,'سلطان','Sultan'],[85,'أسطورة','Legend']];
  const titleOf=l=>{let r=TITLES[0];TITLES.forEach(x=>{if(l>=x[0])r=x;});return{ar:r[1],en:r[2]};};
- // cosmetic rewards as data (every 5 levels) so a richer reward system can replace the list without touching the UI
- const KINDS=['frame','accent','emblem','title'];const KN={frame:['إطار الصورة','Avatar frame'],accent:['لون الأراضي','Tile accent'],emblem:['شعار قبيلة','Tribe emblem'],title:['لقب','Title']};
- const REWARDS=[];for(let l=5;l<=LV.max;l+=5){const k=KINDS[(l/5-1)%4];REWARDS.push({lv:l,kind:k,id:k+l,ar:KN[k][0]+' '+l,en:KN[k][1]+' '+l});}
+ // level reward track (data-driven; mirrors the level_rewards table on the server). Titles stay automatic (TITLES).
+ const ITEMS={av_tiger:['avatar','صورة «النمر»','Avatar “Tiger”'],frame_bronze:['frame','إطار برونزي','Bronze frame'],chat_pack1:['chat','عبارات دردشة جديدة','Quick-chat phrases pack'],
+  flag_royal:['flag','علم ملكي على أراضيك','Royal flag on your lands'],frame_silver:['frame','إطار فضي','Silver frame'],av_knight:['avatar','صورة «الفارس المدرّع»','Avatar “Armored Knight”'],
+  win_fireworks:['win','ألعاب نارية ذهبية عند الفوز','Golden victory fireworks'],frame_silver_anim:['frame','إطار فضي متحرك','Animated silver frame'],bg_palace:['bg','خلفية بطاقة «القصر»','Card background “Palace”'],
+  av_dragon:['avatar','صورة «التنين الذهبي»','Avatar “Golden Dragon”'],badge_50:['badge','شارة المستوى 50','Level 50 badge'],chat_stickers:['chat','ملصقات دردشة','Chat sticker pack'],
+  castle_banner:['castle','مظهر القلعة «الراية الملكية»','Castle skin “Royal Banner”'],frame_gold:['frame','إطار ذهبي','Gold frame'],cap_sparks:['cap','شرارات عند الاستيلاء','Capture sparks effect'],
+  bg_stars:['bg','خلفية بطاقة «سماء النجوم»','Card background “Starry Sky”'],av_phoenix:['avatar','صورة «العنقاء»','Avatar “Phoenix”'],frame_gold_anim:['frame','إطار ذهبي متحرك','Animated gold frame'],
+  castle_throne:['castle','مظهر القلعة «العرش الذهبي»','Castle skin “Golden Throne”'],entry_royal:['entry','دخول ملكي للمباراة','Royal match entry'],frame_legend:['frame','إطار «قلاع المعرفة» الأسطوري','Legendary “Qilaa” frame'],badge_100:['badge','شارة المستوى 100','Level 100 badge']};
+ const TRACK=[[5,['av_tiger']],[10,['frame_bronze']],[15,['chat_pack1']],[20,['flag_royal']],[25,['frame_silver']],[30,['av_knight']],[35,['win_fireworks']],[40,['frame_silver_anim']],[45,['bg_palace']],[50,['av_dragon','badge_50']],
+  [55,['chat_stickers']],[60,['castle_banner']],[65,['frame_gold']],[70,['cap_sparks']],[75,['bg_stars']],[80,['av_phoenix']],[85,['frame_gold_anim']],[90,['castle_throne']],[95,['entry_royal']],[100,['frame_legend','badge_100']]];
+ const REWARDS=TRACK.map(([lv,items])=>{const ti=TITLES.find(x=>x[0]===lv);const nm=k=>items.map(i=>ITEMS[i][k]);
+  return{lv,items,title:ti?{ar:ti[1],en:ti[2]}:null,milestone:lv===50||lv===100,ar:(ti?['لقب «'+ti[1]+'»']:[]).concat(nm(1)).join(' + '),en:(ti?['Title “'+ti[2]+'”']:[]).concat(nm(2)).join(' + ')};});
+ const AV_ITEM={12:'av_tiger',13:'av_knight',14:'av_dragon',15:'av_phoenix'};
+ const ownedOf=claimed=>REWARDS.filter(r=>claimed.includes(r.lv)).flatMap(r=>r.items);
+ const rewardState=(r,level,claimed)=>claimed.includes(r.lv)?'claimed':level>=r.lv?'available':'locked';
  const rewardsBetween=(a,b)=>REWARDS.filter(r=>r.lv>a&&r.lv<=b);
  // XP for one finished match. place is 1-based; first = player's first match of the UTC day (streak bonus), firstWin = first win of the UTC day
  function matchXp({mode,correct,tiles,place,players,won,first,firstWin,streak}){mode=XPC.mult[mode]?mode:'ai';correct=Math.max(0,Math.min(80,correct|0));tiles=Math.max(0,Math.min(60,tiles|0));place=Math.max(1,Math.min(4,place|0||4));
@@ -54,7 +66,7 @@ const PRG=(()=>{
  const softReset=r=>Math.round(1000+(r-1000)*.5);
  const weekStart=ms=>{const d=new Date(ms==null?Date.now():ms);const day=(d.getUTCDay()+6)%7;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-day);};
  const dayKey=ms=>new Date(ms==null?Date.now():ms).toISOString().slice(0,10);
- return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,RK,mmWindow,matchmake,resolveRanked,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
+ return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,ITEMS,TRACK,AV_ITEM,ownedOf,rewardState,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,RK,mmWindow,matchmake,resolveRanked,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
 })();
 const XPL={level:xp=>PRG.level(xp).level};
 

@@ -1,3 +1,4 @@
+import json
 import asyncio,os,json
 from playwright.async_api import async_playwright
 URL='file://'+os.path.abspath('dist/index.html');O='../shots/'
@@ -82,7 +83,7 @@ async def main():
         await pg.evaluate("onTileTap(%d)"%ci)
         for k in range(5): await answer(pg,True)
         await pg.wait_for_timeout(300)
-        print('qs',await pg.evaluate("JSON.stringify(window.__qs)"));ck('five questions with increasing difficulty',await pg.evaluate("JSON.stringify(window.__qs)")=='[1,1,2,2,3]')
+        print('qs',await pg.evaluate("JSON.stringify(window.__qs)"));qs=await pg.evaluate("window.__qs");exp=await pg.evaluate("JSON.stringify(chalSteps())");ck('five castle questions follow the match difficulty (non-decreasing, = chalSteps)',len(qs)==5 and qs==sorted(qs) and json.dumps(qs,separators=(',',':'))==exp)
         ck('green captured by blue',await pg.evaluate("G.map.tiles[%d].owner===0&&G.players[0].chal===1"%ci))
         ck('special capture animation active',await pg.evaluate("!!G.crown"))
         await pg.screenshot(path=O+'s_green.png')

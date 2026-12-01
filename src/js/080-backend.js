@@ -13,7 +13,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
  const need=d=>{const u=d.users[uid];if(!u)throw BErr('noprofile');return u;};
  return{kind:'local',
   async init(p){uid=window.__kcUid||null;if(!uid)try{uid=localStorage.getItem('kc-uid');}catch(e){}if(!uid){uid='u'+rcode(10);try{localStorage.setItem('kc-uid',uid);}catch(e){}}return this.saveProfile(p);},
-  async saveProfile(p){const d=db(),u=d.users[uid]||{uid,xp:0,tribeId:null};Object.assign(u,{name:p.name,username:p.user,av:p.av==null?0:p.av,seen:Date.now()});d.users[uid]=u;put(d);myProfile=u;return Object.assign({},u);},
+  async saveProfile(p){const d=db(),u=d.users[uid]||{uid,xp:0,tribeId:null};{const it=PRG.AV_ITEM[p.av];if(it&&!PRG.ownedOf(Object.keys(u.claims||{}).map(Number)).includes(it))p=Object.assign({},p,{av:0});}Object.assign(u,{name:p.name,username:p.user,av:p.av==null?0:p.av,seen:Date.now()});d.users[uid]=u;put(d);myProfile=u;return Object.assign({},u);},
   async me(){const d=db(),u=d.users[uid];if(u){u.seen=Date.now();put(d);}return u?Object.assign({},u):null;},
   async beat(){const d=db();if(d.users[uid]){d.users[uid].seen=Date.now();put(d);}},
   uid:()=>uid,
@@ -77,6 +77,16 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async rankedResult(code){const d=db();this._resolve(d,code);put(d);return this._rstat(d,code);},
   async rankedForfeit(code){const d=db(),r=d.rooms[code];if(!r||!r.players.some(p=>p.uid===uid))return{status:'void'};const x=this._rres(d,code);if(!x.forfeits.includes(uid)&&!x.reports[uid])x.forfeits.push(uid);this._resolve(d,code);put(d);return this._rstat(d,code);},
   // ---- leaderboards (local demo: real local users + clearly-marked demo players so the UI can be tested) ----
+  // ---- level reward track (local mirror of kc_rewards_state / kc_claim_level_reward / kc_equip / kc_cosmetics) ----
+  _rw(u){u.claims=u.claims||{};u.equipped=u.equipped||{};return u;},
+  _owned(u){return PRG.ownedOf(Object.keys(u.claims).map(Number));},
+  async rewardsState(){const d=db(),u=this._rw(need(d));put(d);return{level:PRG.level(u.xp||0).level,xp:u.xp||0,claimed:Object.keys(u.claims).map(Number).sort((a,b)=>a-b),owned:this._owned(u),equipped:u.equipped};},
+  async claimLevelReward(lv,ref){const d=db(),u=this._rw(need(d)),r=PRG.REWARDS.find(x=>x.lv===lv);if(!r||!ref)return{error:'invalid'};
+   const c=u.claims[lv];if(c)return c.ref===ref?{ok:true,replay:true,lv,items:r.items}:{error:'claimed',lv};
+   const L=PRG.level(u.xp||0).level;if(L<lv)return{error:'locked',lv,level:L};u.claims[lv]={ref,t:Date.now()};put(d);return{ok:true,lv,items:r.items,owned:this._owned(u)};},
+  async equip(slot,item){const d=db(),u=this._rw(need(d));if(!['frame','bg','flag','castle','win','cap','entry','badge'].includes(slot))return{error:'invalid'};
+   if(item&&(item.split('_')[0]!==slot||!this._owned(u).includes(item)))return{error:'not_owned'};if(item)u.equipped[slot]=item;else delete u.equipped[slot];put(d);return{ok:true,equipped:u.equipped};},
+  async cosmetics(uids){const d=db(),o={};(uids||[]).forEach(x=>{const u=d.users[x];if(u)o[x]=u.equipped||{};});return o;},
   // ---- ARKAN (local demo mirror of kc_wallet / kc_use_tool / kc_claim_daily; UTC calendar day like the server) ----
   _ak(u){u.arkan=u.arkan|0;u.tools=u.tools||{};u.daily=u.daily||{day:0,last:null};u.atx=u.atx||{};return u;},
   _akW(u){const today=PRG.dayKey(),dl=u.daily,nd=(dl.day%7)+1,tools={};['fifty','time','skip'].forEach(k=>{const n=u.tools[k]|0;tools[k]={uses:n,price:ARKP.price(n)};});
@@ -157,6 +167,10 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async rankedSubmit(code,order){return Q(sb.rpc('kc_ranked_submit_result',{p_code:code,p_order:order}));},
   async rankedResult(code){return Q(sb.rpc('kc_ranked_result',{p_code:code}));},
   async rankedForfeit(code){return Q(sb.rpc('kc_ranked_forfeit',{p_code:code}));},
+  async rewardsState(){const r=await Q(sb.rpc('kc_rewards_state'));if(r&&r.error)throw BErr(r.error);return r;},
+  async claimLevelReward(lv,ref){return Q(sb.rpc('kc_claim_level_reward',{p_lv:lv,p_ref:ref}));},
+  async equip(slot,item){return Q(sb.rpc('kc_equip',{p_slot:slot,p_item:item||null}));},
+  async cosmetics(uids){return Q(sb.rpc('kc_cosmetics',{p_uids:uids}));},
   async wallet(){const r=await Q(sb.rpc('kc_wallet'));if(r&&r.error)throw BErr(r.error);return r;},
   async useTool(tool,ref,match,expect){return Q(sb.rpc('kc_use_tool',{p_tool:tool,p_ref:ref,p_match:match,p_expect:expect==null?null:expect}));},
   async claimDaily(ref){return Q(sb.rpc('kc_claim_daily',{p_ref:ref}));},
