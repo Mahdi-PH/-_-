@@ -1,5 +1,5 @@
 # Real-browser test of the published game against the real Supabase project (runs on GitHub Actions).
-import asyncio,json,random
+import asyncio,json,random,os
 from playwright.async_api import async_playwright
 URL='https://mahdi-ph.github.io/-_-/?v=%d'%random.randint(1,10**9)
 async def boot(b,name,user):
@@ -28,6 +28,17 @@ async def main():
         await A.screenshot(path='shots/lb.png');await A.click('#lbX')
         r=await A.evaluate("NB.tribeCreate({name:'اختبار قبيلة %d',desc:'',emblem:1,privacy:'open'}).then(t=>'tribe OK '+t.code+' members='+t.members).catch(e=>'tribe FAIL '+(e.detail||e.message))"%n);print(r)
         r=await B.evaluate("NB.tribeSearch('اختبار قبيلة %d').then(l=>l.length?NB.tribeJoin({id:l[0].id}).then(()=>'join OK'):'not found').catch(e=>'join FAIL '+(e.detail||e.message))"%n);print(r)
+        # level rewards: give A level 12 on the server, claim L10 frame through the UI, equip it
+        import subprocess,urllib.parse
+        uidA=await A.evaluate("NB.uid()");P=urllib.parse.quote(os.environ.get('DB_PASS',''),safe='')
+        subprocess.run(['psql',"postgresql://postgres.ersrlbvtlwnhluquxxzr:%s@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require"%P,'-qc',"select set_config('kc.trusted','1',false); update profiles set xp=7413 where uid='%s'"%uidA],check=False)
+        await A.evaluate("rwRefresh()");await A.wait_for_timeout(2000)
+        await A.click('#mProfile');await A.wait_for_timeout(3000);await A.screenshot(path='shots/profile.png')
+        print('profile card:',(await A.inner_text('#pfCard')).replace('\n',' | ')[:160])
+        await A.click('.rwn[data-lv="10"]');await A.wait_for_timeout(300);await A.click('#rwClaim');await A.wait_for_timeout(3500)
+        await A.click('[data-eq=frame_bronze]');await A.wait_for_timeout(2500)
+        print('A rewards state:',await A.evaluate("JSON.stringify([RW.s.level,RW.s.claimed,RW.s.equipped])"))
+        await A.click('#pfBack');await A.wait_for_timeout(500)
         for nm,pg in(('A',A),('B',B)):
             await pg.reload();await pg.wait_for_timeout(5000)
             try: await pg.click('#ktw',timeout=2000)
@@ -46,6 +57,7 @@ async def main():
             s=await A.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)")
             if s:break
         await A.screenshot(path='shots/rk_game.png')
+        print('B sees opponent cosmetics:',await B.evaluate("JSON.stringify(G&&G.cos)"),'| HUD frame on B:',await B.evaluate("!!document.querySelector('#cards .av.fr-bronze')"))
         print('ranked game started:',await A.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)&&[ONLINE.code,G.players.map(p=>p.name).join('/')].join(' ')"),'| B:',await B.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)"))
         for nm,pg in(('A',A),('B',B)):
             l=await pg.evaluate('__pl');print(nm,'poll log (%d):'%len(l));[print('   ',x) for x in (l[:3]+['...']+l[-6:] if len(l)>10 else l)]
