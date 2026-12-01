@@ -76,6 +76,21 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async rankedSubmit(code,order){const d=db(),r=d.rooms[code];if(!r||!r.players.some(p=>p.uid===uid))return{status:'void'};const x=this._rres(d,code);if(!x.forfeits.includes(uid)&&!x.reports[uid]){x.reports[uid]=order;x.first=x.first||Date.now();}this._resolve(d,code);put(d);return this._rstat(d,code);},
   async rankedResult(code){const d=db();this._resolve(d,code);put(d);return this._rstat(d,code);},
   async rankedForfeit(code){const d=db(),r=d.rooms[code];if(!r||!r.players.some(p=>p.uid===uid))return{status:'void'};const x=this._rres(d,code);if(!x.forfeits.includes(uid)&&!x.reports[uid])x.forfeits.push(uid);this._resolve(d,code);put(d);return this._rstat(d,code);},
+  // ---- leaderboards (local demo: real local users + clearly-marked demo players so the UI can be tested) ----
+  async setCountry(code){const d=db(),u=need(d);code=String(code||'').toUpperCase();if(!/^[A-Z]{2}$/.test(code))throw BErr('invalid');if(u.country===code)return{ok:true,country:code};if(u.country&&u.countryChanged&&Date.now()-u.countryChanged<30*864e5)throw Object.assign(BErr('locked'),{until:u.countryChanged+30*864e5});const had=!!u.country;u.country=code;u.countryChanged=had?Date.now():null;put(d);return{ok:true,country:code};},
+  async leaderboard(kind,country){const d=db(),me=d.users[uid]||{},wk=PRG.dayKey(PRG.weekStart());let mc=(country||me.country||'').toUpperCase();
+   const DEMO=[['فارس',3,'IQ',2310,41,900],['ليلى',5,'SA',2050,60,1500],['حسن',1,'IQ',1880,33,400],['نور',7,'EG',1760,27,2100],['مريم',2,'IQ',1640,18,150],['يوسف',0,'AE',1520,22,700],['زينب',4,'IQ',1330,15,60],['عمر',6,'JO',1210,12,300],['سارة',8,'KW',1090,11,50],['كريم',9,'IQ',980,10,20]].map((x,i)=>({uid:'demo'+i,name:x[0],av:x[1],country:x[2],rating:x[3],ranked_matches:x[4],xp:x[5]*40,weekXp:x[5],demo:true}));
+   const real=Object.values(d.users).map(u=>({uid:u.uid,name:u.name,av:u.av,country:u.country||null,rating:u.rating==null?1000:u.rating,ranked_matches:u.rankedMatches||0,xp:u.xp||0,weekXp:u.weekStart===wk?(u.weekXp||0):0,tribeId:u.tribeId}));
+   const all=real.concat(DEMO),row=(u,i,extra)=>Object.assign({rank:i+1,uid:u.uid,name:u.name,av:u.av,rating:u.rating,level:PRG.level(u.xp).level,matches:u.ranked_matches,country:u.country,xp:u.xp,demo:!!u.demo},extra);
+   let list,rows,myIdx;
+   if(kind==='global'||kind==='country'){list=all.filter(u=>u.ranked_matches>=PRG.CAL&&(kind==='global'||u.country===mc)).sort((a,b)=>b.rating-a.rating||b.xp-a.xp);rows=list.map((u,i)=>row(u,i));}
+   else if(kind==='weekly'){list=all.filter(u=>u.weekXp>0).sort((a,b)=>b.weekXp-a.weekXp||b.xp-a.xp);rows=list.map((u,i)=>row(u,i,{wxp:u.weekXp}));}
+   else if(kind==='friends'){list=real.filter(u=>me.tribeId&&u.tribeId===me.tribeId).sort((a,b)=>b.xp-a.xp);rows=list.map((u,i)=>row(u,i));}
+   else if(kind==='tribes'){const g={};real.forEach(u=>{if(u.tribeId&&d.tribes[u.tribeId]){const t=g[u.tribeId]=g[u.tribeId]||{id:u.tribeId,name:d.tribes[u.tribeId].name,emblem:d.tribes[u.tribeId].emblem,members:0,xp:0,mine:u.tribeId===me.tribeId};t.members++;t.xp+=u.xp;}});
+    const demo=[['النسور',0,24,98000],['الصقور',3,17,61000],['الأسود',5,9,22000]].map((x,i)=>({id:'dt'+i,name:x[0],emblem:x[1],members:x[2],xp:x[3],demo:true}));
+    rows=Object.values(g).concat(demo).sort((a,b)=>b.xp-a.xp).map((t,i)=>Object.assign({rank:i+1},t));myIdx=rows.findIndex(r=>r.mine);return{rows:rows.slice(0,100),me:myIdx<0?null:{rank:myIdx+1},country:mc};}
+   else return{rows:[],me:null};
+   myIdx=list.findIndex(u=>u.uid===uid);return{rows:rows.slice(0,100),me:myIdx<0?null:{rank:myIdx+1},country:mc};},
   async addXp(n){const d=db(),u=need(d);u.xp=(u.xp||0)+n;put(d);if(u.tribeId)emit('tribe:'+u.tribeId,0);return u.xp;},
   async matchReport(tid,{win}){const d=db(),t=d.tribes[tid];if(!t)return;t.matches=(t.matches||0)+1;if(win)t.wins=(t.wins||0)+1;put(d);emit('tribe:'+tid,0);}
  };})();
@@ -129,6 +144,8 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async rankedSubmit(code,order){return Q(sb.rpc('kc_ranked_submit_result',{p_code:code,p_order:order}));},
   async rankedResult(code){return Q(sb.rpc('kc_ranked_result',{p_code:code}));},
   async rankedForfeit(code){return Q(sb.rpc('kc_ranked_forfeit',{p_code:code}));},
+  async setCountry(code){const r=await Q(sb.rpc('kc_set_country',{p_code:code}));if(r&&r.error)throw Object.assign(BErr(r.error),{until:r.until&&Date.parse(r.until)});return r;},
+  async leaderboard(kind,country){return Q(sb.rpc('kc_leaderboard',{p_kind:kind,p_country:country||null,p_limit:100}));},
   async addXp(n){const r=await Q(sb.rpc('kc_add_xp',{n}));return r;},
   async matchReport(tid,{win}){await sb.rpc('kc_match_report',{p_win:!!win});}
  };})();
