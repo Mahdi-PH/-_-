@@ -21,8 +21,27 @@ const PRG=(()=>{
  // ---- Elo (multiplayer: pairwise by placement, normalised by n-1) ----
  const kFor=(matches,r)=>matches<10?40:r<1800?24:16;
  const expect=(ra,rb)=>1/(1+Math.pow(10,(rb-ra)/400));
- function eloDeltas(ps){const n=ps.length;return ps.map((a,i)=>{let s=0;ps.forEach((b,j)=>{if(i===j)return;const act=a.place<b.place?1:a.place===b.place?.5:0;s+=act-expect(a.r,b.r);});return Math.round(kFor(a.matches||0,a.r)*s/(n-1));});}
+ function eloDeltas(ps){const n=ps.length;return ps.map((a,i)=>{let s=0;ps.forEach((b,j)=>{if(i===j)return;const act=a.place<b.place?1:a.place===b.place?.5:0;s+=act-expect(a.r,b.r);});const v=kFor(a.matches||0,a.r)*s/(n-1);return Math.sign(v)*Math.round(Math.abs(v));});}
  const applyElo=(r,d)=>Math.max(0,r+d);
+
+ // ---- ranked matchmaking: window +-100, +50 every 10 s, max +-400; start with 4, or after 45 s with >=2 ----
+ const RK={rounds:14,qdiff:2,timer:30,turnTime:20,min:2,max:4,forceMs:45000,reportGraceMs:60000};
+ const mmWindow=(joined,now)=>Math.min(400,100+50*Math.floor(Math.max(0,now-joined)/10000));
+ function matchmake(queue,now){const used=new Set(),groups=[];const q=queue.filter(e=>!e.room).slice().sort((a,b)=>a.joined-b.joined);
+  q.forEach(a=>{if(used.has(a.uid))return;const wa=mmWindow(a.joined,now);const c=q.filter(b=>b.uid!==a.uid&&!used.has(b.uid)&&Math.abs(b.r-a.r)<=Math.min(wa,mmWindow(b.joined,now))).sort((x,y)=>Math.abs(x.r-a.r)-Math.abs(y.r-a.r)).slice(0,RK.max-1);
+   if(c.length===RK.max-1||(c.length>=RK.min-1&&now-a.joined>=RK.forceMs)){const g=[a].concat(c);g.forEach(e=>used.add(e.uid));groups.push(g);}});
+  return groups;}
+ // ---- ranked result agreement: majority of reported final orders (forfeiters are placed last); returns pending / void / done ----
+ function resolveRanked({players,reports,forfeits,timedOut}){forfeits=(forfeits||[]).filter(u=>players.some(p=>p.uid===u));
+  const active=players.filter(p=>!forfeits.includes(p.uid)).map(p=>p.uid),rep=active.filter(u=>reports[u]);let ff=forfeits.slice();
+  if(rep.length<active.length){if(!timedOut)return{status:'pending'};active.filter(u=>!reports[u]).forEach(u=>ff.push(u));}
+  if(!rep.length)return{status:'void',reason:'noreports'};
+  const norm=u=>reports[u].filter(x=>!ff.includes(x)).concat(ff.slice().reverse());   // first to forfeit = worst place
+  const cnt={};rep.forEach(u=>{const k=JSON.stringify(norm(u));cnt[k]=(cnt[k]||0)+1;});
+  const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];if(cnt[top]*2<=rep.length)return{status:'void',reason:'disagree'};
+  const order=JSON.parse(top);if(order.length!==players.length||players.some(p=>!order.includes(p.uid)))return{status:'void',reason:'invalid'};
+  const ps=order.map((u,i)=>{const p=players.find(x=>x.uid===u);return{uid:u,r:p.rating,matches:p.matches,place:i+1};}),d=eloDeltas(ps),res={};
+  ps.forEach((p,i)=>{res[p.uid]={old:p.r,delta:d[i],rating:applyElo(p.r,d[i]),place:p.place};});return{status:'done',order,results:res};}
  // ---- six rank tiers ----
  const TIERS=[{id:'bronze',min:0,ar:'برونز',en:'Bronze',w:333},{id:'silver',min:1000,ar:'فضة',en:'Silver',w:100},{id:'gold',min:1300,ar:'ذهب',en:'Gold',w:100},{id:'platinum',min:1600,ar:'بلاتين',en:'Platinum',w:100},{id:'diamond',min:1900,ar:'ماسي',en:'Diamond',w:100},{id:'legend',min:2200,ar:'أسطوري',en:'Legend',w:0}];
  function tierOf(r){r=Math.max(0,r|0);let i=0;TIERS.forEach((t,k)=>{if(r>=t.min)i=k;});const t=TIERS[i];if(!t.w)return{tier:i,div:0,id:t.id};const d=Math.min(2,Math.floor((r-t.min)/t.w));return{tier:i,div:3-d,id:t.id};}   // div 3,2,1 (III,II,I)
@@ -35,6 +54,6 @@ const PRG=(()=>{
  const softReset=r=>Math.round(1000+(r-1000)*.5);
  const weekStart=ms=>{const d=new Date(ms==null?Date.now():ms);const day=(d.getUTCDay()+6)%7;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-day);};
  const dayKey=ms=>new Date(ms==null?Date.now():ms).toISOString().slice(0,10);
- return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
+ return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,RK,mmWindow,matchmake,resolveRanked,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
 })();
 const XPL={level:xp=>PRG.level(xp).level};

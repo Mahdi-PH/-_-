@@ -17,7 +17,7 @@ const mb=$('#mPlay');const b=document.createElement('button');b.className='mbtn 
 const m=$('#menu');const chip=document.createElement('button');chip.id='tribeChip';chip.className='tchip';chip.hidden=true;chip.type='button';m.appendChild(chip);
 const tab=document.createElement('button');tab.id='chatTab2';tab.className='ctab';tab.hidden=true;tab.type='button';tab.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z" fill="currentColor"/></svg><i class="bdg" hidden></i>';m.appendChild(tab);
 // setup: match type switch + friends pane
-const body=document.querySelector('#setup .setBody');const ms=document.createElement('div');ms.className='set';ms.id='modeSet';ms.innerHTML='<label data-i="mode_t"></label><div class="seg" id="modeSeg"><button data-m="ai" data-i="mode_ai"></button><button data-m="fr" data-i="mode_fr"></button></div>';body.insertBefore(ms,body.firstChild);
+const body=document.querySelector('#setup .setBody');const ms=document.createElement('div');ms.className='set';ms.id='modeSet';ms.innerHTML='<label data-i="mode_t"></label><div class="seg" id="modeSeg"><button data-m="ai" data-i="mode_ai"></button><button data-m="fr" data-i="mode_fr"></button><button data-m="rk" data-i="mode_rk"></button></div>';body.insertBefore(ms,body.firstChild);
 const fp=document.createElement('div');fp.id='frPane';fp.className='set';body.appendChild(fp);}
 function trT(){document.querySelectorAll('#tribeModal [data-i],#roomModal [data-i],#modeSet [data-i],#mTribes [data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#tcSend').textContent=t('chat_send');$('#tcIn').placeholder=t('chat_ph');}
 // ---------- init / sync ----------
@@ -85,7 +85,7 @@ document.addEventListener('click',async e=>{const x=e.target;
 document.addEventListener('input',e=>{if(e.target.id==='tfQ'){clearTimeout(trSearch.h);trSearch.h=setTimeout(trSearch,250);}});
 function promptName(){return new Promise(res=>{const v=window.prompt?window.prompt(t('tr_name'),TR.tribe.name):null;res(v&&v.trim()||null);});}
 // ---------- setup: AI vs friends ----------
-function setMode(m){const s=$('#setup');s.classList.toggle('fr',m==='fr');document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();}
+function setMode(m){const s=$('#setup');if(m!=='rk')rkCancel();s.classList.toggle('fr',m==='fr');s.classList.toggle('rk',m==='rk');document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();else if(m==='rk')rkPaint();}
 async function frPaint(){const P=$('#frPane');if(!TR.ready)await trInit();if(!TR.tribe){P.innerHTML='<p class="tdemo">'+t('fr_need')+'</p><button class="gbtn" id="frTribes" type="button">'+t('fr_open')+'</button>';return;}
  let rooms=[];try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div><div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>';}
@@ -121,15 +121,16 @@ async function roomAct(k,u){try{const r=TR.room;
 $('#rX')&&0;document.addEventListener('click',e=>{if(e.target.closest('#rX')){const r=TR.room;if(TR.rview==='lobby'&&r){NB.roomLeave(r.code).catch(()=>{});}roomClose();}});
 // ---------- synchronized match ----------
 function startOnline(room){const uid=NB.uid(),k=room.players.findIndex(p=>p.uid===uid);if(k<0)return;const n=room.players.length;
- ONLINE={code:room.code,k,n,s:room.settings,names:room.players.map((_,j)=>room.players[(k+j)%n].name),host:room.host===uid,queue:[],tribeId:room.tribeId};
+ ONLINE={code:room.code,k,n,s:room.settings,names:room.players.map((_,j)=>room.players[(k+j)%n].name),host:room.host===uid,queue:[],tribeId:room.tribeId,ranked:!!(room.settings&&room.settings.ranked),uids:room.players.map(p=>p.uid)};
  Net.on=true;Net.send=raw=>{const a=JSON.parse(raw);a.p=(k+a.p)%n;NB.gameSend(room.code,{t:'act',a,from:uid});};
  ONLINE.unsub=NB.gameSub(room.code,m=>{if(!m||m.t!=='act'||m.from===uid||!ONLINE)return;const a=m.a;a.p=((a.p-k)%n+n)%n;ONLINE.queue.push(a);window.__netPoll();});
  window.__netPoll=netPoll;roomClose();trClose();startGame(false);}
 function saneAct(a){const p=G.players[a.p];if(!p)return false;if(a.kind==='skip')return true;const T=G.map.tiles[a.tile];if(!T||whyNot(p,a.tile))return false;const kind=T.kind==='center'?'challenge':T.owner>=0?'attack':'claim';if(a.kind!==kind)return false;const st=kind==='challenge'?chalSteps().length:1;if(!(a.n>=1&&a.n<=st&&a.c>=0&&a.c<=a.n))return false;return !!a.ok===(a.c===st&&a.n===st);}
 function netPoll(){if(!ONLINE||!G||G.demo||!G.remoteWait)return;ONLINE.queue=ONLINE.queue.filter(a=>a.turnNo>=G.turnNo);const i=ONLINE.queue.findIndex(a=>a.turnNo===G.turnNo&&a.p===G.turn);if(i<0)return;let a=ONLINE.queue.splice(i,1)[0];if(!saneAct(a)){toast(t('e_cheat'),1800);a=skipAct(G.players[a.p]);}Net.receive(a);}
 window.onlineEnd=async function(rk,me,won,ms){
- try{if(ONLINE){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});if(ONLINE.host&&!ONLINE.ranked)await NB.roomEnd(ONLINE.code);}TR.me=await NB.me();}catch(e){}};
-window.onlineLeave=function(){if(ONLINE&&ONLINE.unsub)try{ONLINE.unsub();}catch(e){}ONLINE=null;Net.on=false;Net.send=null;window.__netPoll=null;};
+ if(ONLINE&&ONLINE.ranked&&window.rkEnd)window.rkEnd(rk,me);
+ try{if(ONLINE&&ONLINE.tribeId){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});if(ONLINE.host&&!ONLINE.ranked)await NB.roomEnd(ONLINE.code);}TR.me=await NB.me();}catch(e){}};
+window.onlineLeave=function(){if(ONLINE&&ONLINE.ranked&&!ONLINE.reported){try{NB.rankedForfeit(ONLINE.code).catch(()=>{});}catch(e){}}if(ONLINE&&ONLINE.unsub)try{ONLINE.unsub();}catch(e){}ONLINE=null;Net.on=false;Net.send=null;window.__netPoll=null;};
 // ---------- tribe chat ----------
 function tcToggle(){TR.chatOpen?tcClose():tcOpen();}
 function tcOpen(){if(!TR.tribe)return;TR.chatOpen=true;TR.unread=0;trPaint();$('#tcName').textContent=TR.tribe.name;$('#tcSend').textContent=t('chat_send');$('#tcIn').placeholder=t('chat_ph');show('#tchat',1);tcRender();}

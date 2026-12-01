@@ -40,7 +40,7 @@ function closeSet(){show('#setModal',0);if(G)G.paused=false;}
 function cancelSet(){if(SNAP){Object.keys(SNAP).forEach(k=>ST[k]=SNAP[k]);if(G&&G.map)renderBase(G.map);applyAll();}closeSet();}
 function saveSet(){saveST();SNAP=null;closeSet();toast(t('saved'),1400);}
 function setVal(k,v){ST[k]=v;if(k==='quality'||k==='perf'||k==='psave'){if(G&&G.map)renderBase(G.map);}applyAll();if(k==='lang'||k==='perf'||k==='reduce'||k==='quality'||k==='bgQuality'||k==='fx')renderSettings(true);}
-async function quitGame(){if(ST.confirmExit&&!(await confirmDlg(t('c_exit'))))return;saveST();SNAP=null;closeSet();toMenu();}
+async function quitGame(){if(ONLINE&&ONLINE.ranked&&!ONLINE.reported&&G&&G.mode!=='end'){if(!(await confirmDlg(t('rk_leave_q'))))return;}else if(ST.confirmExit&&!(await confirmDlg(t('c_exit'))))return;saveST();SNAP=null;closeSet();toMenu();}
 $('#setNav').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;SETCAT=b.dataset.cat;SND.play('click');renderSettings();});
 $('#setBody').addEventListener('click',e=>{const sw=e.target.closest('.sw');if(sw){SND.play('click');setVal(sw.dataset.k,!ST[sw.dataset.k]);sw.setAttribute('aria-checked',String(!!ST[sw.dataset.k]));return;}
  const sb=e.target.closest('.seg[data-sk] button');if(sb){SND.play('click');setVal(sb.parentNode.dataset.sk,parseFloat(sb.dataset.v));return;}

@@ -102,3 +102,130 @@ begin
   insert into xp_log(uid,amount,reason) values(auth.uid(),gain,p_mode);
   return jsonb_build_object('gain',gain,'total',total,'capped',gain<total,'xp',nx,'before',me.xp,'streak',st,'first',first,'fw',fw);
 end $$;
+
+-- ===== ranked mode (phase 2): matchmaking queue, result agreement, Elo rating =====
+alter table rooms alter column tribe_id drop not null;
+drop policy if exists r_read on rooms; create policy r_read on rooms for select to authenticated using (
+  tribe_id=my_tribe() or exists(select 1 from jsonb_array_elements(players) x where x->>'uid'=auth.uid()::text));
+create table if not exists ranked_queue(uid uuid primary key, rating int not null, joined timestamptz default now(), seen timestamptz default now(), room_code text);
+create table if not exists ranked_results(room_code text not null, uid uuid not null, ord jsonb, forfeit boolean default false, created_at timestamptz default now(), primary key(room_code,uid));
+create table if not exists rating_history(id bigserial primary key, uid uuid not null, room_code text, old_rating int, new_rating int, delta int, place int, opponents jsonb, season int, created_at timestamptz default now(), unique(room_code,uid));
+create index if not exists rating_history_uid on rating_history(uid, created_at desc);
+alter table ranked_queue enable row level security; alter table ranked_results enable row level security; alter table rating_history enable row level security;
+drop policy if exists rh_read on rating_history; create policy rh_read on rating_history for select to authenticated using (uid=auth.uid());
+-- current season: 8 weeks counted from 2026-01-05 (UTC)
+create or replace function kc_season() returns int language sql stable as $$ select floor(extract(epoch from (now() - timestamptz '2026-01-05 00:00:00+00'))/(56*86400))::int+1 $$;
+create table if not exists season_history(uid uuid not null, season int not null, final_rating int, tier int, matches int, primary key(uid,season));
+alter table season_history enable row level security; drop policy if exists sh_read on season_history; create policy sh_read on season_history for select to authenticated using (true);
+create or replace function kc_tier(r int) returns int language sql immutable as $$ select case when r>=2200 then 5 when r>=1900 then 4 when r>=1600 then 3 when r>=1300 then 2 when r>=1000 then 1 else 0 end $$;
+-- lazy season rollover: soft reset (1000 + (r-1000)/2) once per missed season, remembering the final rating
+create or replace function kc_sync_season(p_uid uuid) returns void language plpgsql security definer as $$ declare p profiles; cur int:=kc_season(); begin
+  select * into p from profiles where uid=p_uid for update; if p.uid is null or coalesce(p.season_id,1)>=cur then return; end if;
+  perform set_config('kc.trusted','1',true);
+  insert into season_history(uid,season,final_rating,tier,matches) values(p_uid,coalesce(p.season_id,1),p.rating,kc_tier(p.rating),coalesce(p.ranked_matches,0)) on conflict do nothing;
+  update profiles set rating=round(1000+(coalesce(rating,1000)-1000)*power(0.5,cur-coalesce(season_id,1)))::int, season_id=cur where uid=p_uid; end $$;
+-- queue: join / leave / poll (poll also runs matchmaking: window +-100, +50 per 10 s up to +-400; start with 4, or after 45 s with >=2)
+create or replace function kc_ranked_join() returns jsonb language plpgsql security definer as $$ declare me profiles; begin
+  select * into me from profiles where uid=auth.uid(); if me.uid is null then return jsonb_build_object('error','noprofile'); end if;
+  perform kc_sync_season(auth.uid()); select * into me from profiles where uid=auth.uid();
+  insert into ranked_queue(uid,rating,joined,seen,room_code) values(auth.uid(),coalesce(me.rating,1000),now(),now(),null)
+    on conflict (uid) do update set rating=excluded.rating, joined=now(), seen=now(), room_code=null;
+  return jsonb_build_object('status','waiting'); end $$;
+create or replace function kc_ranked_leave() returns void language plpgsql security definer as $$ begin delete from ranked_queue where uid=auth.uid() and room_code is null; end $$;
+create or replace function kc_ranked_poll() returns jsonb language plpgsql security definer as $$
+declare me ranked_queue; a record; c record; grp uuid[]; n int; win_a numeric; win_c numeric; rcode text; r rooms; pl jsonb; used uuid[]:='{}'; elapsed numeric;
+begin
+  perform pg_advisory_xact_lock(7001);
+  update ranked_queue set seen=now() where uid=auth.uid() and room_code is null;
+  delete from ranked_queue where room_code is null and seen<now()-interval '20 seconds';
+  delete from ranked_queue where room_code is not null and seen<now()-interval '5 minutes';
+  select * into me from ranked_queue where uid=auth.uid();
+  if me.uid is null then return jsonb_build_object('status','idle'); end if;
+  if me.room_code is null then
+    for a in select * from ranked_queue where room_code is null order by joined loop
+      continue when a.uid=any(used);
+      grp:=array[a.uid]; win_a:=least(400,100+50*floor(extract(epoch from now()-a.joined)/10));
+      for c in select * from ranked_queue q where q.room_code is null and q.uid<>a.uid and not (q.uid=any(used))
+          and abs(q.rating-a.rating)<=least(win_a,least(400,100+50*floor(extract(epoch from now()-q.joined)/10))) order by abs(q.rating-a.rating), q.joined limit 3 loop
+        grp:=grp||c.uid; end loop;
+      n:=array_length(grp,1); elapsed:=extract(epoch from now()-a.joined);
+      if n=4 or (n>=2 and elapsed>=45) then
+        used:=used||grp;
+        select jsonb_agg(jsonb_build_object('uid',p.uid,'name',p.name,'av',p.av,'ready',true) order by array_position(grp,p.uid)) into pl from profiles p where p.uid=any(grp);
+        loop rcode:='R'||upper(substr(md5(random()::text||clock_timestamp()::text),1,5)); exit when not exists(select 1 from rooms where rooms.code=rcode); end loop;
+        insert into rooms(code,tribe_id,host,settings,state,players) values(rcode,null,grp[1],
+          jsonb_build_object('ranked',true,'players',n,'rounds',14,'qdiff',2,'timer',30,'turnTime',20),'playing',pl);
+        update ranked_queue set room_code=rcode where uid=any(grp);
+      end if;
+    end loop;
+    select * into me from ranked_queue where uid=auth.uid();
+  end if;
+  if me.room_code is not null then
+    select * into r from rooms where rooms.code=me.room_code; delete from ranked_queue where uid=auth.uid();
+    return jsonb_build_object('status','matched','room',to_jsonb(r));
+  end if;
+  return jsonb_build_object('status','waiting','elapsed',extract(epoch from now()-me.joined),'window',least(400,100+50*floor(extract(epoch from now()-me.joined)/10)),
+    'waiting',(select count(*) from ranked_queue where room_code is null));
+end $$;
+
+-- result agreement + Elo. Each player reports the final order; a strict majority of the (non-forfeited) reports wins, otherwise the match is voided.
+create or replace function kc_ranked_resolve(p_code text) returns void language plpgsql security definer as $$
+declare r rooms; plist text[]; forf text[]:='{}'; act text[]; rep text[]; missing text[]; timed boolean; best text[]; bestc int; total int; n int; i int; j int; s numeric; k int;
+  ratings int[]:='{}'; mts int[]:='{}'; deltas int[]:='{}'; cand text[]; votes jsonb:='{}'; bestk text; u text; pr profiles; cur int:=kc_season(); opp jsonb;
+begin
+  select * into r from rooms where code=p_code for update;
+  if r.code is null or r.state='done' or coalesce((r.settings->>'ranked')::boolean,false) is not true then return; end if;
+  select array_agg(x->>'uid' order by ord) into plist from jsonb_array_elements(r.players) with ordinality t(x,ord); n:=array_length(plist,1);
+  select coalesce(array_agg(uid::text order by created_at),'{}') into forf from ranked_results where room_code=p_code and forfeit;
+  select coalesce(array_agg(u2),'{}') into act from unnest(plist) u2 where not (u2=any(forf));
+  select coalesce(array_agg(uid::text),'{}') into rep from ranked_results where room_code=p_code and not forfeit and uid::text=any(act);
+  select coalesce(array_agg(u2),'{}') into missing from unnest(act) u2 where not (u2=any(rep));
+  timed:= exists(select 1 from ranked_results where room_code=p_code and not forfeit and created_at<now()-interval '60 seconds');
+  if array_length(missing,1) is not null then
+    if not timed then return; end if;
+    forf:=forf||missing; rep:=(select coalesce(array_agg(x),'{}') from unnest(rep) x);
+  end if;
+  if coalesce(array_length(rep,1),0)=0 then update rooms set state='done', settings=settings||'{"void":true}' where code=p_code; return; end if;
+  total:=array_length(rep,1);
+  for u in select unnest(rep) loop
+    select array(select e.v from jsonb_array_elements_text(rr.ord) with ordinality e(v,o) where not (e.v=any(forf)) order by e.o)
+           || (select coalesce(array_agg(f order by ford desc),'{}') from unnest(forf) with ordinality ff(f,ford)) into cand
+      from ranked_results rr where rr.room_code=p_code and rr.uid=u::uuid;
+    votes:=jsonb_set(votes, array[cand::text], to_jsonb(coalesce((votes->>(cand::text))::int,0)+1));
+  end loop;
+  select key, value::int into bestk, bestc from jsonb_each_text(votes) order by value::int desc limit 1;
+  best:=bestk::text[];
+  if best is null or bestc*2<=total or array_length(best,1)<>n or exists(select 1 from unnest(plist) p where not (p=any(best))) then
+    update rooms set state='done', settings=settings||'{"void":true}' where code=p_code; return; end if;
+  -- ratings (after season rollover)
+  foreach u in array best loop perform kc_sync_season(u::uuid); select * into pr from profiles where uid=u::uuid;
+    ratings:=ratings||coalesce(pr.rating,1000); mts:=mts||coalesce(pr.ranked_matches,0); end loop;
+  for i in 1..n loop s:=0;
+    for j in 1..n loop continue when i=j; s:=s+(case when i<j then 1 when i=j then 0.5 else 0 end)-1/(1+power(10,(ratings[j]-ratings[i])/400.0)); end loop;
+    k:=case when mts[i]<10 then 40 when ratings[i]<1800 then 24 else 16 end;
+    deltas:=deltas||(case when (k*s/(n-1))<0 then -round(abs(k*s/(n-1))) else round(k*s/(n-1)) end)::int;
+  end loop;
+  perform set_config('kc.trusted','1',true);
+  for i in 1..n loop
+    opp:=(select jsonb_agg(best[x]) from generate_series(1,n) x where x<>i);
+    update profiles set rating=greatest(0,ratings[i]+deltas[i]), ranked_matches=coalesce(ranked_matches,0)+1, ranked_wins=coalesce(ranked_wins,0)+(case when i=1 then 1 else 0 end), season_id=cur where uid=best[i]::uuid;
+    insert into rating_history(uid,room_code,old_rating,new_rating,delta,place,opponents,season) values(best[i]::uuid,p_code,ratings[i],greatest(0,ratings[i]+deltas[i]),deltas[i],i,opp,cur) on conflict do nothing;
+  end loop;
+  update rooms set state='done' where code=p_code;
+end $$;
+create or replace function kc_ranked_status(p_code text) returns jsonb language plpgsql security definer as $$ declare h rating_history; r rooms; begin
+  select * into h from rating_history where room_code=p_code and uid=auth.uid();
+  if h.id is not null then return jsonb_build_object('status','done','old',h.old_rating,'rating',h.new_rating,'delta',h.delta,'place',h.place,'season',h.season,'matches',(select ranked_matches from profiles where uid=auth.uid())); end if;
+  select * into r from rooms where code=p_code; if r.code is null then return jsonb_build_object('status','void'); end if;
+  if coalesce((r.settings->>'void')::boolean,false) then return jsonb_build_object('status','void'); end if;
+  return jsonb_build_object('status','pending'); end $$;
+create or replace function kc_ranked_submit_result(p_code text, p_order jsonb) returns jsonb language plpgsql security definer as $$ begin
+  if not exists(select 1 from rooms r, jsonb_array_elements(r.players) x where r.code=p_code and x->>'uid'=auth.uid()::text) then return jsonb_build_object('status','void'); end if;
+  insert into ranked_results(room_code,uid,ord) values(p_code,auth.uid(),p_order) on conflict (room_code,uid) do nothing;
+  perform kc_ranked_resolve(p_code); return kc_ranked_status(p_code); end $$;
+create or replace function kc_ranked_result(p_code text) returns jsonb language plpgsql security definer as $$ begin
+  perform kc_ranked_resolve(p_code); return kc_ranked_status(p_code); end $$;
+create or replace function kc_ranked_forfeit(p_code text) returns jsonb language plpgsql security definer as $$ begin
+  if not exists(select 1 from rooms r, jsonb_array_elements(r.players) x where r.code=p_code and x->>'uid'=auth.uid()::text) then return jsonb_build_object('status','void'); end if;
+  insert into ranked_results(room_code,uid,ord,forfeit) values(p_code,auth.uid(),null,true) on conflict (room_code,uid) do nothing;
+  perform kc_ranked_resolve(p_code); return kc_ranked_status(p_code); end $$;

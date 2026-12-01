@@ -31,4 +31,21 @@ ok(P.rankName(T(1650),'en')==='Platinum III'&&P.rankName(T(2500),'ar')==='أسط
 // seasons
 const s1=P.seasonOf(Date.UTC(2026,0,5)),s2=P.seasonOf(Date.UTC(2026,0,5)+P.SLEN);ok(s1===1&&s2===2,'season');ok(P.softReset(1600)===1300&&P.softReset(800)===900,'soft reset');
 ok(new Date(P.weekStart(Date.UTC(2026,11,2))).getUTCDay()===1,'week starts monday');
+// matchmaking
+const E=(uid,r,j)=>({uid,r,joined:j});let g=P.matchmake([E('a',1000,0),E('b',1050,0),E('c',1090,0),E('d',1100,0)],1000);ok(g.length===1&&g[0].length===4,'mm 4 close');
+g=P.matchmake([E('a',1000,0),E('b',1500,0)],1000);ok(g.length===0,'mm far apart waits');
+g=P.matchmake([E('a',1000,0),E('b',1250,0)],20000);ok(g.length===0,'window 100+100=200 <250');g=P.matchmake([E('a',1000,0),E('b',1250,0)],30000);ok(g.length===0,'window 250 not yet at 45s');g=P.matchmake([E('a',1000,0),E('b',1250,0)],45000);ok(g.length===1&&g[0].length===2,'force start after 45s');
+g=P.matchmake([E('a',1000,0),E('b',1002,0)],5000);ok(g.length===0,'two players wait <45s');g=P.matchmake([E('a',1000,0),E('b',1002,0)],46000);ok(g.length===1,'two players start >=45s');
+ok(P.mmWindow(0,0)===100&&P.mmWindow(0,10000)===150&&P.mmWindow(0,100000)===400,'window growth');
+g=P.matchmake([E('a',1000,0),E('b',1000,0),E('c',1000,0),E('d',1000,0),E('e',1000,0),E('f',1000,0)],1000);ok(g.length===1&&g[0].length===4,'mm only full groups early');
+// ranked agreement
+const pl=[{uid:'a',rating:1000,matches:20},{uid:'b',rating:1000,matches:20},{uid:'c',rating:1000,matches:20}];
+let rr=P.resolveRanked({players:pl,reports:{a:['a','b','c']},forfeits:[],timedOut:false});ok(rr.status==='pending','pending until all report');
+rr=P.resolveRanked({players:pl,reports:{a:['a','b','c'],b:['a','b','c'],c:['a','c','b']},forfeits:[],timedOut:false});ok(rr.status==='done'&&rr.order.join()==='a,b,c'&&rr.results.a.delta>0&&rr.results.c.delta<0,'majority 2 of 3');
+rr=P.resolveRanked({players:pl,reports:{a:['a','b','c'],b:['b','a','c'],c:['c','a','b']},forfeits:[],timedOut:false});ok(rr.status==='void','all disagree void');
+rr=P.resolveRanked({players:pl,reports:{a:['a','b','c'],b:['a','b','c']},forfeits:[],timedOut:true});ok(rr.status==='done'&&rr.order.join()==='a,b,c','timeout treats missing as forfeit: '+JSON.stringify(rr));
+rr=P.resolveRanked({players:pl,reports:{a:['a','c','b'],b:['b','a','c']},forfeits:['c'],timedOut:false});ok(rr.status==='void','2 voters disagree');
+rr=P.resolveRanked({players:pl,reports:{a:['c','a','b'],b:['c','a','b']},forfeits:['c'],timedOut:false});ok(rr.status==='done'&&rr.order.join()==='a,b,c','forfeiter placed last regardless of report: '+JSON.stringify(rr));
+rr=P.resolveRanked({players:pl,reports:{},forfeits:['a','b','c'],timedOut:true});ok(rr.status==='void','all forfeited void');
+rr=P.resolveRanked({players:pl,reports:{a:['a','b','c']},forfeits:['b','c'],timedOut:false});ok(rr.status==='done'&&rr.order.join()==='a,c,b','first forfeiter worst: '+JSON.stringify(rr));
 console.log(f.length?'FAILS '+JSON.stringify(f):'progress tests OK');process.exit(f.length?1:0);
