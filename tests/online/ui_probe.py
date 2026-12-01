@@ -31,7 +31,7 @@ async def main():
             print(nm,'visible modals:',await pg.evaluate("[...document.querySelectorAll('.modal:not([hidden]),[role=dialog]:not([hidden])')].map(e=>e.id).join(',')"),'country:',await pg.evaluate("PGS.me&&PGS.me.country"))
             await pg.click('#mPlay');await pg.wait_for_timeout(1500);await pg.screenshot(path='shots/setup_%s.png'%nm)
             print(nm,'setup visible:',await pg.is_visible('#setup'),'modeSeg:',await pg.evaluate("!!$('#modeSeg')&&[...$('#modeSeg').children].map(b=>b.dataset.m).join('/')"))
-            await pg.evaluate("setMode('rk')");await pg.wait_for_timeout(3000)
+            await pg.click('#modeSeg [data-m=rk]');await pg.wait_for_timeout(3000)
         await A.screenshot(path='shots/rk_pane.png')
         await A.click('#rkFind');await B.click('#rkFind')
         for i in range(40):
