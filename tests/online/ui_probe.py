@@ -1,7 +1,7 @@
 # Real-browser test of the published game against the real Supabase project (runs on GitHub Actions).
 import asyncio,json,random
 from playwright.async_api import async_playwright
-URL='https://mahdi-ph.github.io/-_-/?v=%d'%random.randint(1,1e9)
+URL='https://mahdi-ph.github.io/-_-/?v=%d'%random.randint(1,10**9)
 async def boot(b,name,user):
     ctx=await b.new_context(viewport={'width':844,'height':390});pg=await ctx.new_page();errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type in('error','warning') and errs.append(m.text[:200]))
