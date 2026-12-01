@@ -74,17 +74,20 @@ function ask(q,o){return new Promise((resolve,reject)=>{
  const me=G.players[0],m=$('#qmodal');let cur=q,total=CFG('timer'),left=total,elapsed=0,done=false,last=performance.now(),lastTick=99,sel=null;const gone=new Set();
  G.mode='q';m.hidden=false;$('#qres').hidden=true;$('#qNext').hidden=true;$('#qConfirm').hidden=true;$('#pows').hidden=!ST.showHints;
  $('#qmode').textContent=o.mode==='attack'?t('mode_attack',o.def.name):o.mode==='defend'?t('mode_def',o.att.name):o.mode==='challenge'?t('mode_chal',o.step,o.of):t('mode_claim');
- const iv=setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;if(G.paused||done)return;left-=dt;elapsed+=dt;
+ const iv=setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;if(G.paused||done||(G.q&&G.q.hold))return;left-=dt;elapsed+=dt;
   $('#qbar').style.width=clamp(left/total*100,0,100)+'%';$('#qbar').className=left<=5?'low':'';$('#qtime').textContent=Math.max(0,Math.ceil(left))+' '+t('sec');
   if(left<=5&&Math.ceil(left)!==lastTick){lastTick=Math.ceil(left);SND.play('tick');}
   if(left<=0)fin(-1,true);},100);
  G.pending={rej:e=>{clearInterval(iv);m.hidden=true;reject(e);}};
  const kh=k=>ST.hints?' ('+k+')':'';
- function pw(){const f=$('#pFifty'),tm=$('#pTime'),s=$('#pSkip');f.textContent=t('p_fifty')+kh('H')+' ×'+me.pow.fifty;tm.textContent=t('p_time')+kh('T')+' ×'+me.pow.time;s.textContent=t('p_skip')+kh('N')+' ×'+me.pow.skip;
-  f.disabled=done||!me.pow.fifty||gone.size>0;tm.disabled=done||!me.pow.time;s.disabled=done||!me.pow.skip;}
+ function pw(){const B={fifty:[$('#pFifty'),'p_fifty','H'],time:[$('#pTime'),'p_time','T'],skip:[$('#pSkip'),'p_skip','N']};
+  Object.keys(B).forEach(k=>{const[b,l,key]=B[k],n=me.pow[k],ak=!n&&typeof akToolTag==='function'?akToolTag(k):null;
+   if(ak){b.innerHTML=esc(t(l)+kh(key))+' '+ak.html;b.classList.toggle('akarm',!!ak.armed);}else{b.textContent=t(l)+kh(key)+' ×'+n;b.classList.remove('akarm');}
+   b.disabled=done||(G.q&&G.q.hold)||(k==='fifty'&&gone.size>0)||(!n&&!ak);});
+  if(typeof akQPaint==='function')akQPaint();}
  function render(){$('#qcat').textContent=CATS[cur.cat][1]+' '+catName(cur.cat);$('#qdiff').textContent='★'.repeat(cur.diff)+'☆'.repeat(3-cur.diff);const qt=$('#qtext');qt.textContent=cur.q;qt.className=cur.ltr?'ltr':'';qt.dir=cur.ltr?'ltr':'rtl';
   const box=$('#qopts');box.innerHTML='';sel=null;$('#qConfirm').hidden=true;cur.opts.forEach((tx,i)=>{const b=document.createElement('button');b.className='opt';b.dir='rtl';const n=document.createElement('i');n.textContent=i+1;const s=document.createElement('span');s.textContent=tx;b.append(n,s);b.onclick=()=>choose(i);box.appendChild(b);});gone.clear();pw();}
- function choose(i){if(done||gone.has(i))return;if(!ST.confirmAns){fin(i);return;}sel=i;SND.play('select');[...$('#qopts').children].forEach((b,k)=>b.classList.toggle('sel',k===i));const c=$('#qConfirm');c.textContent=t('confirm');c.hidden=false;}
+ function choose(i){if(done||gone.has(i)||(G.q&&G.q.hold))return;if(!ST.confirmAns){fin(i);return;}sel=i;SND.play('select');[...$('#qopts').children].forEach((b,k)=>b.classList.toggle('sel',k===i));const c=$('#qConfirm');c.textContent=t('confirm');c.hidden=false;}
  function confirmA(){if(sel!=null&&!done)fin(sel);}
  function fin(i,timeout){if(done)return;done=true;clearInterval(iv);const ok=i===cur.ans;$('#qConfirm').hidden=true;
   [...$('#qopts').children].forEach((b,k)=>{b.disabled=true;b.classList.remove('sel');const bd=b.firstChild;
@@ -94,11 +97,13 @@ function ask(q,o){return new Promise((resolve,reject)=>{
   const r=$('#qres');r.innerHTML=L.map(x=>'<div class="'+x[0]+'">'+esc(x[1])+'</div>').join('');r.hidden=false;
   const nb=$('#qNext');nb.textContent=t('next');nb.hidden=false;nb.focus();
   G.qnext=()=>{G.qnext=null;G.q=null;m.hidden=true;G.mode=null;G.pending=null;resolve({correct:ok,time:elapsed});};}
- G.q={choose:i=>choose(i),confirm:confirmA,power:k=>{if(done||!ST.showHints)return;
-  if(k==='fifty'&&me.pow.fifty&&!gone.size){me.pow.fifty--;shuffle([0,1,2,3].filter(x=>x!==cur.ans)).slice(0,2).forEach(x=>{gone.add(x);const b=$('#qopts').children[x];b.disabled=true;b.classList.add('gone');if(sel===x){sel=null;$('#qConfirm').hidden=true;}});SND.play('power');}
-  else if(k==='time'&&me.pow.time){me.pow.time--;left+=10;total=Math.max(total,left);SND.play('power');}
-  else if(k==='skip'&&me.pow.skip){me.pow.skip--;cur=pickQ(cur.diff);render();SND.play('power');}
-  pw();}};
+ const EFF={fifty:()=>{shuffle([0,1,2,3].filter(x=>x!==cur.ans)).slice(0,2).forEach(x=>{gone.add(x);const b=$('#qopts').children[x];b.disabled=true;b.classList.add('gone');if(sel===x){sel=null;$('#qConfirm').hidden=true;}});},
+  time:()=>{left+=10;total=Math.max(total,left);},skip:()=>{cur=pickQ(cur.diff);render();}};
+ G.q={hold:false,refresh:()=>pw(),choose:i=>choose(i),confirm:confirmA,power:k=>{if(done||!ST.showHints||G.q.hold||!EFF[k])return;if(k==='fifty'&&gone.size)return;
+  if(me.pow[k]>0){me.pow[k]--;EFF[k]();SND.play('power');pw();return;}
+  // match charges used up: buy one more use with ARKAN (server-validated; first purchase of each tool is free)
+  if(typeof akBuy!=='function'){pw();return;}
+  const q=G.q;akBuy(k,{hold:v=>{q.hold=v;pw();}}).then(ok=>{if(ok&&!done&&G.q===q){EFF[k]();SND.play('power');}pw();});}};
  render();});}
 function runNext(){const f=G&&G.qnext;if(f)f();}
 function runNext(){const f=G&&G.qnext;if(f)f();}

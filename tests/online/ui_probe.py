@@ -5,7 +5,7 @@ URL='https://mahdi-ph.github.io/-_-/?v=%d'%random.randint(1,10**9)
 async def boot(b,name,user):
     ctx=await b.new_context(viewport={'width':844,'height':390});pg=await ctx.new_page();errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type in('error','warning') and errs.append(m.text[:200]))
-    await pg.goto(URL);await pg.wait_for_timeout(2500)
+    await pg.add_init_script('window.__kcNoAuto=1');await pg.goto(URL);await pg.wait_for_timeout(2500)
     try: await pg.click('#ktw',timeout=3000)
     except Exception: pass
     await pg.wait_for_timeout(1500)

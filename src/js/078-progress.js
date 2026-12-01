@@ -57,3 +57,6 @@ const PRG=(()=>{
  return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,RK,mmWindow,matchmake,resolveRanked,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
 })();
 const XPL={level:xp=>PRG.level(xp).level};
+
+// ARKAN pricing rules (mirrors kc_tool_price / kc_claim_daily on the server): first use free, then 1,2,4,8...; days 1-6 give 1, day 7 gives 3
+const ARKP={price:n=>(n|0)<=0?0:Math.pow(2,Math.min((n|0)-1,30)),daily:day=>day===7?3:1};

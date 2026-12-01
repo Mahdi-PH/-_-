@@ -17,11 +17,13 @@ create or replace function my_tribe() returns uuid language sql stable security 
 drop policy if exists p_read on profiles; create policy p_read on profiles for select to authenticated using (true);
 drop policy if exists p_ins on profiles; create policy p_ins on profiles for insert to authenticated with check (uid=auth.uid() and xp=0 and tribe_id is null);
 drop policy if exists p_upd on profiles; create policy p_upd on profiles for update to authenticated using (uid=auth.uid()) with check (uid=auth.uid());
+alter table profiles add column if not exists arkan int not null default 0;
 create or replace function lock_profile() returns trigger language plpgsql as $$ begin
   if current_setting('kc.trusted',true) is distinct from '1' then
     new.xp:=old.xp; new.rating:=old.rating; new.ranked_matches:=old.ranked_matches; new.ranked_wins:=old.ranked_wins; new.season_id:=old.season_id;
     new.daily_xp:=old.daily_xp; new.daily_date:=old.daily_date; new.streak:=old.streak; new.last_play:=old.last_play; new.win_day:=old.win_day;
     new.matches:=old.matches; new.wins:=old.wins; new.week_xp:=old.week_xp; new.week_start:=old.week_start; new.country:=old.country; new.country_changed:=old.country_changed;
+    new.arkan:=old.arkan;
   end if; return new; end $$;
 drop trigger if exists lock_profile_t on profiles; create trigger lock_profile_t before update on profiles for each row execute function lock_profile();
 drop policy if exists t_read on tribes; create policy t_read on tribes for select to authenticated using (true);
@@ -285,3 +287,72 @@ grant execute on function kc_save_profile(text,text,int) to authenticated;
 
 -- one-off cleanup: empty season rows created by the old season default
 delete from season_history where coalesce(matches,0)=0;
+
+-- ===== ARKAN currency (phase 5): wallet, assistance tool pricing, daily login rewards =====
+-- All balance changes happen only inside these SECURITY DEFINER functions, under a row lock, with an idempotency key (p_ref).
+do $$ begin alter table profiles add constraint profiles_arkan_nonneg check (arkan>=0); exception when duplicate_object then null; end $$;
+drop policy if exists p_ins on profiles;  -- profiles are created only through kc_save_profile (prevents inserting a forged balance/rating)
+create table if not exists arkan_tx(id bigserial primary key, uid uuid not null references profiles(uid) on delete cascade, delta int not null, reason text not null, tool text, ref uuid not null, balance int not null, created_at timestamptz not null default now(), unique(uid,ref));
+alter table arkan_tx enable row level security; drop policy if exists ax_read on arkan_tx; create policy ax_read on arkan_tx for select to authenticated using (uid=auth.uid());
+create table if not exists tool_uses(uid uuid not null references profiles(uid) on delete cascade, tool text not null check (tool in ('fifty','time','skip')), uses int not null default 0 check (uses>=0), primary key(uid,tool));
+alter table tool_uses enable row level security; drop policy if exists tu_read on tool_uses; create policy tu_read on tool_uses for select to authenticated using (uid=auth.uid());
+create table if not exists daily_claims(uid uuid primary key references profiles(uid) on delete cascade, day int not null default 0 check (day between 0 and 7), last_date date, claims int not null default 0);
+alter table daily_claims enable row level security; drop policy if exists dc_read on daily_claims; create policy dc_read on daily_claims for select to authenticated using (uid=auth.uid());
+grant select on arkan_tx, tool_uses, daily_claims to authenticated;
+create or replace function kc_tool_price(p_uses int) returns int language sql immutable as $$ select case when coalesce(p_uses,0)<=0 then 0 else (2^least(p_uses-1,30))::int end $$;
+create or replace function kc_today() returns date language sql stable as $$ select (now() at time zone 'utc')::date $$;
+create or replace function kc_wallet() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); bal int; d daily_claims; tools jsonb; nd int;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  select arkan into bal from profiles where uid=me; if not found then return jsonb_build_object('error','noprofile'); end if;
+  select coalesce(jsonb_object_agg(x.tool,jsonb_build_object('uses',coalesce(u.uses,0),'price',kc_tool_price(coalesce(u.uses,0)))),'{}') into tools
+    from (values('fifty'),('time'),('skip')) x(tool) left join tool_uses u on u.uid=me and u.tool=x.tool;
+  select * into d from daily_claims where uid=me; nd:=(coalesce(d.day,0)%7)+1;
+  return jsonb_build_object('balance',bal,'tools',tools,'daily',jsonb_build_object('day',coalesce(d.day,0),'last',d.last_date,'today',kc_today(),
+    'can',d.last_date is null or d.last_date<kc_today(),'next',nd,'reward',case when nd=7 then 3 else 1 end,
+    'reset_at',((kc_today()+1)::timestamp at time zone 'utc')),'now',now());
+end $$;
+create or replace function kc_use_tool(p_tool text, p_ref uuid) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); bal int; u int; price int; x arkan_tx;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if p_tool not in ('fifty','time','skip') or p_ref is null then return jsonb_build_object('error','invalid'); end if;
+  select arkan into bal from profiles where uid=me for update; if not found then return jsonb_build_object('error','noprofile'); end if;
+  select * into x from arkan_tx where uid=me and ref=p_ref;
+  if found then return jsonb_build_object('ok',true,'replay',true,'tool',x.tool,'cost',-x.delta,'balance',bal,
+    'uses',(select uses from tool_uses where uid=me and tool=x.tool),'next',kc_tool_price((select uses from tool_uses where uid=me and tool=x.tool))); end if;
+  insert into tool_uses(uid,tool,uses) values(me,p_tool,0) on conflict do nothing;
+  select uses into u from tool_uses where uid=me and tool=p_tool for update;
+  price:=kc_tool_price(u);
+  if bal<price then return jsonb_build_object('error','insufficient','price',price,'balance',bal); end if;
+  perform set_config('kc.trusted','1',true);
+  update profiles set arkan=arkan-price where uid=me;
+  perform set_config('kc.trusted','',true);
+  update tool_uses set uses=uses+1 where uid=me and tool=p_tool;
+  insert into arkan_tx(uid,delta,reason,tool,ref,balance) values(me,-price,'tool',p_tool,p_ref,bal-price);
+  return jsonb_build_object('ok',true,'tool',p_tool,'cost',price,'balance',bal-price,'uses',u+1,'next',kc_tool_price(u+1));
+end $$;
+create or replace function kc_claim_daily(p_ref uuid) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); bal int; d daily_claims; nd int; rw int; x arkan_tx;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if p_ref is null then return jsonb_build_object('error','invalid'); end if;
+  select arkan into bal from profiles where uid=me for update; if not found then return jsonb_build_object('error','noprofile'); end if;
+  select * into x from arkan_tx where uid=me and ref=p_ref;
+  if found then return jsonb_build_object('ok',true,'replay',true,'reward',x.delta,'balance',bal,'day',(select day from daily_claims where uid=me)); end if;
+  insert into daily_claims(uid) values(me) on conflict do nothing;
+  select * into d from daily_claims where uid=me for update;
+  if d.last_date is not null and d.last_date>=kc_today() then
+    return jsonb_build_object('error','claimed','day',d.day,'reset_at',((kc_today()+1)::timestamp at time zone 'utc'));
+  end if;
+  nd:=(d.day%7)+1; rw:=case when nd=7 then 3 else 1 end;
+  perform set_config('kc.trusted','1',true);
+  update profiles set arkan=arkan+rw where uid=me;
+  perform set_config('kc.trusted','',true);
+  update daily_claims set day=nd, last_date=kc_today(), claims=claims+1 where uid=me;
+  insert into arkan_tx(uid,delta,reason,ref,balance) values(me,rw,'daily',p_ref,bal+rw);
+  return jsonb_build_object('ok',true,'day',nd,'reward',rw,'balance',bal+rw,'next',(nd%7)+1,'reset_at',((kc_today()+1)::timestamp at time zone 'utc'));
+end $$;
+revoke execute on function kc_tool_price(int) from public; grant execute on function kc_tool_price(int) to authenticated;
+grant execute on function kc_wallet(), kc_use_tool(text,uuid), kc_claim_daily(uuid) to authenticated;

@@ -77,6 +77,18 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async rankedResult(code){const d=db();this._resolve(d,code);put(d);return this._rstat(d,code);},
   async rankedForfeit(code){const d=db(),r=d.rooms[code];if(!r||!r.players.some(p=>p.uid===uid))return{status:'void'};const x=this._rres(d,code);if(!x.forfeits.includes(uid)&&!x.reports[uid])x.forfeits.push(uid);this._resolve(d,code);put(d);return this._rstat(d,code);},
   // ---- leaderboards (local demo: real local users + clearly-marked demo players so the UI can be tested) ----
+  // ---- ARKAN (local demo mirror of kc_wallet / kc_use_tool / kc_claim_daily; UTC calendar day like the server) ----
+  _ak(u){u.arkan=u.arkan|0;u.tools=u.tools||{};u.daily=u.daily||{day:0,last:null};u.atx=u.atx||{};return u;},
+  _akW(u){const today=PRG.dayKey(),dl=u.daily,nd=(dl.day%7)+1,tools={};['fifty','time','skip'].forEach(k=>{const n=u.tools[k]|0;tools[k]={uses:n,price:ARKP.price(n)};});
+   return{balance:u.arkan,tools,daily:{day:dl.day,last:dl.last,today,can:!dl.last||dl.last<today,next:nd,reward:ARKP.daily(nd),reset_at:new Date(Date.parse(today+'T00:00:00Z')+864e5).toISOString()},now:new Date().toISOString()};},
+  async wallet(){const d=db(),u=this._ak(need(d));put(d);return this._akW(u);},
+  async useTool(tool,ref){const d=db(),u=this._ak(need(d));if(!['fifty','time','skip'].includes(tool)||!ref)return{error:'invalid'};
+   const x=u.atx[ref];if(x)return{ok:true,replay:true,tool:x.tool,cost:-x.delta,balance:u.arkan,uses:u.tools[x.tool]|0,next:ARKP.price(u.tools[x.tool]|0)};
+   const n=u.tools[tool]|0,price=ARKP.price(n);if(u.arkan<price)return{error:'insufficient',price,balance:u.arkan};
+   u.arkan-=price;u.tools[tool]=n+1;u.atx[ref]={delta:-price,tool,t:Date.now()};put(d);return{ok:true,tool,cost:price,balance:u.arkan,uses:n+1,next:ARKP.price(n+1)};},
+  async claimDaily(ref){const d=db(),u=this._ak(need(d));if(!ref)return{error:'invalid'};const x=u.atx[ref];if(x)return{ok:true,replay:true,reward:x.delta,balance:u.arkan,day:u.daily.day};
+   const today=PRG.dayKey();if(u.daily.last&&u.daily.last>=today)return{error:'claimed',day:u.daily.day};
+   const nd=(u.daily.day%7)+1,rw=ARKP.daily(nd);u.arkan+=rw;u.daily={day:nd,last:today};u.atx[ref]={delta:rw,t:Date.now()};put(d);return{ok:true,day:nd,reward:rw,balance:u.arkan,next:(nd%7)+1};},
   async seasons(){const d=db(),u=need(d);this._sync(u);put(d);return(u.seasons||[]).slice().reverse();},
   async setCountry(code){const d=db(),u=need(d);code=String(code||'').toUpperCase();if(!/^[A-Z]{2}$/.test(code))throw BErr('invalid');if(u.country===code)return{ok:true,country:code};if(u.country&&u.countryChanged&&Date.now()-u.countryChanged<30*864e5)throw Object.assign(BErr('locked'),{until:u.countryChanged+30*864e5});const had=!!u.country;u.country=code;u.countryChanged=had?Date.now():null;put(d);return{ok:true,country:code};},
   async leaderboard(kind,country){const d=db(),me=d.users[uid]||{},wk=PRG.dayKey(PRG.weekStart());let mc=(country||me.country||'').toUpperCase();
@@ -145,6 +157,9 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async rankedSubmit(code,order){return Q(sb.rpc('kc_ranked_submit_result',{p_code:code,p_order:order}));},
   async rankedResult(code){return Q(sb.rpc('kc_ranked_result',{p_code:code}));},
   async rankedForfeit(code){return Q(sb.rpc('kc_ranked_forfeit',{p_code:code}));},
+  async wallet(){const r=await Q(sb.rpc('kc_wallet'));if(r&&r.error)throw BErr(r.error);return r;},
+  async useTool(tool,ref){return Q(sb.rpc('kc_use_tool',{p_tool:tool,p_ref:ref}));},
+  async claimDaily(ref){return Q(sb.rpc('kc_claim_daily',{p_ref:ref}));},
   async seasons(){const r=await Q(sb.from('season_history').select('season,final_rating,tier,matches').eq('uid',uid).order('season',{ascending:false}));return(r||[]).map(x=>({season:x.season,final:x.final_rating,tier:x.tier,matches:x.matches}));},
   async setCountry(code){const r=await Q(sb.rpc('kc_set_country',{p_code:code}));if(r&&r.error)throw Object.assign(BErr(r.error),{until:r.until&&Date.parse(r.until)});return r;},
   async leaderboard(kind,country){return Q(sb.rpc('kc_leaderboard',{p_kind:kind,p_country:country||null,p_limit:100}));},

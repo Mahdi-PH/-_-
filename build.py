@@ -15,7 +15,7 @@ voicelib=json.dumps(vl,ensure_ascii=False)
 js=''.join(open(f,encoding='utf-8').read()+'\n' for f in sorted(glob.glob(os.path.join(root,'src','js','*.js'))))
 os.makedirs(os.path.join(root,'dist'),exist_ok=True)
 out=os.path.join(root,'dist','index.html')
-open(out,'w',encoding='utf-8').write(tpl.replace('__TITLE_DATA_URI__',title)+'<script>\n'+js.replace('__MAP_DATA_URI__',img).replace('__PLATE_DATA_URI__',plate).replace('__MENU_DATA_URI__','data:image/jpeg;base64,'+base64.b64encode(open(os.path.join(root,'assets','menu-bg.jpg'),'rb').read()).decode()).replace('__VOICE_LIB__',voicelib).replace('__QDATA__',qdata)+'</script>\n')
+open(out,'w',encoding='utf-8').write(tpl.replace('__TITLE_DATA_URI__',title)+'<script>\n'+js.replace('__MAP_DATA_URI__',img).replace('__PLATE_DATA_URI__',plate).replace('__MENU_DATA_URI__','data:image/jpeg;base64,'+base64.b64encode(open(os.path.join(root,'assets','menu-bg.jpg'),'rb').read()).decode()).replace('__VOICE_LIB__',voicelib).replace('__QDATA__',qdata).replace('__ARKAN_DATA_URI__','data:image/png;base64,'+base64.b64encode(open(os.path.join(root,'assets','arkan128.png'),'rb').read()).decode())+'</script>\n')
 print('built',out,os.path.getsize(out),'bytes')
 
 # ---- landscape-only shell: embeds the game in a blob iframe, rotated 90deg on portrait screens ----

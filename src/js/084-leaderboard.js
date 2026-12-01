@@ -9,11 +9,12 @@ const LB={kind:'global',country:null,iv:null,seq:0};
 function lbDom(){if($('#lbModal'))return;const d=document.createElement('div');d.innerHTML='<div id="lbModal" class="modal" hidden><div class="sheet wide tsheet lbsheet"><div class="shead"><h2 id="lbTitle"></h2><button class="ibtn" id="lbX" type="button" aria-label="close">✕</button></div><div class="seg lbtabs" id="lbTabs"></div><div id="lbCtl" class="lbctl"></div><div id="lbBody" class="tbody"></div><div id="lbMe" class="lbme"></div></div></div>';$('#qmodal').parentNode.appendChild(d.firstChild);
  const b=document.createElement('button');b.className='ibtn fbtn';b.id='mLb';b.type='button';b.setAttribute('aria-label','leaderboard');b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v2a3 3 0 0 0 3 3M19 5h2v2a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';$('#mSound').insertAdjacentElement('beforebegin',b);
  const pf=$('#pfUser');if(pf&&!$('#pfCountry')){const w=pf.closest('.set'),s=document.createElement('div');s.className='set';s.innerHTML='<label for="pfCountry">'+t('pf_country')+'</label><select id="pfCountry" class="lbsel"></select>';w.insertAdjacentElement('afterend',s);}}
-const LBK=['global','country','tribes','friends','weekly'];
+const LBK=['path','global','country','tribes','friends','weekly'];
 function lbTabs(){$('#lbTitle').textContent=t('lb_title');$('#lbTabs').innerHTML=LBK.map(k=>'<button data-k="'+k+'" aria-checked="'+(LB.kind===k)+'" type="button">'+t('lb_'+k)+'</button>').join('');}
 async function lbOpen(){lbDom();await trInit();await pgRefresh();LB.country=null;show('#lbModal',1);lbTabs();lbLoad();clearInterval(LB.iv);LB.iv=setInterval(()=>{if($('#lbModal').hidden){clearInterval(LB.iv);return;}lbLoad(true);},60000);if(typeof inGame==='function'&&inGame())G.paused=true;}
 function lbClose(){show('#lbModal',0);clearInterval(LB.iv);}
 async function lbLoad(quiet){const my=++LB.seq,k=LB.kind,B=$('#lbBody'),ctl=$('#lbCtl'),m=PGS.me||{};
+ if(k==='path'){ctl.innerHTML='';if(typeof rpRender==='function'){await pgRefresh();if(my===LB.seq)rpRender(PGS.me||{});}return;}
  if(k==='country'){const mine=m.country||'',cur=LB.country||mine;ctl.innerHTML='<select id="lbCountry" class="lbsel">'+cOptions(cur)+'</select>'+(cur&&cur!==mine?'<button class="mini" id="lbSetMine" type="button">'+t('lb_setmine')+'</button>':'')+(!mine?'<small>'+t('lb_nocountry')+'</small>':'');}else ctl.innerHTML='';
  if(!quiet)B.innerHTML='<div class="rkq"><div class="spin"></div></div>';
  await trInit();if(KC_ONLINE&&TR.off){if(my===LB.seq){B.innerHTML=netErrBox();$('#lbMe').innerHTML='';}return;}

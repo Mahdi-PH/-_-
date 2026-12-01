@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm');const ctx={};vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(__dirname+'/../src/js/078-progress.js','utf8')+';this.PRG=PRG;this.XPL=XPL;',ctx);const P=ctx.PRG;
+vm.runInContext(fs.readFileSync(__dirname+'/../src/js/078-progress.js','utf8')+';this.PRG=PRG;this.XPL=XPL;this.ARKP=ARKP;',ctx);const P=ctx.PRG;
 let f=[];const ok=(c,m)=>{if(!c)f.push(m);};
 // level table
 for(let l=2;l<=100;l++)ok(P.CUM[l]>P.CUM[l-1],'cum monotonic '+l);
@@ -48,4 +48,7 @@ rr=P.resolveRanked({players:pl,reports:{a:['a','c','b'],b:['b','a','c']},forfeit
 rr=P.resolveRanked({players:pl,reports:{a:['c','a','b'],b:['c','a','b']},forfeits:['c'],timedOut:false});ok(rr.status==='done'&&rr.order.join()==='a,b,c','forfeiter placed last regardless of report: '+JSON.stringify(rr));
 rr=P.resolveRanked({players:pl,reports:{},forfeits:['a','b','c'],timedOut:true});ok(rr.status==='void','all forfeited void');
 rr=P.resolveRanked({players:pl,reports:{a:['a','b','c']},forfeits:['b','c'],timedOut:false});ok(rr.status==='done'&&rr.order.join()==='a,c,b','first forfeiter worst: '+JSON.stringify(rr));
+// ARKAN pricing + daily rewards
+{const A=ctx.ARKP;ok([0,1,2,3,4,5].map(A.price).join()==='0,1,2,4,8,16','tool price progression free,1,2,4,8,16');
+ ok(A.price(40)===Math.pow(2,30),'price exponent capped');let w=0;for(let d=1;d<=7;d++)w+=A.daily(d);ok(w===9,'weekly total 9');ok(A.daily(7)===3&&A.daily(1)===1,'day7=3');}
 console.log(f.length?'FAILS '+JSON.stringify(f):'progress tests OK');process.exit(f.length?1:0);
