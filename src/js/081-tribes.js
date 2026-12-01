@@ -21,8 +21,8 @@ const body=document.querySelector('#setup .setBody');const ms=document.createEle
 const fp=document.createElement('div');fp.id='frPane';fp.className='set';body.appendChild(fp);}
 function trT(){document.querySelectorAll('#tribeModal [data-i],#roomModal [data-i],#modeSet [data-i],#mTribes [data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#tcSend').textContent=t('chat_send');$('#tcIn').placeholder=t('chat_ph');}
 // ---------- init / sync ----------
-async function trInit(){if(TR.ready||!Profile.exists())return;TR.ready=true;trDom();trT();
- try{await NB.init(Profile.data);TR.me=await NB.me();if(TR.me&&TR.me.tribeId)await trLoadTribe();setInterval(()=>{try{NB.beat();}catch(e){}},8000);}catch(e){TR.off=true;console.warn('tribes offline',e);}
+async function trInit(){if(TR.ready||!Profile.exists())return;TR.ready=true;TR.off=false;TR.err='';trDom();trT();
+ try{if(KC_ONLINE&&NB.kind!=='supabase'){const e=BErr('lib');e.detail='lib: supabase-js not loaded (CDN blocked?)';throw e;}await NB.init(Profile.data);TR.me=await NB.me();if(TR.me&&TR.me.tribeId)await trLoadTribe();setInterval(()=>{try{NB.beat();}catch(e){}},8000);}catch(e){TR.off=true;TR.err=(e&&(e.detail||e.message))||String(e);console.warn('tribes offline',e);}
  trPaint();trLink();}
 async function trLoadTribe(){TR.unsubs.forEach(f=>f());TR.unsubs=[];const id=TR.me&&TR.me.tribeId;if(!id){TR.tribe=null;TR.msgs=[];return;}
  TR.tribe=await NB.tribeGet(id);if(!TR.tribe){TR.me.tribeId=null;return;}TR.msgs=await NB.msgList(id);
@@ -37,7 +37,7 @@ function trLink(){const c=new URLSearchParams(location.search).get('tribe');if(!
 function trOpen(view){trDom();if(!TR.ready){trInit().then(()=>trOpen(view));return;}show('#tribeModal',1);trView(view||(TR.tribe?'tribe':'home'));if(inGame&&inGame())G.paused=true;}
 function trClose(){show('#tribeModal',0);}
 async function trView(v){TR.view=v;const B=$('#tBody'),F=$('#tFoot'),T=$('#tTitle');F.innerHTML='';$('#tBack').hidden=(v==='home'||v==='tribe');const demo=NB.kind==='local'?'<p class="tdemo">'+t('tr_demo')+'</p>':'';
- if(TR.off){T.textContent=t('tr_title');B.innerHTML='<p class="tdemo">'+t('e_net')+'</p>';return;}
+ if(TR.off){T.textContent=t('tr_title');B.innerHTML=netErrBox();return;}
  if(v==='home'){T.textContent=t('tr_title');B.innerHTML=demo+'<div class="tgrid">'+[['create','🛡️','tr_create'],['code','🔑','tr_code'],['link','🔗','tr_link'],['search','🔍','tr_search']].map(x=>'<button class="tcard" data-v="'+x[0]+'" type="button"><span>'+x[1]+'</span><b>'+t(x[2])+'</b></button>').join('')+'</div>';}
  else if(v==='create'){T.textContent=t('tr_create');TR.cfg=TR.cfg||{emblem:0,privacy:'open'};B.innerHTML='<div class="tform"><label>'+t('tr_name')+'<input id="tfName" maxlength="20" autocomplete="off"></label><label>'+t('tr_desc')+'<input id="tfDesc" maxlength="80" autocomplete="off"></label><div class="tfl">'+t('tr_emblem')+'<div class="emrow" id="tfEm">'+EMBLEMS.map((e,i)=>'<button type="button" data-e="'+i+'" aria-checked="'+(TR.cfg.emblem===i)+'">'+emOf(i,34)+'</button>').join('')+'</div></div><div class="tfl">'+t('tr_priv')+'<div class="seg" id="tfPr"><button data-p="open" aria-checked="'+(TR.cfg.privacy==='open')+'">'+t('tr_open')+'</button><button data-p="code" aria-checked="'+(TR.cfg.privacy==='code')+'">'+t('tr_pcode')+'</button></div></div></div>';F.innerHTML='<button class="gbtn" id="tfGo">'+t('tr_do_create')+'</button>';}
  else if(v==='code'){T.textContent=t('tr_code');B.innerHTML='<div class="tform one"><input id="tfCode" maxlength="8" placeholder="'+t('tr_code_ph')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.25em"></div>';F.innerHTML='<button class="gbtn" id="tfJoin">'+t('tr_join')+'</button>';}
@@ -142,3 +142,9 @@ let _lastSend=0;const BAD=/(?:fuck|shit|bitch)/gi;
 $('#tcForm')&&0;document.addEventListener('submit',async e=>{if(e.target.id!=='tcForm')return;e.preventDefault();const v=$('#tcIn').value.trim();if(!v||!TR.tribe)return;if(Date.now()-_lastSend<700)return;_lastSend=Date.now();$('#tcIn').value='';try{await NB.msgSend(TR.tribe.id,{type:'text',text:v.replace(BAD,'***')});}catch(er){trErr(er);}});
 // hooks: init after the menu is shown; keep profile in sync
 const _rm=renderMenu;renderMenu=function(){_rm.apply(this,arguments);pgPaint();trInit().then(()=>trSyncProfile()).then(()=>pgRefresh());};
+
+Object.assign(I18N.ar,{net_fail:'تعذّر الاتصال بخادم اللعب الأونلاين',net_retry:'إعادة المحاولة',net_detail:'تفاصيل الخطأ (أرسلها للمطوّر):'});
+Object.assign(I18N.en,{net_fail:'Could not connect to the online server',net_retry:'Retry',net_detail:'Error details (send to the developer):'});
+function netErrBox(){return'<div class="neterr"><p class="tdemo">'+t('net_fail')+'</p>'+(TR.err?'<small>'+t('net_detail')+'</small><code dir="ltr">'+esc(TR.err)+'</code>':'')+'<button class="gbtn" type="button" data-netretry>'+t('net_retry')+'</button></div>';}
+async function netRetry(){TR.ready=false;TR.off=false;TR.err='';if(typeof pgBackend!=='undefined')pgBackend.l=false;await trInit();try{await pgRefresh();}catch(e){}if(!$('#tribeModal').hidden)trView('home');if($('#lbModal')&&!$('#lbModal').hidden)lbLoad();if($('#frPane')&&document.querySelector('#setup.rk,.rk #frPane'))try{rkPaint();}catch(e){}toast(TR.off?t('net_fail'):'✓',2000);}
+document.addEventListener('click',e=>{if(e.target.closest('[data-netretry]'))netRetry();});

@@ -97,13 +97,13 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
  };})();
 // ===== Supabase backend (needs supabase/schema.sql applied; enabled by KC_SUPA_URL / KC_SUPA_KEY) =====
 const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
- const Q=async p=>{const r=await p;if(r.error){const m=r.error.message||'';throw BErr(/duplicate|unique/i.test(m)?'exists':/policy|permission/i.test(m)?'forbidden':'error');}return r.data;};
+ const Q=async p=>{const r=await p;if(r.error){const m=r.error.message||'';const e=BErr(/duplicate|unique/i.test(m)?'exists':/policy|permission/i.test(m)?'forbidden':'error');e.detail=[r.error.code,m,r.error.hint].filter(Boolean).join(' | ');throw e;}return r.data;};
  const chan=(name,cfg)=>{const c=sb.channel(name,cfg);subs.push(c);return c;};
  const un=c=>()=>{try{sb.removeChannel(c);}catch(e){}};
  const tv=async t=>{if(!t)return null;const m=await Q(sb.from('profiles').select('uid,xp').eq('tribe_id',t.id));return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0),emblem:t.emblem,privacy:t.privacy});};
  const rr=r=>r&&{code:r.code,tribeId:r.tribe_id,host:r.host,settings:r.settings,state:r.state,players:r.players||[],created:Date.parse(r.created_at||0)||Date.now()};
  return{kind:'supabase',
-  async init(p){sb=window.supabase.createClient(KC_SUPA_URL,KC_SUPA_KEY,{auth:{persistSession:true}});let s=(await sb.auth.getSession()).data.session;if(!s){const r=await sb.auth.signInAnonymously();if(r.error)throw BErr('auth');s=r.data.session;}uid=s.user.id;return this.saveProfile(p);},
+  async init(p){sb=window.supabase.createClient(KC_SUPA_URL,KC_SUPA_KEY,{auth:{persistSession:true}});let s=(await sb.auth.getSession()).data.session;if(!s){const r=await sb.auth.signInAnonymously();if(r.error){const e=BErr('auth');e.detail='auth: '+(r.error.message||r.error.status||'');throw e;}s=r.data.session;}uid=s.user.id;return this.saveProfile(p);},
   async saveProfile(p){const r=await Q(sb.from('profiles').upsert({uid,name:p.name,username:p.user,av:p.av==null?0:p.av,seen:new Date().toISOString()},{onConflict:'uid'}).select().single());return{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id};},
   async me(){const r=await Q(sb.from('profiles').select('*').eq('uid',uid).maybeSingle());return r&&{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id,role:r.role,streak:r.streak||0,matches:r.matches||0,wins:r.wins||0,country:r.country||null,rating:r.rating==null?1000:r.rating,rankedMatches:r.ranked_matches||0,rankedWins:r.ranked_wins||0,season:r.season_id};},
   async beat(){await sb.from('profiles').update({seen:new Date().toISOString()}).eq('uid',uid);},uid:()=>uid,
@@ -151,4 +151,5 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async addXp(n){const r=await Q(sb.rpc('kc_add_xp',{n}));return r;},
   async matchReport(tid,{win}){await sb.rpc('kc_match_report',{p_win:!!win});}
  };})();
-const NB=(KC_SUPA_URL&&KC_SUPA_KEY&&window.supabase)?SupaBackend:LocalBackend;
+const KC_ONLINE=!!(KC_SUPA_URL&&KC_SUPA_KEY)&&!window.__kcLocal;
+const NB=(KC_ONLINE&&window.supabase)?SupaBackend:LocalBackend;

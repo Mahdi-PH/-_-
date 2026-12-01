@@ -16,6 +16,7 @@ function lbClose(){show('#lbModal',0);clearInterval(LB.iv);}
 async function lbLoad(quiet){const my=++LB.seq,k=LB.kind,B=$('#lbBody'),ctl=$('#lbCtl'),m=PGS.me||{};
  if(k==='country'){const mine=m.country||'',cur=LB.country||mine;ctl.innerHTML='<select id="lbCountry" class="lbsel">'+cOptions(cur)+'</select>'+(cur&&cur!==mine?'<button class="mini" id="lbSetMine" type="button">'+t('lb_setmine')+'</button>':'')+(!mine?'<small>'+t('lb_nocountry')+'</small>':'');}else ctl.innerHTML='';
  if(!quiet)B.innerHTML='<div class="rkq"><div class="spin"></div></div>';
+ if(!TR.ready)await trInit();if(KC_ONLINE&&TR.off){if(my===LB.seq){B.innerHTML=netErrBox();$('#lbMe').innerHTML='';}return;}
  let r;try{const b=await pgBackend();r=await b.leaderboard(k,k==='country'?(LB.country||m.country||''):null);}catch(e){if(my===LB.seq)B.innerHTML='<p class="tdemo">'+t('lb_net')+'</p>';return;}
  if(my!==LB.seq)return;lbRender(k,r,m);}
 function lbRow(k,x,meUid){const cal=(x.matches||0)>=PRG.CAL,rt=PRG.tierOf(x.rating==null?1000:x.rating),medal=x.rank===1?'🥇':x.rank===2?'🥈':x.rank===3?'🥉':'';

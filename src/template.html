@@ -811,6 +811,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 .lbme{flex:none;padding:6px 14px;border-top:1px solid var(--line);display:grid;gap:4px}.lbme:empty{display:none}.lbme .mrow{margin-top:2px}
 @media (max-height:340px){.lbsheet .lbtabs{margin-bottom:2px}.lbtabs button{padding:3px 2px;font-size:.72rem}#lbBody .tdemo{display:none}.lbctl{padding-bottom:2px}.lbme{padding:3px 14px}.lbrow{padding-block:3px}}
 .rkhist{margin-top:8px;font-size:.8rem}.rkhist summary{cursor:pointer;padding:4px 0;opacity:.9}.rkhist .mrow{margin-top:4px}
+.neterr{display:grid;gap:6px;padding:6px 0}.neterr code{font-size:.7rem;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:6px 8px;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
 /* title overlay: landscape = full-bleed cover, portrait = cropped centre strip over a blurred backdrop */
 #ktTitle{position:fixed;inset:0;z-index:99999;background:linear-gradient(#1f7fe0,#6bb8f5);overflow:hidden;direction:ltr;display:flex;align-items:center;justify-content:center}
 #ktw{position:relative;flex:none;width:max(100vw,calc(100vh*var(--ar,2.2234)));width:max(100vw,calc(100dvh*var(--ar,2.2234)));aspect-ratio:var(--ar,2.2234);overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
@@ -910,4 +911,5 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 </div>
 <div id="ktTitle"><div id="ktw" tabindex="0" role="button" aria-label="قلاع المعرفة"><div id="ktcam"><img id="ktbg" alt="قلاع المعرفة" src="__TITLE_DATA_URI__"><canvas id="ktc"></canvas></div><div id="ktfx"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>window.supabase||window.__kcLocal||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')</script>
 <script>try{if(sessionStorage.getItem('kc-title')){var _t=document.getElementById('ktTitle');_t&&_t.remove();}}catch(e){}</script>
