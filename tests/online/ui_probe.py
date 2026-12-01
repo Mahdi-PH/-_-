@@ -23,12 +23,15 @@ async def main():
         await A.screenshot(path='shots/lb.png');await A.click('#lbX')
         r=await A.evaluate("NB.tribeCreate({name:'اختبار قبيلة %d',desc:'',emblem:1,privacy:'open'}).then(t=>'tribe OK '+t.code+' members='+t.members).catch(e=>'tribe FAIL '+(e.detail||e.message))"%n);print(r)
         r=await B.evaluate("NB.tribeSearch('اختبار قبيلة %d').then(l=>l.length?NB.tribeJoin({id:l[0].id}).then(()=>'join OK'):'not found').catch(e=>'join FAIL '+(e.detail||e.message))"%n);print(r)
-        for pg in(A,B):
-            await pg.reload();await pg.wait_for_timeout(4000)
+        for nm,pg in(('A',A),('B',B)):
+            await pg.reload();await pg.wait_for_timeout(5000)
             try: await pg.click('#ktw',timeout=2000)
             except Exception: pass
-            await pg.wait_for_timeout(1500)
-            await pg.click('#mPlay');await pg.wait_for_timeout(600);await pg.click('#modeSeg [data-m=rk]');await pg.wait_for_timeout(3000)
+            await pg.wait_for_timeout(2000);await pg.screenshot(path='shots/menu_%s.png'%nm)
+            print(nm,'visible modals:',await pg.evaluate("[...document.querySelectorAll('.modal:not([hidden]),[role=dialog]:not([hidden])')].map(e=>e.id).join(',')"),'country:',await pg.evaluate("PGS.me&&PGS.me.country"))
+            await pg.click('#mPlay');await pg.wait_for_timeout(1500);await pg.screenshot(path='shots/setup_%s.png'%nm)
+            print(nm,'setup visible:',await pg.is_visible('#setup'),'modeSeg:',await pg.evaluate("!!$('#modeSeg')&&[...$('#modeSeg').children].map(b=>b.dataset.m).join('/')"))
+            await pg.evaluate("setMode('rk')");await pg.wait_for_timeout(3000)
         await A.screenshot(path='shots/rk_pane.png')
         await A.click('#rkFind');await B.click('#rkFind')
         for i in range(40):
