@@ -1,0 +1,26 @@
+name: Apply database schema (Supabase)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['supabase/schema.sql', '.github/workflows/db-migrate.yml', 'supabase/.migrate']
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secret
+        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
+        run: |
+          if [ -z "$DB" ]; then echo "SUPABASE_DB_URL secret is not set yet - skipping"; echo "SKIP=1" >> $GITHUB_ENV; fi
+      - name: Apply schema.sql
+        if: env.SKIP != '1'
+        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
+        run: |
+          sudo apt-get -qq install -y postgresql-client >/dev/null 2>&1 || true
+          psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/schema.sql
+          psql "$DB" -c "notify pgrst, 'reload schema';"
+          psql "$DB" -tAc "select 'kc functions: '||count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where nspname='public' and proname like 'kc_%'"
+      - name: Probe online features
+        if: env.SKIP != '1'
+        run: sleep 5 && bash tests/online/api_probe.sh
