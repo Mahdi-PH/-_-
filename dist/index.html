@@ -805,6 +805,11 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 .rkq{display:flex;align-items:center;gap:10px;padding:6px 4px}.rkq>div:nth-child(2){flex:1;display:grid}.rkq small{opacity:.75;font-size:.68rem}.rkt{font-variant-numeric:tabular-nums;font-size:1.1rem}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:var(--g3,#d4a017);animation:rkspin 1s linear infinite;flex:none}@keyframes rkspin{to{transform:rotate(360deg)}}
 .rm .spin,.noanim .spin{animation-duration:3s}.pgxp.neg{color:#ff8a8e}.rkbox{margin-top:6px}
+.lbsheet .lbtabs{margin:0 12px 6px;flex:none}.lbtabs button{padding:5px 4px;font-size:.78rem}.lbctl{display:flex;align-items:center;gap:8px;padding:0 14px 4px;flex-wrap:wrap}.lbctl small{opacity:.8;font-size:.7rem}
+.lbsel{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);min-width:0;max-width:100%}
+.lbrow{gap:7px}.lbrow.mine{border-color:var(--g3,#d4a017);background:rgba(212,160,23,.14)}.lbr{min-width:26px;text-align:center;font-size:.9rem}.lbnone{opacity:.4;min-width:26px;text-align:center}.lgn{color:var(--g3,#d4a017);font-weight:900}
+.lbme{flex:none;padding:6px 14px;border-top:1px solid var(--line);display:grid;gap:4px}.lbme:empty{display:none}.lbme .mrow{margin-top:2px}
+@media (max-height:340px){.lbsheet .lbtabs{margin-bottom:2px}.lbtabs button{padding:3px 2px;font-size:.72rem}#lbBody .tdemo{display:none}.lbctl{padding-bottom:2px}.lbme{padding:3px 14px}.lbrow{padding-block:3px}}
 /* title overlay: landscape = full-bleed cover, portrait = cropped centre strip over a blurred backdrop */
 #ktTitle{position:fixed;inset:0;z-index:99999;background:linear-gradient(#1f7fe0,#6bb8f5);overflow:hidden;direction:ltr;display:flex;align-items:center;justify-content:center}
 #ktw{position:relative;flex:none;width:max(100vw,calc(100vh*var(--ar,2.2234)));width:max(100vw,calc(100dvh*var(--ar,2.2234)));aspect-ratio:var(--ar,2.2234);overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
@@ -1474,7 +1479,7 @@ function drawWorldFront(c,gx,dt,s){
  if(!reduced()){c.save();c.lineCap='round';c.lineJoin='round';BIRDS.forEach(b=>{if(!G.paused){b.x+=b.v*dt;if(b.x>MAP_W+260)b.x=-260;}const f=Math.sin(clock*7+b.ph)*.55,sz=b.sz*Math.max(1,s*.7);c.strokeStyle='rgba(20,40,80,.55)';c.lineWidth=2*Math.max(1,s*.6);c.beginPath();c.moveTo(b.x-sz,b.y-sz*f);c.quadraticCurveTo(b.x-sz*.4,b.y-sz*.1,b.x,b.y);c.quadraticCurveTo(b.x+sz*.4,b.y-sz*.1,b.x+sz,b.y-sz*f);c.stroke();});c.restore();}}
 const PERF=window.__perf={draws:0,skipped:0};let lastDraw=0,lastIn=0;
 ['pointerdown','pointermove','wheel','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=performance.now();},{passive:true}));
-function modalOpen(){return['qmodal','setModal','helpModal','statsModal','endModal','tribeModal','roomModal'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden;})||!!document.getElementById('layEd');}
+function modalOpen(){return['qmodal','setModal','helpModal','statsModal','endModal','tribeModal','roomModal','lbModal'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden;})||!!document.getElementById('layEd');}
 setInterval(()=>{document.documentElement.classList.toggle('lite',psOn()||modalOpen());},400);
 function frame(t){requestAnimationFrame(frame);if(!G||G.demo||document.hidden)return;
  if(modalOpen()){PERF.skipped++;return;}
@@ -2156,6 +2161,21 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async rankedSubmit(code,order){const d=db(),r=d.rooms[code];if(!r||!r.players.some(p=>p.uid===uid))return{status:'void'};const x=this._rres(d,code);if(!x.forfeits.includes(uid)&&!x.reports[uid]){x.reports[uid]=order;x.first=x.first||Date.now();}this._resolve(d,code);put(d);return this._rstat(d,code);},
   async rankedResult(code){const d=db();this._resolve(d,code);put(d);return this._rstat(d,code);},
   async rankedForfeit(code){const d=db(),r=d.rooms[code];if(!r||!r.players.some(p=>p.uid===uid))return{status:'void'};const x=this._rres(d,code);if(!x.forfeits.includes(uid)&&!x.reports[uid])x.forfeits.push(uid);this._resolve(d,code);put(d);return this._rstat(d,code);},
+  // ---- leaderboards (local demo: real local users + clearly-marked demo players so the UI can be tested) ----
+  async setCountry(code){const d=db(),u=need(d);code=String(code||'').toUpperCase();if(!/^[A-Z]{2}$/.test(code))throw BErr('invalid');if(u.country===code)return{ok:true,country:code};if(u.country&&u.countryChanged&&Date.now()-u.countryChanged<30*864e5)throw Object.assign(BErr('locked'),{until:u.countryChanged+30*864e5});const had=!!u.country;u.country=code;u.countryChanged=had?Date.now():null;put(d);return{ok:true,country:code};},
+  async leaderboard(kind,country){const d=db(),me=d.users[uid]||{},wk=PRG.dayKey(PRG.weekStart());let mc=(country||me.country||'').toUpperCase();
+   const DEMO=[['فارس',3,'IQ',2310,41,900],['ليلى',5,'SA',2050,60,1500],['حسن',1,'IQ',1880,33,400],['نور',7,'EG',1760,27,2100],['مريم',2,'IQ',1640,18,150],['يوسف',0,'AE',1520,22,700],['زينب',4,'IQ',1330,15,60],['عمر',6,'JO',1210,12,300],['سارة',8,'KW',1090,11,50],['كريم',9,'IQ',980,10,20]].map((x,i)=>({uid:'demo'+i,name:x[0],av:x[1],country:x[2],rating:x[3],ranked_matches:x[4],xp:x[5]*40,weekXp:x[5],demo:true}));
+   const real=Object.values(d.users).map(u=>({uid:u.uid,name:u.name,av:u.av,country:u.country||null,rating:u.rating==null?1000:u.rating,ranked_matches:u.rankedMatches||0,xp:u.xp||0,weekXp:u.weekStart===wk?(u.weekXp||0):0,tribeId:u.tribeId}));
+   const all=real.concat(DEMO),row=(u,i,extra)=>Object.assign({rank:i+1,uid:u.uid,name:u.name,av:u.av,rating:u.rating,level:PRG.level(u.xp).level,matches:u.ranked_matches,country:u.country,xp:u.xp,demo:!!u.demo},extra);
+   let list,rows,myIdx;
+   if(kind==='global'||kind==='country'){list=all.filter(u=>u.ranked_matches>=PRG.CAL&&(kind==='global'||u.country===mc)).sort((a,b)=>b.rating-a.rating||b.xp-a.xp);rows=list.map((u,i)=>row(u,i));}
+   else if(kind==='weekly'){list=all.filter(u=>u.weekXp>0).sort((a,b)=>b.weekXp-a.weekXp||b.xp-a.xp);rows=list.map((u,i)=>row(u,i,{wxp:u.weekXp}));}
+   else if(kind==='friends'){list=real.filter(u=>me.tribeId&&u.tribeId===me.tribeId).sort((a,b)=>b.xp-a.xp);rows=list.map((u,i)=>row(u,i));}
+   else if(kind==='tribes'){const g={};real.forEach(u=>{if(u.tribeId&&d.tribes[u.tribeId]){const t=g[u.tribeId]=g[u.tribeId]||{id:u.tribeId,name:d.tribes[u.tribeId].name,emblem:d.tribes[u.tribeId].emblem,members:0,xp:0,mine:u.tribeId===me.tribeId};t.members++;t.xp+=u.xp;}});
+    const demo=[['النسور',0,24,98000],['الصقور',3,17,61000],['الأسود',5,9,22000]].map((x,i)=>({id:'dt'+i,name:x[0],emblem:x[1],members:x[2],xp:x[3],demo:true}));
+    rows=Object.values(g).concat(demo).sort((a,b)=>b.xp-a.xp).map((t,i)=>Object.assign({rank:i+1},t));myIdx=rows.findIndex(r=>r.mine);return{rows:rows.slice(0,100),me:myIdx<0?null:{rank:myIdx+1},country:mc};}
+   else return{rows:[],me:null};
+   myIdx=list.findIndex(u=>u.uid===uid);return{rows:rows.slice(0,100),me:myIdx<0?null:{rank:myIdx+1},country:mc};},
   async addXp(n){const d=db(),u=need(d);u.xp=(u.xp||0)+n;put(d);if(u.tribeId)emit('tribe:'+u.tribeId,0);return u.xp;},
   async matchReport(tid,{win}){const d=db(),t=d.tribes[tid];if(!t)return;t.matches=(t.matches||0)+1;if(win)t.wins=(t.wins||0)+1;put(d);emit('tribe:'+tid,0);}
  };})();
@@ -2209,6 +2229,8 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async rankedSubmit(code,order){return Q(sb.rpc('kc_ranked_submit_result',{p_code:code,p_order:order}));},
   async rankedResult(code){return Q(sb.rpc('kc_ranked_result',{p_code:code}));},
   async rankedForfeit(code){return Q(sb.rpc('kc_ranked_forfeit',{p_code:code}));},
+  async setCountry(code){const r=await Q(sb.rpc('kc_set_country',{p_code:code}));if(r&&r.error)throw Object.assign(BErr(r.error),{until:r.until&&Date.parse(r.until)});return r;},
+  async leaderboard(kind,country){return Q(sb.rpc('kc_leaderboard',{p_kind:kind,p_country:country||null,p_limit:100}));},
   async addXp(n){const r=await Q(sb.rpc('kc_add_xp',{n}));return r;},
   async matchReport(tid,{win}){await sb.rpc('kc_match_report',{p_win:!!win});}
  };})();
@@ -2442,6 +2464,52 @@ async function rkEnd(rk,me){const ctx=ONLINE;if(!ctx||!ctx.ranked)return;const b
  box.innerHTML='<div class="pgrow">'+emblemSVG(b.tier,cal?b.div:0,52)+'<div class="pgmid"><b>'+(cal?esc(rkName(b)):t('rk_uncal',r.matches||0,PRG.CAL))+'</b><small>'+t('rk_new')+': <b>'+r.rating+'</b></small></div><div class="pgxp '+(r.delta<0?'neg':'')+'">'+(r.delta>0?'+':'')+r.delta+'</div></div>'+(up?'<div class="pgup"><b>🎉 '+t('rk_up',esc(rkName(b)))+'</b></div>':down?'<div class="pgup"><b>'+t('rk_down',esc(rkName(b)))+'</b></div>':'');
  PGS.me=Object.assign(PGS.me||{},{rating:r.rating,rankedMatches:r.matches});}
 window.rkEnd=rkEnd;
+
+// ---- Leaderboards screen (global / country / tribes / friends / weekly) + country setting ----
+Object.assign(I18N.ar,{lb_title:'الترتيب',lb_global:'عالمي',lb_country:'الدولة',lb_tribes:'القبائل',lb_friends:'الأصدقاء',lb_weekly:'الأسبوعي',lb_you:'ترتيبك',lb_empty:'لا يوجد لاعبون بعد',lb_uncal:'العب مباريات مصنفة لتظهر هنا ({0}/{1})',lb_nocountry:'اختر بلدك لتظهر في ترتيب الدولة',lb_setmine:'اجعلها بلدي',lb_country_ph:'اختر الدولة',lb_demo:'تجريبي',lb_xpw:'خبرة الأسبوع',lb_members:'{0} عضو',lb_notribe:'انضم إلى قبيلة لترى أصدقاءك',lb_locked:'يمكن تغيير الدولة بعد {0}',lb_saved:'تم حفظ الدولة',lb_net:'تعذّر تحميل الترتيب',pf_country:'الدولة',lb_demoNote:'وضع تجريبي: يوجد لاعبون افتراضيون لتجربة الواجهة',lb_none:'—'});
+Object.assign(I18N.en,{lb_title:'Leaderboard',lb_global:'Global',lb_country:'Country',lb_tribes:'Tribes',lb_friends:'Friends',lb_weekly:'Weekly',lb_you:'Your rank',lb_empty:'No players yet',lb_uncal:'Play ranked matches to appear here ({0}/{1})',lb_nocountry:'Pick your country to appear in the country board',lb_setmine:'Set as my country',lb_country_ph:'Select country',lb_demo:'demo',lb_xpw:'Weekly XP',lb_members:'{0} members',lb_notribe:'Join a tribe to see your friends',lb_locked:'You can change country after {0}',lb_saved:'Country saved',lb_net:'Could not load the leaderboard',pf_country:'Country',lb_demoNote:'Demo mode: sample players are shown to try the UI',lb_none:'—'});
+const COUNTRIES=[['IQ','العراق','Iraq'],['SA','السعودية','Saudi Arabia'],['AE','الإمارات','UAE'],['KW','الكويت','Kuwait'],['QA','قطر','Qatar'],['BH','البحرين','Bahrain'],['OM','عُمان','Oman'],['JO','الأردن','Jordan'],['LB','لبنان','Lebanon'],['SY','سوريا','Syria'],['PS','فلسطين','Palestine'],['EG','مصر','Egypt'],['LY','ليبيا','Libya'],['TN','تونس','Tunisia'],['DZ','الجزائر','Algeria'],['MA','المغرب','Morocco'],['SD','السودان','Sudan'],['YE','اليمن','Yemen'],['MR','موريتانيا','Mauritania'],['SO','الصومال','Somalia'],['DJ','جيبوتي','Djibouti'],['KM','جزر القمر','Comoros'],['TR','تركيا','Turkey'],['IR','إيران','Iran'],['PK','باكستان','Pakistan'],['IN','الهند','India'],['ID','إندونيسيا','Indonesia'],['MY','ماليزيا','Malaysia'],['AF','أفغانستان','Afghanistan'],['US','الولايات المتحدة','United States'],['CA','كندا','Canada'],['GB','المملكة المتحدة','United Kingdom'],['DE','ألمانيا','Germany'],['FR','فرنسا','France'],['NL','هولندا','Netherlands'],['SE','السويد','Sweden'],['NO','النرويج','Norway'],['DK','الدنمارك','Denmark'],['ES','إسبانيا','Spain'],['IT','إيطاليا','Italy'],['RU','روسيا','Russia'],['BR','البرازيل','Brazil'],['AU','أستراليا','Australia'],['NG','نيجيريا','Nigeria'],['ZA','جنوب أفريقيا','South Africa']];
+const flagOf=c=>c&&/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):'🏳️';
+const cName=c=>{const x=COUNTRIES.find(y=>y[0]===c);return x?(LANG==='en'?x[2]:x[1]):(c||'');};
+const cOptions=sel=>'<option value="">'+t('lb_country_ph')+'</option>'+COUNTRIES.map(x=>'<option value="'+x[0]+'"'+(x[0]===sel?' selected':'')+'>'+flagOf(x[0])+' '+(LANG==='en'?x[2]:x[1])+'</option>').join('');
+const LB={kind:'global',country:null,iv:null,seq:0};
+function lbDom(){if($('#lbModal'))return;const d=document.createElement('div');d.innerHTML='<div id="lbModal" class="modal" hidden><div class="sheet wide tsheet lbsheet"><div class="shead"><h2 id="lbTitle"></h2><button class="ibtn" id="lbX" type="button" aria-label="close">✕</button></div><div class="seg lbtabs" id="lbTabs"></div><div id="lbCtl" class="lbctl"></div><div id="lbBody" class="tbody"></div><div id="lbMe" class="lbme"></div></div></div>';$('#qmodal').parentNode.appendChild(d.firstChild);
+ const b=document.createElement('button');b.className='ibtn fbtn';b.id='mLb';b.type='button';b.setAttribute('aria-label','leaderboard');b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v2a3 3 0 0 0 3 3M19 5h2v2a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';$('#mSound').insertAdjacentElement('beforebegin',b);
+ const pf=$('#pfUser');if(pf&&!$('#pfCountry')){const w=pf.closest('.set'),s=document.createElement('div');s.className='set';s.innerHTML='<label for="pfCountry">'+t('pf_country')+'</label><select id="pfCountry" class="lbsel"></select>';w.insertAdjacentElement('afterend',s);}}
+const LBK=['global','country','tribes','friends','weekly'];
+function lbTabs(){$('#lbTitle').textContent=t('lb_title');$('#lbTabs').innerHTML=LBK.map(k=>'<button data-k="'+k+'" aria-checked="'+(LB.kind===k)+'" type="button">'+t('lb_'+k)+'</button>').join('');}
+async function lbOpen(){lbDom();if(!TR.ready)await trInit();await pgRefresh();LB.country=null;show('#lbModal',1);lbTabs();lbLoad();clearInterval(LB.iv);LB.iv=setInterval(()=>{if($('#lbModal').hidden){clearInterval(LB.iv);return;}lbLoad(true);},60000);if(typeof inGame==='function'&&inGame())G.paused=true;}
+function lbClose(){show('#lbModal',0);clearInterval(LB.iv);}
+async function lbLoad(quiet){const my=++LB.seq,k=LB.kind,B=$('#lbBody'),ctl=$('#lbCtl'),m=PGS.me||{};
+ if(k==='country'){const mine=m.country||'',cur=LB.country||mine;ctl.innerHTML='<select id="lbCountry" class="lbsel">'+cOptions(cur)+'</select>'+(cur&&cur!==mine?'<button class="mini" id="lbSetMine" type="button">'+t('lb_setmine')+'</button>':'')+(!mine?'<small>'+t('lb_nocountry')+'</small>':'');}else ctl.innerHTML='';
+ if(!quiet)B.innerHTML='<div class="rkq"><div class="spin"></div></div>';
+ let r;try{const b=await pgBackend();r=await b.leaderboard(k,k==='country'?(LB.country||m.country||''):null);}catch(e){if(my===LB.seq)B.innerHTML='<p class="tdemo">'+t('lb_net')+'</p>';return;}
+ if(my!==LB.seq)return;lbRender(k,r,m);}
+function lbRow(k,x,meUid){const cal=(x.matches||0)>=PRG.CAL,rt=PRG.tierOf(x.rating==null?1000:x.rating),medal=x.rank===1?'🥇':x.rank===2?'🥈':x.rank===3?'🥉':'';
+ if(k==='tribes')return'<div class="mrow lbrow '+(x.mine?'mine':'')+'"><b class="lbr">'+(medal||x.rank)+'</b>'+emOf(x.emblem,30)+'<div class="mi"><b>'+esc(x.name)+(x.demo?' <em>'+t('lb_demo')+'</em>':'')+'</b><small>'+t('lb_members',x.members)+'</small></div><div class="mx"><b>'+x.xp+'</b><small>'+t('tr_xp')+'</small></div></div>';
+ const val=k==='weekly'?'<div class="mx"><b>+'+x.wxp+'</b><small>'+t('lb_xpw')+'</small></div>':k==='friends'?'<div class="mx"><b>'+x.xp+'</b><small>'+t('tr_xp')+'</small></div>':'<div class="mx"><b>'+x.rating+'</b><small>'+t('rk_rating')+'</small></div>';
+ const em=cal&&(k!=='friends'||true)?emblemSVG(rt.tier,0,26):'<span class="lbnone">'+t('lb_none')+'</span>',lg=(rt.tier===5&&cal&&k==='global'&&x.rank<=100)?'<small class="lgn">#'+x.rank+'</small>':'';
+ return'<div class="mrow lbrow '+(x.uid===meUid?'mine':'')+'"><b class="lbr">'+(medal||x.rank)+'</b>'+avOf(x.av,30)+'<div class="mi"><b>'+esc(x.name)+(x.demo?' <em>'+t('lb_demo')+'</em>':'')+'</b><small>'+(x.country?flagOf(x.country)+' ':'')+t('lv')+' '+x.level+'</small></div>'+em+lg+val+'</div>';}
+function lbRender(k,r,m){const B=$('#lbBody'),F=$('#lbMe'),uid=NB.uid?NB.uid():null,rows=r.rows||[];
+ if(k==='friends'&&!TR.tribe){B.innerHTML='<p class="tdemo">'+t('lb_notribe')+'</p>';F.innerHTML='';return;}
+ if(k==='country'&&!(LB.country||m.country)){B.innerHTML='<p class="tdemo">'+t('lb_nocountry')+'</p>';F.innerHTML='';return;}
+ B.innerHTML=(NB.kind==='local'?'<p class="tdemo">'+t('lb_demoNote')+'</p>':'')+(rows.length?'<div class="tlist">'+rows.map(x=>lbRow(k,x,uid)).join('')+'</div>':'<p class="tdemo">'+t('lb_empty')+'</p>');
+ const inList=rows.some(x=>x.uid===uid||x.mine);let me='';
+ if(r.me&&r.me.rank){me='<b>'+t('lb_you')+': #'+r.me.rank+'</b>';if(!inList&&k!=='tribes')me+=lbRow(k,{rank:r.me.rank,uid,name:m.name||Profile.data.name,av:m.av==null?Profile.data.av:m.av,rating:m.rating==null?1000:m.rating,level:PRG.level(m.xp||0).level,matches:m.rankedMatches||0,country:m.country,xp:m.xp||0,wxp:0},uid);}
+ else if((k==='global'||k==='country')){me='<small>'+t('lb_uncal',m.rankedMatches||0,PRG.CAL)+'</small>';}
+ F.innerHTML=me;}
+document.addEventListener('click',async e=>{const x=e.target;
+ if(x.closest('#mLb')){SND.play('click');lbOpen();return;}
+ if(x.closest('#lbX')){lbClose();return;}
+ const tab=x.closest('#lbTabs button');if(tab){LB.kind=tab.dataset.k;LB.country=null;lbTabs();lbLoad();return;}
+ if(x.closest('#lbSetMine')){const c=LB.country;try{await (await pgBackend()).setCountry(c);toast(t('lb_saved'));await pgRefresh();LB.country=null;lbLoad();}catch(er){if(er&&er.code==='locked')toast(t('lb_locked',new Date(er.until).toLocaleDateString()),2800);else trErr(er);}}
+});
+document.addEventListener('change',e=>{if(e.target.id==='lbCountry'){LB.country=e.target.value||null;lbLoad();}});
+// profile form: country select (saved together with the profile)
+function pfCountryInit(){const s=$('#pfCountry');if(!s)return;s.innerHTML=cOptions((PGS.me&&PGS.me.country)||'');}
+(function(){const pf=$('#pfSave');if(!pf)return;const old=pf.onclick;pf.onclick=async function(){const v=($('#pfCountry')||{}).value,cur=(PGS.me&&PGS.me.country)||'';const r=await old.apply(this,arguments);if(v&&v!==cur)try{await (await pgBackend()).setCountry(v);await pgRefresh();}catch(er){if(er&&er.code==='locked')toast(t('lb_locked',new Date(er.until).toLocaleDateString()),2800);}return r;};})();
+const _rm2=renderMenu;renderMenu=function(){lbDom();_rm2.apply(this,arguments);pfCountryInit();};
+lbDom();pfCountryInit();
 
 // ---------- intro screen: supplied knowledge-castles-intro (artwork + animation unmodified; ids prefixed with kt, stop hook added) ----------
 function enterLobby(){['#tap','#setup','#exitScr'].forEach(s=>show(s,0));if(Profile.exists()){show('#menu',1);renderMenu();}else openProfile('tap');}
