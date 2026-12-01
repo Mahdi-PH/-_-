@@ -810,6 +810,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 .lbrow{gap:7px}.lbrow.mine{border-color:var(--g3,#d4a017);background:rgba(212,160,23,.14)}.lbr{min-width:26px;text-align:center;font-size:.9rem}.lbnone{opacity:.4;min-width:26px;text-align:center}.lgn{color:var(--g3,#d4a017);font-weight:900}
 .lbme{flex:none;padding:6px 14px;border-top:1px solid var(--line);display:grid;gap:4px}.lbme:empty{display:none}.lbme .mrow{margin-top:2px}
 @media (max-height:340px){.lbsheet .lbtabs{margin-bottom:2px}.lbtabs button{padding:3px 2px;font-size:.72rem}#lbBody .tdemo{display:none}.lbctl{padding-bottom:2px}.lbme{padding:3px 14px}.lbrow{padding-block:3px}}
+.rkhist{margin-top:8px;font-size:.8rem}.rkhist summary{cursor:pointer;padding:4px 0;opacity:.9}.rkhist .mrow{margin-top:4px}
 /* title overlay: landscape = full-bleed cover, portrait = cropped centre strip over a blurred backdrop */
 #ktTitle{position:fixed;inset:0;z-index:99999;background:linear-gradient(#1f7fe0,#6bb8f5);overflow:hidden;direction:ltr;display:flex;align-items:center;justify-content:center}
 #ktw{position:relative;flex:none;width:max(100vw,calc(100vh*var(--ar,2.2234)));width:max(100vw,calc(100dvh*var(--ar,2.2234)));aspect-ratio:var(--ar,2.2234);overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
@@ -2162,6 +2163,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async rankedResult(code){const d=db();this._resolve(d,code);put(d);return this._rstat(d,code);},
   async rankedForfeit(code){const d=db(),r=d.rooms[code];if(!r||!r.players.some(p=>p.uid===uid))return{status:'void'};const x=this._rres(d,code);if(!x.forfeits.includes(uid)&&!x.reports[uid])x.forfeits.push(uid);this._resolve(d,code);put(d);return this._rstat(d,code);},
   // ---- leaderboards (local demo: real local users + clearly-marked demo players so the UI can be tested) ----
+  async seasons(){const d=db(),u=need(d);this._sync(u);put(d);return(u.seasons||[]).slice().reverse();},
   async setCountry(code){const d=db(),u=need(d);code=String(code||'').toUpperCase();if(!/^[A-Z]{2}$/.test(code))throw BErr('invalid');if(u.country===code)return{ok:true,country:code};if(u.country&&u.countryChanged&&Date.now()-u.countryChanged<30*864e5)throw Object.assign(BErr('locked'),{until:u.countryChanged+30*864e5});const had=!!u.country;u.country=code;u.countryChanged=had?Date.now():null;put(d);return{ok:true,country:code};},
   async leaderboard(kind,country){const d=db(),me=d.users[uid]||{},wk=PRG.dayKey(PRG.weekStart());let mc=(country||me.country||'').toUpperCase();
    const DEMO=[['فارس',3,'IQ',2310,41,900],['ليلى',5,'SA',2050,60,1500],['حسن',1,'IQ',1880,33,400],['نور',7,'EG',1760,27,2100],['مريم',2,'IQ',1640,18,150],['يوسف',0,'AE',1520,22,700],['زينب',4,'IQ',1330,15,60],['عمر',6,'JO',1210,12,300],['سارة',8,'KW',1090,11,50],['كريم',9,'IQ',980,10,20]].map((x,i)=>({uid:'demo'+i,name:x[0],av:x[1],country:x[2],rating:x[3],ranked_matches:x[4],xp:x[5]*40,weekXp:x[5],demo:true}));
@@ -2229,6 +2231,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async rankedSubmit(code,order){return Q(sb.rpc('kc_ranked_submit_result',{p_code:code,p_order:order}));},
   async rankedResult(code){return Q(sb.rpc('kc_ranked_result',{p_code:code}));},
   async rankedForfeit(code){return Q(sb.rpc('kc_ranked_forfeit',{p_code:code}));},
+  async seasons(){const r=await Q(sb.from('season_history').select('season,final_rating,tier,matches').eq('uid',uid).order('season',{ascending:false}));return(r||[]).map(x=>({season:x.season,final:x.final_rating,tier:x.tier,matches:x.matches}));},
   async setCountry(code){const r=await Q(sb.rpc('kc_set_country',{p_code:code}));if(r&&r.error)throw Object.assign(BErr(r.error),{until:r.until&&Date.parse(r.until)});return r;},
   async leaderboard(kind,country){return Q(sb.rpc('kc_leaderboard',{p_kind:kind,p_country:country||null,p_limit:100}));},
   async addXp(n){const r=await Q(sb.rpc('kc_add_xp',{n}));return r;},
@@ -2438,13 +2441,18 @@ function emblemSVG(tier,div,size){tier=Math.max(0,Math.min(5,tier|0));const s=si
 const TIERS_AR=['برونز','فضة','ذهب','بلاتين','ماسي','أسطوري'];
 const rkName=rt=>PRG.rankName(rt,LANG);
 // ---------- state ----------
+Object.assign(I18N.ar,{rk_ends:'ينتهي الموسم بعد {0} يوم',rk_ends1:'ينتهي الموسم اليوم',rk_hist:'المواسم السابقة',rk_hist_none:'لا توجد مواسم سابقة بعد',sr_title:'لقب الموسم: {0}',rk_newseason:'بدأ الموسم {0}! تم تقليص تصنيفك إلى {1}'});Object.assign(I18N.en,{rk_ends:'Season ends in {0} days',rk_ends1:'Season ends today',rk_hist:'Past seasons',rk_hist_none:'No past seasons yet',sr_title:'Season title: {0}',rk_newseason:'Season {0} started! Your rating was soft-reset to {1}'});
 const RKS={q:false,iv:null,t0:0,busy:false};
 const rkMe=()=>PGS.me||{};
 function rkCard(){const m=rkMe(),r=m.rating==null?1000:m.rating,rt=PRG.tierOf(r),cal=(m.rankedMatches||0)>=PRG.CAL;
- return'<div class="rkcard">'+emblemSVG(rt.tier,cal?rt.div:0,64)+'<div class="rkmid"><b>'+(cal?esc(rkName(rt)):t('rk_uncal',m.rankedMatches||0,PRG.CAL))+'</b><span>'+t('rk_rating')+' <em>'+r+'</em></span><small>'+t('rk_season',PRG.seasonOf())+' · '+t('rk_wl',m.rankedWins||0,m.rankedMatches||0)+'</small></div></div>';}
-async function rkPaint(){const P=$('#frPane');await pgRefresh();const bad=TR.off||!Profile.exists();
+ return'<div class="rkcard">'+emblemSVG(rt.tier,cal?rt.div:0,64)+'<div class="rkmid"><b>'+(cal?esc(rkName(rt)):t('rk_uncal',m.rankedMatches||0,PRG.CAL))+'</b><span>'+t('rk_rating')+' <em>'+r+'</em></span><small>'+t('rk_season',PRG.seasonOf())+' · '+t('rk_wl',m.rankedWins||0,m.rankedMatches||0)+'</small><small>'+rkEnds()+'</small></div></div>';}
+function rkEnds(){const dl=Math.ceil((PRG.seasonEnds(PRG.seasonOf())-Date.now())/864e5);return dl<=1?t('rk_ends1'):t('rk_ends',dl);}
+async function rkHist(){let h=[];try{h=await(await pgBackend()).seasons();}catch(e){}
+ return'<details class="rkhist"><summary>'+t('rk_hist')+'</summary>'+(h.length?h.map(x=>{const rt=PRG.tierOf(x.final==null?1000:x.final);return'<div class="mrow">'+emblemSVG(rt.tier,rt.div,30)+'<div class="mi"><b>'+t('rk_season',x.season)+'</b><small>'+t('sr_title',esc(PRG.rankName(rt,LANG)))+'</small></div><div class="mx"><b>'+x.final+'</b><small>'+t('rk_rating')+'</small></div></div>';}).join(''):'<p class="tdemo">'+t('rk_hist_none')+'</p>')+'</details>';}
+async function rkPaint(){const P=$('#frPane');const HST=await rkHist();await pgRefresh();const bad=TR.off||!Profile.exists();
  if(RKS.q){P.innerHTML=rkCard()+'<div class="rkq"><div class="spin"></div><div><b>'+t('rk_search')+'</b><small id="rkInfo"></small></div><b id="rkTime" class="rkt">0:00</b></div><button class="gbtn ghost" id="rkCancel" type="button">'+t('rk_cancel')+'</button>';return;}
- P.innerHTML=rkCard()+'<p class="tdemo">'+(bad?t('rk_need_net'):t('rk_rules'))+'</p>'+(NB.kind==='local'&&!bad?'<p class="tdemo">'+t('rk_demo')+'</p>':'')+'<button class="gbtn" id="rkFind" type="button"'+(bad?' disabled':'')+'>'+t('rk_find')+'</button>';}
+ P.innerHTML=rkCard()+'<p class="tdemo">'+(bad?t('rk_need_net'):t('rk_rules'))+'</p>'+(NB.kind==='local'&&!bad?'<p class="tdemo">'+t('rk_demo')+'</p>':'')+'<button class="gbtn" id="rkFind" type="button"'+(bad?' disabled':'')+'>'+t('rk_find')+'</button>'+HST;
+ try{const cur=PRG.seasonOf(),last=+localStorage.getItem('kc-seen-season')||0;if(last&&last<cur&&!bad)toast(t('rk_newseason',cur,(rkMe().rating==null?1000:rkMe().rating)),3500);localStorage.setItem('kc-seen-season',cur);}catch(e){}}
 async function rkStart(){if(RKS.q||RKS.busy)return;RKS.busy=true;try{await NB.rankedJoin();RKS.q=true;RKS.t0=Date.now();rkPaint();rkTick();RKS.iv=setInterval(rkTick,2000);RKS.clk=setInterval(()=>{const e=$('#rkTime');if(e){const s=Math.floor((Date.now()-RKS.t0)/1000);e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}},500);}catch(e){trErr(e);}RKS.busy=false;}
 function rkStop(){clearInterval(RKS.iv);clearInterval(RKS.clk);RKS.iv=RKS.clk=null;RKS.q=false;}
 async function rkCancel(){const was=RKS.q;rkStop();if(was)try{await NB.rankedLeave();}catch(e){}if(!$('#setup').hidden&&$('#setup').classList.contains('rk'))rkPaint();}

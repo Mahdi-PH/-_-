@@ -27,13 +27,18 @@ function emblemSVG(tier,div,size){tier=Math.max(0,Math.min(5,tier|0));const s=si
 const TIERS_AR=['برونز','فضة','ذهب','بلاتين','ماسي','أسطوري'];
 const rkName=rt=>PRG.rankName(rt,LANG);
 // ---------- state ----------
+Object.assign(I18N.ar,{rk_ends:'ينتهي الموسم بعد {0} يوم',rk_ends1:'ينتهي الموسم اليوم',rk_hist:'المواسم السابقة',rk_hist_none:'لا توجد مواسم سابقة بعد',sr_title:'لقب الموسم: {0}',rk_newseason:'بدأ الموسم {0}! تم تقليص تصنيفك إلى {1}'});Object.assign(I18N.en,{rk_ends:'Season ends in {0} days',rk_ends1:'Season ends today',rk_hist:'Past seasons',rk_hist_none:'No past seasons yet',sr_title:'Season title: {0}',rk_newseason:'Season {0} started! Your rating was soft-reset to {1}'});
 const RKS={q:false,iv:null,t0:0,busy:false};
 const rkMe=()=>PGS.me||{};
 function rkCard(){const m=rkMe(),r=m.rating==null?1000:m.rating,rt=PRG.tierOf(r),cal=(m.rankedMatches||0)>=PRG.CAL;
- return'<div class="rkcard">'+emblemSVG(rt.tier,cal?rt.div:0,64)+'<div class="rkmid"><b>'+(cal?esc(rkName(rt)):t('rk_uncal',m.rankedMatches||0,PRG.CAL))+'</b><span>'+t('rk_rating')+' <em>'+r+'</em></span><small>'+t('rk_season',PRG.seasonOf())+' · '+t('rk_wl',m.rankedWins||0,m.rankedMatches||0)+'</small></div></div>';}
-async function rkPaint(){const P=$('#frPane');await pgRefresh();const bad=TR.off||!Profile.exists();
+ return'<div class="rkcard">'+emblemSVG(rt.tier,cal?rt.div:0,64)+'<div class="rkmid"><b>'+(cal?esc(rkName(rt)):t('rk_uncal',m.rankedMatches||0,PRG.CAL))+'</b><span>'+t('rk_rating')+' <em>'+r+'</em></span><small>'+t('rk_season',PRG.seasonOf())+' · '+t('rk_wl',m.rankedWins||0,m.rankedMatches||0)+'</small><small>'+rkEnds()+'</small></div></div>';}
+function rkEnds(){const dl=Math.ceil((PRG.seasonEnds(PRG.seasonOf())-Date.now())/864e5);return dl<=1?t('rk_ends1'):t('rk_ends',dl);}
+async function rkHist(){let h=[];try{h=await(await pgBackend()).seasons();}catch(e){}
+ return'<details class="rkhist"><summary>'+t('rk_hist')+'</summary>'+(h.length?h.map(x=>{const rt=PRG.tierOf(x.final==null?1000:x.final);return'<div class="mrow">'+emblemSVG(rt.tier,rt.div,30)+'<div class="mi"><b>'+t('rk_season',x.season)+'</b><small>'+t('sr_title',esc(PRG.rankName(rt,LANG)))+'</small></div><div class="mx"><b>'+x.final+'</b><small>'+t('rk_rating')+'</small></div></div>';}).join(''):'<p class="tdemo">'+t('rk_hist_none')+'</p>')+'</details>';}
+async function rkPaint(){const P=$('#frPane');const HST=await rkHist();await pgRefresh();const bad=TR.off||!Profile.exists();
  if(RKS.q){P.innerHTML=rkCard()+'<div class="rkq"><div class="spin"></div><div><b>'+t('rk_search')+'</b><small id="rkInfo"></small></div><b id="rkTime" class="rkt">0:00</b></div><button class="gbtn ghost" id="rkCancel" type="button">'+t('rk_cancel')+'</button>';return;}
- P.innerHTML=rkCard()+'<p class="tdemo">'+(bad?t('rk_need_net'):t('rk_rules'))+'</p>'+(NB.kind==='local'&&!bad?'<p class="tdemo">'+t('rk_demo')+'</p>':'')+'<button class="gbtn" id="rkFind" type="button"'+(bad?' disabled':'')+'>'+t('rk_find')+'</button>';}
+ P.innerHTML=rkCard()+'<p class="tdemo">'+(bad?t('rk_need_net'):t('rk_rules'))+'</p>'+(NB.kind==='local'&&!bad?'<p class="tdemo">'+t('rk_demo')+'</p>':'')+'<button class="gbtn" id="rkFind" type="button"'+(bad?' disabled':'')+'>'+t('rk_find')+'</button>'+HST;
+ try{const cur=PRG.seasonOf(),last=+localStorage.getItem('kc-seen-season')||0;if(last&&last<cur&&!bad)toast(t('rk_newseason',cur,(rkMe().rating==null?1000:rkMe().rating)),3500);localStorage.setItem('kc-seen-season',cur);}catch(e){}}
 async function rkStart(){if(RKS.q||RKS.busy)return;RKS.busy=true;try{await NB.rankedJoin();RKS.q=true;RKS.t0=Date.now();rkPaint();rkTick();RKS.iv=setInterval(rkTick,2000);RKS.clk=setInterval(()=>{const e=$('#rkTime');if(e){const s=Math.floor((Date.now()-RKS.t0)/1000);e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}},500);}catch(e){trErr(e);}RKS.busy=false;}
 function rkStop(){clearInterval(RKS.iv);clearInterval(RKS.clk);RKS.iv=RKS.clk=null;RKS.q=false;}
 async function rkCancel(){const was=RKS.q;rkStop();if(was)try{await NB.rankedLeave();}catch(e){}if(!$('#setup').hidden&&$('#setup').classList.contains('rk'))rkPaint();}

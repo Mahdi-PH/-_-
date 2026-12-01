@@ -77,6 +77,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async rankedResult(code){const d=db();this._resolve(d,code);put(d);return this._rstat(d,code);},
   async rankedForfeit(code){const d=db(),r=d.rooms[code];if(!r||!r.players.some(p=>p.uid===uid))return{status:'void'};const x=this._rres(d,code);if(!x.forfeits.includes(uid)&&!x.reports[uid])x.forfeits.push(uid);this._resolve(d,code);put(d);return this._rstat(d,code);},
   // ---- leaderboards (local demo: real local users + clearly-marked demo players so the UI can be tested) ----
+  async seasons(){const d=db(),u=need(d);this._sync(u);put(d);return(u.seasons||[]).slice().reverse();},
   async setCountry(code){const d=db(),u=need(d);code=String(code||'').toUpperCase();if(!/^[A-Z]{2}$/.test(code))throw BErr('invalid');if(u.country===code)return{ok:true,country:code};if(u.country&&u.countryChanged&&Date.now()-u.countryChanged<30*864e5)throw Object.assign(BErr('locked'),{until:u.countryChanged+30*864e5});const had=!!u.country;u.country=code;u.countryChanged=had?Date.now():null;put(d);return{ok:true,country:code};},
   async leaderboard(kind,country){const d=db(),me=d.users[uid]||{},wk=PRG.dayKey(PRG.weekStart());let mc=(country||me.country||'').toUpperCase();
    const DEMO=[['فارس',3,'IQ',2310,41,900],['ليلى',5,'SA',2050,60,1500],['حسن',1,'IQ',1880,33,400],['نور',7,'EG',1760,27,2100],['مريم',2,'IQ',1640,18,150],['يوسف',0,'AE',1520,22,700],['زينب',4,'IQ',1330,15,60],['عمر',6,'JO',1210,12,300],['سارة',8,'KW',1090,11,50],['كريم',9,'IQ',980,10,20]].map((x,i)=>({uid:'demo'+i,name:x[0],av:x[1],country:x[2],rating:x[3],ranked_matches:x[4],xp:x[5]*40,weekXp:x[5],demo:true}));
@@ -144,6 +145,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async rankedSubmit(code,order){return Q(sb.rpc('kc_ranked_submit_result',{p_code:code,p_order:order}));},
   async rankedResult(code){return Q(sb.rpc('kc_ranked_result',{p_code:code}));},
   async rankedForfeit(code){return Q(sb.rpc('kc_ranked_forfeit',{p_code:code}));},
+  async seasons(){const r=await Q(sb.from('season_history').select('season,final_rating,tier,matches').eq('uid',uid).order('season',{ascending:false}));return(r||[]).map(x=>({season:x.season,final:x.final_rating,tier:x.tier,matches:x.matches}));},
   async setCountry(code){const r=await Q(sb.rpc('kc_set_country',{p_code:code}));if(r&&r.error)throw Object.assign(BErr(r.error),{until:r.until&&Date.parse(r.until)});return r;},
   async leaderboard(kind,country){return Q(sb.rpc('kc_leaderboard',{p_kind:kind,p_country:country||null,p_limit:100}));},
   async addXp(n){const r=await Q(sb.rpc('kc_add_xp',{n}));return r;},
