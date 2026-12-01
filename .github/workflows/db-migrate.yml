@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths: ['supabase/schema.sql', '.github/workflows/db-migrate.yml', 'supabase/.migrate']
+concurrency: { group: supabase-probes, cancel-in-progress: false }
 jobs:
   migrate:
     runs-on: ubuntu-latest
