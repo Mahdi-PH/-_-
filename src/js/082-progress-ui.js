@@ -2,7 +2,7 @@
 Object.assign(I18N.ar,{lv:'المستوى',lv_max:'أقصى مستوى',xp_gain:'+{0} خبرة',xp_l_complete:'إكمال المباراة',xp_l_correct:'إجابات صحيحة',xp_l_tiles:'أراضٍ',xp_l_place:'المركز',xp_l_firstWin:'أول فوز اليوم',xp_l_streak:'أيام متتالية',xp_mult:'مضاعف الطور ×{0}',xp_cap:'بلغت سقف الخبرة اليومي',xp_zero:'لا خبرة إضافية الآن',lv_up:'ارتقيت إلى المستوى {0}!',lv_reward:'مكافأة جديدة',xp_into:'{0} / {1}',tt_ai:'ضد الذكاء الاصطناعي',tt_friends:'مع الأصدقاء',tt_ranked:'مصنف'});
 Object.assign(I18N.en,{lv:'Level',lv_max:'Max level',xp_gain:'+{0} XP',xp_l_complete:'Match completed',xp_l_correct:'Correct answers',xp_l_tiles:'Tiles owned',xp_l_place:'Placement',xp_l_firstWin:'First win today',xp_l_streak:'Day streak',xp_mult:'Mode bonus ×{0}',xp_cap:'Daily XP cap reached',xp_zero:'No extra XP right now',lv_up:'Level {0} reached!',lv_reward:'New reward',xp_into:'{0} / {1}',tt_ai:'Vs AI',tt_friends:'With friends',tt_ranked:'Ranked'});
 const PGS={me:null,loaded:false};
-async function pgBackend(){if(!TR.ready)await trInit();if(TR.off){if(!pgBackend.l){await LocalBackend.init(Profile.data);pgBackend.l=true;}return LocalBackend;}return NB;}
+async function pgBackend(){await trInit();if(TR.off){if(!pgBackend.l){await LocalBackend.init(Profile.data);pgBackend.l=true;}return LocalBackend;}return NB;}
 async function pgRefresh(){if(!Profile.exists())return;try{const b=await pgBackend();PGS.me=await b.me();PGS.loaded=true;}catch(e){}pgPaint();}
 const LVCOL=[['#8a6a3b','#4a3516'],['#aeb6c4','#566176'],['#e3b53c','#7a5a10'],['#7fd1e8','#1d6a85'],['#8ee0ff','#2c4fa8'],['#ffd24a','#a8201a']];
 const lvBand=l=>l>=85?5:l>=65?4:l>=45?3:l>=25?2:l>=10?1:0;

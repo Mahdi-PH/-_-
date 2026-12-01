@@ -21,9 +21,10 @@ const body=document.querySelector('#setup .setBody');const ms=document.createEle
 const fp=document.createElement('div');fp.id='frPane';fp.className='set';body.appendChild(fp);}
 function trT(){document.querySelectorAll('#tribeModal [data-i],#roomModal [data-i],#modeSet [data-i],#mTribes [data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#tcSend').textContent=t('chat_send');$('#tcIn').placeholder=t('chat_ph');}
 // ---------- init / sync ----------
-async function trInit(){if(TR.ready||!Profile.exists())return;TR.ready=true;TR.off=false;TR.err='';trDom();trT();
+function trInit(){if(TR.ready)return TR.initP||Promise.resolve();if(!Profile.exists())return Promise.resolve();TR.initP=trInit2();return TR.initP;}
+async function trInit2(){TR.ready=true;TR.done=false;TR.off=false;TR.err='';trDom();trT();
  try{if(KC_ONLINE&&NB.kind!=='supabase'){const e=BErr('lib');e.detail='lib: supabase-js not loaded (CDN blocked?)';throw e;}await NB.init(Profile.data);TR.me=await NB.me();if(TR.me&&TR.me.tribeId)await trLoadTribe();setInterval(()=>{try{NB.beat();}catch(e){}},8000);}catch(e){TR.off=true;TR.err=(e&&(e.detail||e.message))||String(e);console.warn('tribes offline',e);}
- trPaint();trLink();}
+ TR.done=true;trPaint();trLink();}
 async function trLoadTribe(){TR.unsubs.forEach(f=>f());TR.unsubs=[];const id=TR.me&&TR.me.tribeId;if(!id){TR.tribe=null;TR.msgs=[];return;}
  TR.tribe=await NB.tribeGet(id);if(!TR.tribe){TR.me.tribeId=null;return;}TR.msgs=await NB.msgList(id);
  TR.unsubs.push(NB.msgSub(id,m=>{if(TR.msgs.some(x=>x.id===m.id))return;TR.msgs.push(m);if(TR.chatOpen)tcRender();else if(m.uid!==TR.me.uid){TR.unread++;trPaint();}}));
@@ -34,7 +35,7 @@ async function trSyncProfile(){if(!TR.ready||TR.off)return;try{TR.me=await NB.sa
 // invite links: ?tribe=CODE
 function trLink(){const c=new URLSearchParams(location.search).get('tribe');if(!c||TR.off)return;history.replaceState(null,'',location.pathname);if(TR.tribe)return;setTimeout(async()=>{const tb=await NB.tribeByCode(c);if(!tb)return toast(t('e_notfound'));if(await confirmDlg(t('tr_link_ask')+' «'+tb.name+'»'))try{await NB.tribeJoin({code:c});TR.me=await NB.me();await trLoadTribe();trPaint();toast(t('tr_joined'));}catch(e){trErr(e);}},1200);}
 // ---------- tribes modal ----------
-function trOpen(view){trDom();if(!TR.ready){trInit().then(()=>trOpen(view));return;}show('#tribeModal',1);trView(view||(TR.tribe?'tribe':'home'));if(inGame&&inGame())G.paused=true;}
+function trOpen(view){trDom();if(!TR.done){trInit().then(()=>{if(TR.done)trOpen(view);});return;}show('#tribeModal',1);trView(view||(TR.tribe?'tribe':'home'));if(inGame&&inGame())G.paused=true;}
 function trClose(){show('#tribeModal',0);}
 async function trView(v){TR.view=v;const B=$('#tBody'),F=$('#tFoot'),T=$('#tTitle');F.innerHTML='';$('#tBack').hidden=(v==='home'||v==='tribe');const demo=NB.kind==='local'?'<p class="tdemo">'+t('tr_demo')+'</p>':'';
  if(TR.off){T.textContent=t('tr_title');B.innerHTML=netErrBox();return;}
@@ -86,7 +87,7 @@ document.addEventListener('input',e=>{if(e.target.id==='tfQ'){clearTimeout(trSea
 function promptName(){return new Promise(res=>{const v=window.prompt?window.prompt(t('tr_name'),TR.tribe.name):null;res(v&&v.trim()||null);});}
 // ---------- setup: AI vs friends ----------
 function setMode(m){const s=$('#setup');if(m!=='rk')rkCancel();s.classList.toggle('fr',m==='fr');s.classList.toggle('rk',m==='rk');document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();else if(m==='rk')rkPaint();}
-async function frPaint(){const P=$('#frPane');if(!TR.ready)await trInit();if(!TR.tribe){P.innerHTML='<p class="tdemo">'+t('fr_need')+'</p><button class="gbtn" id="frTribes" type="button">'+t('fr_open')+'</button>';return;}
+async function frPaint(){const P=$('#frPane');await trInit();if(!TR.tribe){P.innerHTML='<p class="tdemo">'+t('fr_need')+'</p><button class="gbtn" id="frTribes" type="button">'+t('fr_open')+'</button>';return;}
  let rooms=[];try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div><div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>';}
 // ---------- rooms ----------
@@ -146,5 +147,5 @@ const _rm=renderMenu;renderMenu=function(){_rm.apply(this,arguments);pgPaint();t
 Object.assign(I18N.ar,{net_fail:'تعذّر الاتصال بخادم اللعب الأونلاين',net_retry:'إعادة المحاولة',net_detail:'تفاصيل الخطأ (أرسلها للمطوّر):'});
 Object.assign(I18N.en,{net_fail:'Could not connect to the online server',net_retry:'Retry',net_detail:'Error details (send to the developer):'});
 function netErrBox(){return'<div class="neterr"><p class="tdemo">'+t('net_fail')+'</p>'+(TR.err?'<small>'+t('net_detail')+'</small><code dir="ltr">'+esc(TR.err)+'</code>':'')+'<button class="gbtn" type="button" data-netretry>'+t('net_retry')+'</button></div>';}
-async function netRetry(){TR.ready=false;TR.off=false;TR.err='';if(typeof pgBackend!=='undefined')pgBackend.l=false;await trInit();try{await pgRefresh();}catch(e){}if(!$('#tribeModal').hidden)trView('home');if($('#lbModal')&&!$('#lbModal').hidden)lbLoad();if($('#frPane')&&document.querySelector('#setup.rk,.rk #frPane'))try{rkPaint();}catch(e){}toast(TR.off?t('net_fail'):'✓',2000);}
+async function netRetry(){TR.ready=false;TR.initP=null;TR.off=false;TR.err='';if(typeof pgBackend!=='undefined')pgBackend.l=false;await trInit();try{await pgRefresh();}catch(e){}if(!$('#tribeModal').hidden)trView('home');if($('#lbModal')&&!$('#lbModal').hidden)lbLoad();if($('#frPane')&&document.querySelector('#setup.rk,.rk #frPane'))try{rkPaint();}catch(e){}toast(TR.off?t('net_fail'):'✓',2000);}
 document.addEventListener('click',e=>{if(e.target.closest('[data-netretry]'))netRetry();});

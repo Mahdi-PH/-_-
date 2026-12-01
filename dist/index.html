@@ -2265,9 +2265,10 @@ const body=document.querySelector('#setup .setBody');const ms=document.createEle
 const fp=document.createElement('div');fp.id='frPane';fp.className='set';body.appendChild(fp);}
 function trT(){document.querySelectorAll('#tribeModal [data-i],#roomModal [data-i],#modeSet [data-i],#mTribes [data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#tcSend').textContent=t('chat_send');$('#tcIn').placeholder=t('chat_ph');}
 // ---------- init / sync ----------
-async function trInit(){if(TR.ready||!Profile.exists())return;TR.ready=true;TR.off=false;TR.err='';trDom();trT();
+function trInit(){if(TR.ready)return TR.initP||Promise.resolve();if(!Profile.exists())return Promise.resolve();TR.initP=trInit2();return TR.initP;}
+async function trInit2(){TR.ready=true;TR.done=false;TR.off=false;TR.err='';trDom();trT();
  try{if(KC_ONLINE&&NB.kind!=='supabase'){const e=BErr('lib');e.detail='lib: supabase-js not loaded (CDN blocked?)';throw e;}await NB.init(Profile.data);TR.me=await NB.me();if(TR.me&&TR.me.tribeId)await trLoadTribe();setInterval(()=>{try{NB.beat();}catch(e){}},8000);}catch(e){TR.off=true;TR.err=(e&&(e.detail||e.message))||String(e);console.warn('tribes offline',e);}
- trPaint();trLink();}
+ TR.done=true;trPaint();trLink();}
 async function trLoadTribe(){TR.unsubs.forEach(f=>f());TR.unsubs=[];const id=TR.me&&TR.me.tribeId;if(!id){TR.tribe=null;TR.msgs=[];return;}
  TR.tribe=await NB.tribeGet(id);if(!TR.tribe){TR.me.tribeId=null;return;}TR.msgs=await NB.msgList(id);
  TR.unsubs.push(NB.msgSub(id,m=>{if(TR.msgs.some(x=>x.id===m.id))return;TR.msgs.push(m);if(TR.chatOpen)tcRender();else if(m.uid!==TR.me.uid){TR.unread++;trPaint();}}));
@@ -2278,7 +2279,7 @@ async function trSyncProfile(){if(!TR.ready||TR.off)return;try{TR.me=await NB.sa
 // invite links: ?tribe=CODE
 function trLink(){const c=new URLSearchParams(location.search).get('tribe');if(!c||TR.off)return;history.replaceState(null,'',location.pathname);if(TR.tribe)return;setTimeout(async()=>{const tb=await NB.tribeByCode(c);if(!tb)return toast(t('e_notfound'));if(await confirmDlg(t('tr_link_ask')+' «'+tb.name+'»'))try{await NB.tribeJoin({code:c});TR.me=await NB.me();await trLoadTribe();trPaint();toast(t('tr_joined'));}catch(e){trErr(e);}},1200);}
 // ---------- tribes modal ----------
-function trOpen(view){trDom();if(!TR.ready){trInit().then(()=>trOpen(view));return;}show('#tribeModal',1);trView(view||(TR.tribe?'tribe':'home'));if(inGame&&inGame())G.paused=true;}
+function trOpen(view){trDom();if(!TR.done){trInit().then(()=>{if(TR.done)trOpen(view);});return;}show('#tribeModal',1);trView(view||(TR.tribe?'tribe':'home'));if(inGame&&inGame())G.paused=true;}
 function trClose(){show('#tribeModal',0);}
 async function trView(v){TR.view=v;const B=$('#tBody'),F=$('#tFoot'),T=$('#tTitle');F.innerHTML='';$('#tBack').hidden=(v==='home'||v==='tribe');const demo=NB.kind==='local'?'<p class="tdemo">'+t('tr_demo')+'</p>':'';
  if(TR.off){T.textContent=t('tr_title');B.innerHTML=netErrBox();return;}
@@ -2330,7 +2331,7 @@ document.addEventListener('input',e=>{if(e.target.id==='tfQ'){clearTimeout(trSea
 function promptName(){return new Promise(res=>{const v=window.prompt?window.prompt(t('tr_name'),TR.tribe.name):null;res(v&&v.trim()||null);});}
 // ---------- setup: AI vs friends ----------
 function setMode(m){const s=$('#setup');if(m!=='rk')rkCancel();s.classList.toggle('fr',m==='fr');s.classList.toggle('rk',m==='rk');document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();else if(m==='rk')rkPaint();}
-async function frPaint(){const P=$('#frPane');if(!TR.ready)await trInit();if(!TR.tribe){P.innerHTML='<p class="tdemo">'+t('fr_need')+'</p><button class="gbtn" id="frTribes" type="button">'+t('fr_open')+'</button>';return;}
+async function frPaint(){const P=$('#frPane');await trInit();if(!TR.tribe){P.innerHTML='<p class="tdemo">'+t('fr_need')+'</p><button class="gbtn" id="frTribes" type="button">'+t('fr_open')+'</button>';return;}
  let rooms=[];try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div><div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>';}
 // ---------- rooms ----------
@@ -2390,14 +2391,14 @@ const _rm=renderMenu;renderMenu=function(){_rm.apply(this,arguments);pgPaint();t
 Object.assign(I18N.ar,{net_fail:'تعذّر الاتصال بخادم اللعب الأونلاين',net_retry:'إعادة المحاولة',net_detail:'تفاصيل الخطأ (أرسلها للمطوّر):'});
 Object.assign(I18N.en,{net_fail:'Could not connect to the online server',net_retry:'Retry',net_detail:'Error details (send to the developer):'});
 function netErrBox(){return'<div class="neterr"><p class="tdemo">'+t('net_fail')+'</p>'+(TR.err?'<small>'+t('net_detail')+'</small><code dir="ltr">'+esc(TR.err)+'</code>':'')+'<button class="gbtn" type="button" data-netretry>'+t('net_retry')+'</button></div>';}
-async function netRetry(){TR.ready=false;TR.off=false;TR.err='';if(typeof pgBackend!=='undefined')pgBackend.l=false;await trInit();try{await pgRefresh();}catch(e){}if(!$('#tribeModal').hidden)trView('home');if($('#lbModal')&&!$('#lbModal').hidden)lbLoad();if($('#frPane')&&document.querySelector('#setup.rk,.rk #frPane'))try{rkPaint();}catch(e){}toast(TR.off?t('net_fail'):'✓',2000);}
+async function netRetry(){TR.ready=false;TR.initP=null;TR.off=false;TR.err='';if(typeof pgBackend!=='undefined')pgBackend.l=false;await trInit();try{await pgRefresh();}catch(e){}if(!$('#tribeModal').hidden)trView('home');if($('#lbModal')&&!$('#lbModal').hidden)lbLoad();if($('#frPane')&&document.querySelector('#setup.rk,.rk #frPane'))try{rkPaint();}catch(e){}toast(TR.off?t('net_fail'):'✓',2000);}
 document.addEventListener('click',e=>{if(e.target.closest('[data-netretry]'))netRetry();});
 
 // ---- Progress UI: level badge + XP bar (menu chip, end-of-match), reward/level-up moment ----
 Object.assign(I18N.ar,{lv:'المستوى',lv_max:'أقصى مستوى',xp_gain:'+{0} خبرة',xp_l_complete:'إكمال المباراة',xp_l_correct:'إجابات صحيحة',xp_l_tiles:'أراضٍ',xp_l_place:'المركز',xp_l_firstWin:'أول فوز اليوم',xp_l_streak:'أيام متتالية',xp_mult:'مضاعف الطور ×{0}',xp_cap:'بلغت سقف الخبرة اليومي',xp_zero:'لا خبرة إضافية الآن',lv_up:'ارتقيت إلى المستوى {0}!',lv_reward:'مكافأة جديدة',xp_into:'{0} / {1}',tt_ai:'ضد الذكاء الاصطناعي',tt_friends:'مع الأصدقاء',tt_ranked:'مصنف'});
 Object.assign(I18N.en,{lv:'Level',lv_max:'Max level',xp_gain:'+{0} XP',xp_l_complete:'Match completed',xp_l_correct:'Correct answers',xp_l_tiles:'Tiles owned',xp_l_place:'Placement',xp_l_firstWin:'First win today',xp_l_streak:'Day streak',xp_mult:'Mode bonus ×{0}',xp_cap:'Daily XP cap reached',xp_zero:'No extra XP right now',lv_up:'Level {0} reached!',lv_reward:'New reward',xp_into:'{0} / {1}',tt_ai:'Vs AI',tt_friends:'With friends',tt_ranked:'Ranked'});
 const PGS={me:null,loaded:false};
-async function pgBackend(){if(!TR.ready)await trInit();if(TR.off){if(!pgBackend.l){await LocalBackend.init(Profile.data);pgBackend.l=true;}return LocalBackend;}return NB;}
+async function pgBackend(){await trInit();if(TR.off){if(!pgBackend.l){await LocalBackend.init(Profile.data);pgBackend.l=true;}return LocalBackend;}return NB;}
 async function pgRefresh(){if(!Profile.exists())return;try{const b=await pgBackend();PGS.me=await b.me();PGS.loaded=true;}catch(e){}pgPaint();}
 const LVCOL=[['#8a6a3b','#4a3516'],['#aeb6c4','#566176'],['#e3b53c','#7a5a10'],['#7fd1e8','#1d6a85'],['#8ee0ff','#2c4fa8'],['#ffd24a','#a8201a']];
 const lvBand=l=>l>=85?5:l>=65?4:l>=45?3:l>=25?2:l>=10?1:0;
@@ -2462,7 +2463,7 @@ async function rkPaint(){const P=$('#frPane');const HST=await rkHist();await pgR
  if(RKS.q){P.innerHTML=rkCard()+'<div class="rkq"><div class="spin"></div><div><b>'+t('rk_search')+'</b><small id="rkInfo"></small></div><b id="rkTime" class="rkt">0:00</b></div><button class="gbtn ghost" id="rkCancel" type="button">'+t('rk_cancel')+'</button>';return;}
  P.innerHTML=rkCard()+(KC_ONLINE&&TR.off?netErrBox():'<p class="tdemo">'+(bad?t('rk_need_net'):t('rk_rules'))+'</p>')+(NB.kind==='local'&&!bad?'<p class="tdemo">'+t('rk_demo')+'</p>':'')+'<button class="gbtn" id="rkFind" type="button"'+(bad?' disabled':'')+'>'+t('rk_find')+'</button>'+HST;
  try{const cur=PRG.seasonOf(),last=+localStorage.getItem('kc-seen-season')||0;if(last&&last<cur&&!bad)toast(t('rk_newseason',cur,(rkMe().rating==null?1000:rkMe().rating)),3500);localStorage.setItem('kc-seen-season',cur);}catch(e){}}
-async function rkStart(){if(RKS.q||RKS.busy)return;RKS.busy=true;try{await NB.rankedJoin();RKS.q=true;RKS.t0=Date.now();rkPaint();rkTick();RKS.iv=setInterval(rkTick,2000);RKS.clk=setInterval(()=>{const e=$('#rkTime');if(e){const s=Math.floor((Date.now()-RKS.t0)/1000);e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}},500);}catch(e){trErr(e);}RKS.busy=false;}
+async function rkStart(){if(RKS.q||RKS.busy)return;RKS.busy=true;try{await trInit();if(TR.off){const e=BErr('error');e.detail=TR.err;throw e;}await NB.rankedJoin();RKS.q=true;RKS.t0=Date.now();rkPaint();rkTick();RKS.iv=setInterval(rkTick,2000);RKS.clk=setInterval(()=>{const e=$('#rkTime');if(e){const s=Math.floor((Date.now()-RKS.t0)/1000);e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}},500);}catch(e){trErr(e);}RKS.busy=false;}
 function rkStop(){clearInterval(RKS.iv);clearInterval(RKS.clk);RKS.iv=RKS.clk=null;RKS.q=false;}
 async function rkCancel(){const was=RKS.q;rkStop();if(was)try{await NB.rankedLeave();}catch(e){}if(!$('#setup').hidden&&$('#setup').classList.contains('rk'))rkPaint();}
 async function rkTick(){if(!RKS.q)return;if($('#setup').hidden||!$('#setup').classList.contains('rk')){rkCancel();return;}
@@ -2495,12 +2496,12 @@ function lbDom(){if($('#lbModal'))return;const d=document.createElement('div');d
  const pf=$('#pfUser');if(pf&&!$('#pfCountry')){const w=pf.closest('.set'),s=document.createElement('div');s.className='set';s.innerHTML='<label for="pfCountry">'+t('pf_country')+'</label><select id="pfCountry" class="lbsel"></select>';w.insertAdjacentElement('afterend',s);}}
 const LBK=['global','country','tribes','friends','weekly'];
 function lbTabs(){$('#lbTitle').textContent=t('lb_title');$('#lbTabs').innerHTML=LBK.map(k=>'<button data-k="'+k+'" aria-checked="'+(LB.kind===k)+'" type="button">'+t('lb_'+k)+'</button>').join('');}
-async function lbOpen(){lbDom();if(!TR.ready)await trInit();await pgRefresh();LB.country=null;show('#lbModal',1);lbTabs();lbLoad();clearInterval(LB.iv);LB.iv=setInterval(()=>{if($('#lbModal').hidden){clearInterval(LB.iv);return;}lbLoad(true);},60000);if(typeof inGame==='function'&&inGame())G.paused=true;}
+async function lbOpen(){lbDom();await trInit();await pgRefresh();LB.country=null;show('#lbModal',1);lbTabs();lbLoad();clearInterval(LB.iv);LB.iv=setInterval(()=>{if($('#lbModal').hidden){clearInterval(LB.iv);return;}lbLoad(true);},60000);if(typeof inGame==='function'&&inGame())G.paused=true;}
 function lbClose(){show('#lbModal',0);clearInterval(LB.iv);}
 async function lbLoad(quiet){const my=++LB.seq,k=LB.kind,B=$('#lbBody'),ctl=$('#lbCtl'),m=PGS.me||{};
  if(k==='country'){const mine=m.country||'',cur=LB.country||mine;ctl.innerHTML='<select id="lbCountry" class="lbsel">'+cOptions(cur)+'</select>'+(cur&&cur!==mine?'<button class="mini" id="lbSetMine" type="button">'+t('lb_setmine')+'</button>':'')+(!mine?'<small>'+t('lb_nocountry')+'</small>':'');}else ctl.innerHTML='';
  if(!quiet)B.innerHTML='<div class="rkq"><div class="spin"></div></div>';
- if(!TR.ready)await trInit();if(KC_ONLINE&&TR.off){if(my===LB.seq){B.innerHTML=netErrBox();$('#lbMe').innerHTML='';}return;}
+ await trInit();if(KC_ONLINE&&TR.off){if(my===LB.seq){B.innerHTML=netErrBox();$('#lbMe').innerHTML='';}return;}
  let r;try{const b=await pgBackend();r=await b.leaderboard(k,k==='country'?(LB.country||m.country||''):null);}catch(e){if(my===LB.seq)B.innerHTML='<p class="tdemo">'+t('lb_net')+'</p>';return;}
  if(my!==LB.seq)return;lbRender(k,r,m);}
 function lbRow(k,x,meUid){const cal=(x.matches||0)>=PRG.CAL,rt=PRG.tierOf(x.rating==null?1000:x.rating),medal=x.rank===1?'🥇':x.rank===2?'🥈':x.rank===3?'🥉':'';
@@ -2525,7 +2526,7 @@ document.addEventListener('click',async e=>{const x=e.target;
 document.addEventListener('change',e=>{if(e.target.id==='lbCountry'){LB.country=e.target.value||null;lbLoad();}});
 // profile form: country select (saved together with the profile)
 function pfCountryInit(){const s=$('#pfCountry');if(!s)return;s.innerHTML=cOptions((PGS.me&&PGS.me.country)||'');}
-(function(){const pf=$('#pfSave');if(!pf)return;const old=pf.onclick;pf.onclick=async function(){const v=($('#pfCountry')||{}).value,cur=(PGS.me&&PGS.me.country)||'';const r=await old.apply(this,arguments);if(v&&v!==cur)try{await (await pgBackend()).setCountry(v);await pgRefresh();}catch(er){if(er&&er.code==='locked')toast(t('lb_locked',new Date(er.until).toLocaleDateString()),2800);}return r;};})();
+(function(){const pf=$('#pfSave');if(!pf)return;const old=pf.onclick;pf.onclick=async function(){const v=($('#pfCountry')||{}).value,cur=(PGS.me&&PGS.me.country)||'';const r=await old.apply(this,arguments);if(v&&v!==cur)try{await (await pgBackend()).setCountry(v);await pgRefresh();pfCountryInit();}catch(er){if(er&&er.code==='locked')toast(t('lb_locked',new Date(er.until).toLocaleDateString()),2800);else trErr(er);}return r;};})();
 const _rm2=renderMenu;renderMenu=function(){lbDom();_rm2.apply(this,arguments);pfCountryInit();};
 lbDom();pfCountryInit();
 
