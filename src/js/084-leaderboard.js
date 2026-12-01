@@ -44,3 +44,4 @@ function pfCountryInit(){const s=$('#pfCountry');if(!s)return;s.innerHTML=cOptio
 (function(){const pf=$('#pfSave');if(!pf)return;const old=pf.onclick;pf.onclick=async function(){const v=($('#pfCountry')||{}).value,cur=(PGS.me&&PGS.me.country)||'';const r=await old.apply(this,arguments);if(v&&v!==cur)try{await (await pgBackend()).setCountry(v);await pgRefresh();pfCountryInit();}catch(er){if(er&&er.code==='locked')toast(t('lb_locked',new Date(er.until).toLocaleDateString()),2800);else trErr(er);}return r;};})();
 const _rm2=renderMenu;renderMenu=function(){lbDom();_rm2.apply(this,arguments);pfCountryInit();};
 lbDom();pfCountryInit();
+if(Profile.exists())setTimeout(()=>trInit().then(()=>pgRefresh()).then(()=>{try{pgPaint();pfCountryInit();}catch(e){}}).catch(()=>{}),0);
