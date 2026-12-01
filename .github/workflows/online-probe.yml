@@ -1,0 +1,11 @@
+name: Online probe (Supabase)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tests/online/**', '.github/workflows/online-probe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/online/api_probe.sh
