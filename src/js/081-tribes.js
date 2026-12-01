@@ -4,7 +4,7 @@ Object.assign(I18N.en,{tr_btn:'Tribes',tr_title:'Tribes',tr_create:'Create tribe
 const TR={ready:false,off:false,me:null,tribe:null,view:'home',unread:0,room:null,msgs:[],unsubs:[],chatOpen:false,roomUn:[],q:'',cfg:null};
 const avOf=(i,s)=>{const a=AVATARS[i==null?0:i]||AVATARS[0];return'<span class="av" style="--s:'+(s||28)+'px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span>';};
 const emOf=(i,s)=>{const a=EMBLEMS[i|0]||EMBLEMS[0];return'<span class="av emb" style="--s:'+(s||30)+'px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span>';};
-const trErr=e=>toast(t(e&&e.code&&I18N[LANG]['e_'+e.code]?'e_'+e.code:'e_net'),2200);
+const trErr=e=>{const m=t(e&&e.code&&I18N[LANG]['e_'+e.code]?'e_'+e.code:'e_net'),d=e&&(e.detail||(e.code&&!I18N[LANG]['e_'+e.code]?e.code:''));console.warn('online error',e);toast(d?m+' — '+d:m,d?6000:2200);};
 const baseUrl=()=>(/^https?:$/.test(location.protocol)&&!/localhost|127\.0|claudeusercontent|claude\.ai/.test(location.host))?location.origin+location.pathname:'https://mahdi-ph.github.io/-_-/';
 const inviteUrl=c=>baseUrl()+'?tribe='+c;
 function trDom(){if($('#tribeModal'))return;const d=document.createElement('div');d.innerHTML=

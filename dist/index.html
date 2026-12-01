@@ -2196,7 +2196,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async me(){const r=await Q(sb.from('profiles').select('*').eq('uid',uid).maybeSingle());return r&&{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id,role:r.role,streak:r.streak||0,matches:r.matches||0,wins:r.wins||0,country:r.country||null,rating:r.rating==null?1000:r.rating,rankedMatches:r.ranked_matches||0,rankedWins:r.ranked_wins||0,season:r.season_id};},
   async beat(){await sb.from('profiles').update({seen:new Date().toISOString()}).eq('uid',uid);},uid:()=>uid,
   async tribeCreate({name,desc,emblem,privacy}){name=(name||'').trim();if(name.length<3||name.length>20)throw BErr('invalid');const m=await this.me();if(m&&m.tribeId)throw BErr('member');
-   let t=null;for(let i=0;i<5&&!t;i++){const r=await sb.from('tribes').insert({code:rcode(6),name,descr:(desc||'').slice(0,80),emblem:emblem|0,privacy:privacy==='code'?'code':'open',leader:uid}).select().single();if(!r.error)t=r.data;else if(/name|tribes_name/i.test(r.error.message))throw BErr('exists');}
+   let t=null;for(let i=0;i<5&&!t;i++){const r=await sb.from('tribes').insert({code:rcode(6),name,descr:(desc||'').slice(0,80),emblem:emblem|0,privacy:privacy==='code'?'code':'open',leader:uid}).select().single();if(!r.error)t=r.data;else if(/duplicate|unique/i.test(r.error.message)&&/name/i.test(r.error.message))throw BErr('exists');else if(!/code/i.test(r.error.message)){const e=BErr('error');e.detail=[r.error.code,r.error.message].join(' | ');throw e;}}
    if(!t)throw BErr('error');await Q(sb.from('profiles').update({tribe_id:t.id,role:'leader'}).eq('uid',uid));return tv(Object.assign(t,{desc:t.descr}));},
   async tribeGet(id){const t=await Q(sb.from('tribes').select('*').eq('id',id).maybeSingle());return t&&tv(Object.assign(t,{desc:t.descr}));},
   async tribeByCode(c){const t=await Q(sb.from('tribes').select('*').eq('code',(c||'').trim().toUpperCase()).maybeSingle());return t&&tv(Object.assign(t,{desc:t.descr}));},
@@ -2227,7 +2227,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   _g:{},gameSend(code,m){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});c.subscribe();}c.send({type:'broadcast',event:'g',payload:m});},
   gameSub(code,f){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});}c.on('broadcast',{event:'g'},e=>f(e.payload));if(c.state!=='joined'&&c.state!=='joining')c.subscribe();return()=>{try{sb.removeChannel(c);}catch(e){}delete this._g[code];};},
   async awardMatch(a){const r=await Q(sb.rpc('kc_award_match',{p_mode:a.mode,p_correct:a.correct|0,p_tiles:a.tiles|0,p_place:a.place|0,p_players:a.players|0,p_won:!!a.won,p_abandoned:!!a.abandoned}));if(r&&r.error)throw BErr(r.error);return r;},
-  async rankedJoin(){const r=await Q(sb.rpc('kc_ranked_join'));if(r&&r.error)throw BErr(r.error);return r;},
+  async rankedJoin(){const r=await Q(sb.rpc('kc_ranked_join'));if(r&&r.error){const e=BErr(r.error);e.detail='ranked: '+r.error;throw e;}return r;},
   async rankedLeave(){await sb.rpc('kc_ranked_leave');},
   async rankedPoll(){const r=await Q(sb.rpc('kc_ranked_poll'));if(r&&r.room)r.room=rr(r.room);return r;},
   async rankedSubmit(code,order){return Q(sb.rpc('kc_ranked_submit_result',{p_code:code,p_order:order}));},
@@ -2248,7 +2248,7 @@ Object.assign(I18N.en,{tr_btn:'Tribes',tr_title:'Tribes',tr_create:'Create tribe
 const TR={ready:false,off:false,me:null,tribe:null,view:'home',unread:0,room:null,msgs:[],unsubs:[],chatOpen:false,roomUn:[],q:'',cfg:null};
 const avOf=(i,s)=>{const a=AVATARS[i==null?0:i]||AVATARS[0];return'<span class="av" style="--s:'+(s||28)+'px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span>';};
 const emOf=(i,s)=>{const a=EMBLEMS[i|0]||EMBLEMS[0];return'<span class="av emb" style="--s:'+(s||30)+'px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span>';};
-const trErr=e=>toast(t(e&&e.code&&I18N[LANG]['e_'+e.code]?'e_'+e.code:'e_net'),2200);
+const trErr=e=>{const m=t(e&&e.code&&I18N[LANG]['e_'+e.code]?'e_'+e.code:'e_net'),d=e&&(e.detail||(e.code&&!I18N[LANG]['e_'+e.code]?e.code:''));console.warn('online error',e);toast(d?m+' — '+d:m,d?6000:2200);};
 const baseUrl=()=>(/^https?:$/.test(location.protocol)&&!/localhost|127\.0|claudeusercontent|claude\.ai/.test(location.host))?location.origin+location.pathname:'https://mahdi-ph.github.io/-_-/';
 const inviteUrl=c=>baseUrl()+'?tribe='+c;
 function trDom(){if($('#tribeModal'))return;const d=document.createElement('div');d.innerHTML=
