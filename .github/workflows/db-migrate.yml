@@ -7,17 +7,29 @@ on:
 jobs:
   migrate:
     runs-on: ubuntu-latest
+    env:
+      DB_URL: '${{ secrets.SUPABASE_DB_URL }}'
+      DB_PASS: '${{ secrets.SUPABASE_DB_PASSWORD }}'
+      REF: ersrlbvtlwnhluquxxzr
     steps:
       - uses: actions/checkout@v4
-      - name: Check secret
-        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
-        run: |
-          if [ -z "$DB" ]; then echo "SUPABASE_DB_URL secret is not set yet - skipping"; echo "SKIP=1" >> $GITHUB_ENV; fi
-      - name: Apply schema.sql
-        if: env.SKIP != '1'
-        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
+      - name: Find database connection
         run: |
           sudo apt-get -qq install -y postgresql-client >/dev/null 2>&1 || true
+          if [ -n "$DB_URL" ]; then echo "DB=$DB_URL" >> $GITHUB_ENV; exit 0; fi
+          if [ -z "$DB_PASS" ]; then echo "No SUPABASE_DB_PASSWORD / SUPABASE_DB_URL secret yet - skipping"; echo "SKIP=1" >> $GITHUB_ENV; exit 0; fi
+          P=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['DB_PASS'],safe=''))")
+          for pre in aws-0 aws-1; do for r in eu-central-1 eu-west-1 eu-west-2 eu-west-3 eu-central-2 eu-north-1 ap-south-1 me-central-1 us-east-1 us-east-2 us-west-1 us-west-2 ca-central-1 ap-southeast-1 ap-southeast-2 ap-northeast-1 ap-northeast-2 sa-east-1; do
+            U="postgresql://postgres.$REF:$P@$pre-$r.pooler.supabase.com:5432/postgres?sslmode=require"
+            out=$(PGCONNECT_TIMEOUT=8 psql "$U" -tAc "select 'connected'" 2>&1 | head -1)
+            echo "$pre-$r: ${out:0:80}"
+            if [ "$out" = "connected" ]; then echo "DB=$U" >> $GITHUB_ENV; echo "::add-mask::$U"; exit 0; fi
+            case "$out" in *password*) echo "WRONG PASSWORD"; exit 1;; esac
+          done; done
+          echo "Could not find the pooler host"; exit 1
+      - name: Apply schema.sql
+        if: env.SKIP != '1'
+        run: |
           psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/schema.sql
           psql "$DB" -c "notify pgrst, 'reload schema';"
           psql "$DB" -tAc "select 'kc functions: '||count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where nspname='public' and proname like 'kc_%'"
