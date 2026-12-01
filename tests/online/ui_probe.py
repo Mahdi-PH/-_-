@@ -1,0 +1,42 @@
+# Real-browser test of the published game against the real Supabase project (runs on GitHub Actions).
+import asyncio,json,random
+from playwright.async_api import async_playwright
+URL='https://mahdi-ph.github.io/-_-/?v=%d'%random.randint(1,1e9)
+async def boot(b,name,user):
+    ctx=await b.new_context(viewport={'width':844,'height':390});pg=await ctx.new_page();errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type in('error','warning') and errs.append(m.text[:200]))
+    await pg.goto(URL);await pg.wait_for_timeout(2500)
+    try: await pg.click('#ktw',timeout=3000)
+    except Exception: pass
+    await pg.wait_for_timeout(1500)
+    await pg.fill('#pfName',name);await pg.fill('#pfUser',user);await pg.wait_for_timeout(1500)
+    await pg.select_option('#pfCountry','IQ');await pg.click('#pfSave');await pg.wait_for_timeout(5000)
+    return pg,errs
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch()
+        n=random.randint(1000,9999)
+        A,ea=await boot(b,'اختبار أ','probe_a%d'%n);B,eb=await boot(b,'اختبار ب','probe_b%d'%n)
+        st=await A.evaluate("({kind:NB.kind,off:TR.off,err:TR.err,me:TR.me&&TR.me.username,country:PGS.me&&PGS.me.country})");print('A state',st)
+        await A.click('#mLb');await A.wait_for_timeout(4000)
+        print('leaderboard:',(await A.inner_text('#lbBody'))[:200].replace('\n',' | '))
+        await A.screenshot(path='shots/lb.png');await A.click('#lbX')
+        r=await A.evaluate("NB.tribeCreate({name:'اختبار قبيلة %d',desc:'',emblem:1,privacy:'open'}).then(t=>'tribe OK '+t.code+' members='+t.members).catch(e=>'tribe FAIL '+(e.detail||e.message))"%n);print(r)
+        r=await B.evaluate("NB.tribeSearch('اختبار قبيلة %d').then(l=>l.length?NB.tribeJoin({id:l[0].id}).then(()=>'join OK'):'not found').catch(e=>'join FAIL '+(e.detail||e.message))"%n);print(r)
+        for pg in(A,B):
+            await pg.reload();await pg.wait_for_timeout(4000)
+            try: await pg.click('#ktw',timeout=2000)
+            except Exception: pass
+            await pg.wait_for_timeout(1500)
+            await pg.click('#mPlay');await pg.wait_for_timeout(600);await pg.click('#modeSeg [data-m=rk]');await pg.wait_for_timeout(3000)
+        await A.screenshot(path='shots/rk_pane.png')
+        await A.click('#rkFind');await B.click('#rkFind')
+        for i in range(40):
+            await A.wait_for_timeout(2000)
+            s=await A.evaluate("!!(window.ONLINE&&ONLINE.ranked)")
+            if s:break
+        await A.screenshot(path='shots/rk_game.png')
+        print('ranked game started:',await A.evaluate("!!(window.ONLINE&&ONLINE.ranked)&&[ONLINE.code,G.players.map(p=>p.name).join('/')].join(' ')"),'| B:',await B.evaluate("!!(window.ONLINE&&ONLINE.ranked)"))
+        print('errors A',[e for e in ea if 'favicon' not in e][:8]);print('errors B',[e for e in eb if 'favicon' not in e][:8])
+        await b.close()
+asyncio.run(main())

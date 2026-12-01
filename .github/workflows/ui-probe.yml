@@ -1,0 +1,22 @@
+name: UI probe (real browser + Supabase)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tests/online/ui_probe.py', '.github/workflows/ui-probe.yml']
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    env: { DB_PASS: '${{ secrets.SUPABASE_DB_PASSWORD }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+      - run: mkdir -p shots && python tests/online/ui_probe.py
+      - name: Remove test accounts
+        if: always()
+        run: |
+          P=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['DB_PASS'],safe=''))")
+          psql "postgresql://postgres.ersrlbvtlwnhluquxxzr:$P@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require" -qc "delete from ranked_queue where uid in (select uid from profiles where username like 'probe%'); delete from rooms where host in (select uid from profiles where username like 'probe%'); delete from tribes where name like 'اختبار%'; delete from auth.users where id in (select uid from profiles where username like 'probe%');" && echo cleaned
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
