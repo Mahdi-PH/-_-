@@ -14,7 +14,7 @@ async def boot(b,name,user):
     return pg,errs
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch()
+        b=await p.chromium.launch(channel='chrome')
         n=random.randint(1000,9999)
         A,ea=await boot(b,'اختبار أ','probe_a%d'%n);B,eb=await boot(b,'اختبار ب','probe_b%d'%n)
         st=await A.evaluate("({kind:NB.kind,off:TR.off,err:TR.err,me:TR.me&&TR.me.username,country:PGS.me&&PGS.me.country})");print('A state',st)

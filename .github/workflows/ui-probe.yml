@@ -10,7 +10,7 @@ jobs:
     env: { DB_PASS: '${{ secrets.SUPABASE_DB_PASSWORD }}' }
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+      - run: pip install -q playwright
       - run: mkdir -p shots && python tests/online/ui_probe.py
       - name: Remove test accounts
         if: always()
