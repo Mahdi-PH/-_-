@@ -38,10 +38,10 @@ async def main():
         await A.click('#rkFind');await B.click('#rkFind')
         for i in range(40):
             await A.wait_for_timeout(2000)
-            s=await A.evaluate("!!(typeof ONLINE!=="undefined"&&ONLINE&&ONLINE.ranked)")
+            s=await A.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)")
             if s:break
         await A.screenshot(path='shots/rk_game.png')
-        print('ranked game started:',await A.evaluate("!!(typeof ONLINE!=="undefined"&&ONLINE&&ONLINE.ranked)&&[ONLINE.code,G.players.map(p=>p.name).join('/')].join(' ')"),'| B:',await B.evaluate("!!(typeof ONLINE!=="undefined"&&ONLINE&&ONLINE.ranked)"))
+        print('ranked game started:',await A.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)&&[ONLINE.code,G.players.map(p=>p.name).join('/')].join(' ')"),'| B:',await B.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)"))
         for nm,pg in(('A',A),('B',B)):
             l=await pg.evaluate('__pl');print(nm,'poll log (%d):'%len(l));[print('   ',x) for x in (l[:3]+['...']+l[-6:] if len(l)>10 else l)]
             print(nm,'RKS',await pg.evaluate("JSON.stringify({q:RKS.q,busy:RKS.busy,setupHidden:$('#setup').hidden,rk:$('#setup').classList.contains('rk')})"))
