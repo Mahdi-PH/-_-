@@ -2901,9 +2901,10 @@ const _rm4=renderMenu;renderMenu=function(){_rm4.apply(this,arguments);rwRefresh
 rwDom();if(Profile.exists())setTimeout(rwRefresh,1500);
 // ================= cosmetics in matches =================
 // G.cos[playerIndex] = equipped items; own from the server state, online opponents from kc_cosmetics (server-validated)
-async function rwMatchCos(){if(!G||G.demo)return;G.cos={0:Object.assign({},rwEq())};
- if(ONLINE&&ONLINE.uids&&NB.cosmetics)try{const m=await NB.cosmetics(ONLINE.uids)||{};G.players.forEach((p,j)=>{const u=ONLINE.uids[(ONLINE.k+j)%ONLINE.n];if(j&&m[u])G.cos[j]=m[u];});}catch(e){}
- updateHud();rwEntry();}
+async function rwMatchCos(){if(!G||G.demo)return;const g=G;g.cos={0:Object.assign({},rwEq())};
+ // opponents' equipped items come from the server; retry a few times so a slow/failed first request does not hide them
+ if(ONLINE&&ONLINE.uids&&NB.cosmetics)for(let i=0;i<3&&G===g;i++){try{const m=await NB.cosmetics(ONLINE.uids)||{};g.players.forEach((p,j)=>{const u=ONLINE.uids[(ONLINE.k+j)%ONLINE.n];if(j&&m[u])g.cos[j]=m[u];});break;}catch(e){await sleep(1500*(i+1));}}
+ if(G===g){updateHud();rwEntry();}}
 function rwEntry(){if(!G||!G.cos)return;const list=G.players.filter(p=>G.cos[p.id]&&G.cos[p.id].entry);if(!list.length)return;
  list.forEach((p,i)=>setTimeout(()=>{const o=document.createElement('div');o.className='rwentry';o.style.setProperty('--c',p.color);o.innerHTML='<span>'+esc(t('entry_msg',p.name))+'</span>';document.body.appendChild(o);if(!reduced())rwSparks(o,18);setTimeout(()=>o.remove(),2600);},600+i*1400));}
 const _sg2=startGame;startGame=function(){const r=_sg2.apply(this,arguments);rwMatchCos();return r;};
