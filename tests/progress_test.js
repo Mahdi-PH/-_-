@@ -1,0 +1,34 @@
+const fs=require('fs'),vm=require('vm');const ctx={};vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(__dirname+'/../src/js/078-progress.js','utf8')+';this.PRG=PRG;this.XPL=XPL;',ctx);const P=ctx.PRG;
+let f=[];const ok=(c,m)=>{if(!c)f.push(m);};
+// level table
+for(let l=2;l<=100;l++)ok(P.CUM[l]>P.CUM[l-1],'cum monotonic '+l);
+ok(P.level(0).level===1,'L1');ok(P.level(P.CUM[100]).level===100&&P.level(P.CUM[100]).max,'L100 max');ok(P.level(P.CUM[100]*5).level===100,'cap 100');ok(P.level(P.CUM[100]-1).level===99,'L99');
+ok(P.level(P.CUM[10]).level===10&&P.level(P.CUM[10]-1).level===9,'boundary');
+// calibration: ~800 xp/day
+const d=l=>P.CUM[l]/800;console.log('level 10 in',d(10).toFixed(1),'days; level 50 in',(d(50)/30).toFixed(1),'months; level 100 in',(d(100)/365).toFixed(2),'years; XP to 100:',P.CUM[100]);
+ok(d(10)>5&&d(10)<10,'L10 week');ok(d(50)/30>3.5&&d(50)/30<5.5,'L50 months');ok(d(100)/365>1.2&&d(100)/365<1.9,'L100 years');
+// titles / rewards
+ok(P.titleOf(1).ar==='مبتدئ'&&P.titleOf(9).ar==='مبتدئ'&&P.titleOf(10).ar==='فارس'&&P.titleOf(24).ar==='فارس'&&P.titleOf(25).ar==='قائد'&&P.titleOf(45).ar==='أمير'&&P.titleOf(65).ar==='سلطان'&&P.titleOf(85).ar==='أسطورة'&&P.titleOf(100).ar==='أسطورة','titles');
+ok(P.REWARDS.length===20&&P.REWARDS[0].lv===5&&P.REWARDS[19].lv===100,'rewards');ok(P.rewardsBetween(4,10).length===2,'rewardsBetween');
+// xp
+let x=P.matchXp({mode:'friends',correct:5,tiles:6,place:1,players:4,won:true,first:true,firstWin:true,streak:3});ok(x.base===30+15+24+40+50+15&&x.total===x.base,'xp base '+x.base);
+x=P.matchXp({mode:'ranked',correct:5,tiles:6,place:2,players:4,won:false,first:false,streak:3});ok(x.base===30+15+24+20&&x.total===Math.round(x.base*1.25),'ranked mult');
+x=P.matchXp({mode:'ai',correct:0,tiles:0,place:4,players:4,won:false});ok(x.total===Math.round(30*.6),'ai mult');
+x=P.matchXp({mode:'ai',correct:999,tiles:999,place:1,players:2,won:true,first:true,firstWin:true,streak:99});ok(x.parts.find(p=>p[0]==='correct')[1]===240&&x.parts.find(p=>p[0]==='streak')[1]===35,'clamps');
+ok(P.capDaily(1400,300)===100&&P.capDaily(1500,50)===0&&P.capDaily(0,200)===200,'daily cap');
+// elo
+ok(P.kFor(0,1000)===40&&P.kFor(9,2000)===40&&P.kFor(10,1799)===24&&P.kFor(10,1800)===16,'K');
+let e=P.eloDeltas([{r:1000,place:1,matches:20},{r:1000,place:2,matches:20}]);ok(e[0]===12&&e[1]===-12,'2p equal '+e);
+e=P.eloDeltas([{r:1000,place:1},{r:1000,place:1}]);ok(e[0]===0&&e[1]===0,'draw '+e);
+e=P.eloDeltas([{r:1200,place:2,matches:20},{r:1000,place:1,matches:20}]);ok(e[1]>12&&e[0]<-12,'upset '+e);
+e=P.eloDeltas([{r:1000,place:1,matches:20},{r:1000,place:2,matches:20},{r:1000,place:3,matches:20}]);ok(e[0]>0&&e[2]<0&&e[1]===0,'3p '+e);
+e=P.eloDeltas([{r:1000,place:1,matches:20},{r:1000,place:2,matches:20},{r:1000,place:3,matches:20},{r:1000,place:4,matches:20}]);ok(e[0]>e[1]&&e[1]>e[2]&&e[2]>e[3]&&e[0]===-e[3],'4p '+e);
+ok(P.applyElo(5,-30)===0,'floor 0');
+// tiers
+const T=r=>P.tierOf(r);ok(T(0).tier===0&&T(0).div===3&&T(400).div===2&&T(999).div===1,'bronze divs');ok(T(1000).tier===1&&T(1000).div===3&&T(1299).div===1,'silver');ok(T(1300).tier===2&&T(1600).tier===3&&T(1900).tier===4&&T(2199).tier===4&&T(2200).tier===5&&T(2200).div===0&&T(3000).tier===5,'tiers');
+ok(P.rankName(T(1650),'en')==='Platinum III'&&P.rankName(T(2500),'ar')==='أسطوري','names');
+// seasons
+const s1=P.seasonOf(Date.UTC(2026,0,5)),s2=P.seasonOf(Date.UTC(2026,0,5)+P.SLEN);ok(s1===1&&s2===2,'season');ok(P.softReset(1600)===1300&&P.softReset(800)===900,'soft reset');
+ok(new Date(P.weekStart(Date.UTC(2026,11,2))).getUTCDay()===1,'week starts monday');
+console.log(f.length?'FAILS '+JSON.stringify(f):'progress tests OK');process.exit(f.length?1:0);

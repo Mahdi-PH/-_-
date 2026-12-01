@@ -1,5 +1,4 @@
 // ---- Tribes backend: same API for the local demo store and Supabase ----
-const XPL={level:xp=>Math.floor(Math.sqrt(Math.max(0,xp)/60))+1,base:l=>60*(l-1)*(l-1)};
 const rcode=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s;};
 const BErr=c=>{const e=new Error(c);e.code=c;return e;};
 const EMBLEMS=[['🛡️','#2a74e8','#0d3f9e'],['🦁','#c9302c','#7a1410'],['🐉','#2e9e5b','#115a2f'],['🦅','#c58a2a','#6b4208'],['👑','#8e44ad','#4a1d63'],['⚔️','#5b6b86','#2a3447']];
@@ -50,6 +49,16 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async roomEnd(code){const d=db(),r=d.rooms[code];if(!r)return;r.state='done';put(d);emit('room:'+code,r);},
   roomSub:(code,f)=>sub('room:'+code,f),roomsSub:(tid,f)=>sub('rooms:'+tid,f),
   gameSend(code,m){emit('game:'+code,m);},gameSub:(code,f)=>sub('game:'+code,f),
+  async awardMatch(a){const d=db(),u=need(d),today=PRG.dayKey(),yest=PRG.dayKey(Date.now()-864e5),before=u.xp||0;
+   if(a.abandoned)return{gain:0,total:0,capped:false,xp:before,before,streak:u.streak||0,first:false,fw:false,abandoned:true};
+   if(u.dailyDate!==today){u.dailyDate=today;u.dailyXp=0;}
+   const first=u.lastPlay!==today,st=first?(u.lastPlay===yest?(u.streak||0)+1:1):(u.streak||1),fw=!!a.won&&u.winDay!==today;
+   const x=PRG.matchXp(Object.assign({},a,{first,firstWin:fw,streak:st}));let total=x.total;
+   const hr=Date.now()-3600e3;u.fLog=(u.fLog||[]).filter(t=>t>hr);if(a.mode==='friends'&&u.fLog.length>=PRG.XPC.friendsPerHour)total=0;
+   const gain=PRG.capDaily(u.dailyXp,total);if(a.mode==='friends'&&gain>0)u.fLog.push(Date.now());
+   u.xp=before+gain;u.dailyXp=(u.dailyXp||0)+gain;u.streak=st;u.lastPlay=today;if(fw)u.winDay=today;u.matches=(u.matches||0)+1;if(a.won)u.wins=(u.wins||0)+1;
+   const wk=PRG.dayKey(PRG.weekStart());if(u.weekStart!==wk){u.weekStart=wk;u.weekXp=0;}u.weekXp=(u.weekXp||0)+gain;
+   put(d);if(u.tribeId)emit('tribe:'+u.tribeId,0);return{gain,total,capped:gain<total,xp:u.xp,before,streak:st,first,fw};},
   async addXp(n){const d=db(),u=need(d);u.xp=(u.xp||0)+n;put(d);if(u.tribeId)emit('tribe:'+u.tribeId,0);return u.xp;},
   async matchReport(tid,{win}){const d=db(),t=d.tribes[tid];if(!t)return;t.matches=(t.matches||0)+1;if(win)t.wins=(t.wins||0)+1;put(d);emit('tribe:'+tid,0);}
  };})();
@@ -63,7 +72,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
  return{kind:'supabase',
   async init(p){sb=window.supabase.createClient(KC_SUPA_URL,KC_SUPA_KEY,{auth:{persistSession:true}});let s=(await sb.auth.getSession()).data.session;if(!s){const r=await sb.auth.signInAnonymously();if(r.error)throw BErr('auth');s=r.data.session;}uid=s.user.id;return this.saveProfile(p);},
   async saveProfile(p){const r=await Q(sb.from('profiles').upsert({uid,name:p.name,username:p.user,av:p.av==null?0:p.av,seen:new Date().toISOString()},{onConflict:'uid'}).select().single());return{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id};},
-  async me(){const r=await Q(sb.from('profiles').select('*').eq('uid',uid).maybeSingle());return r&&{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id,role:r.role};},
+  async me(){const r=await Q(sb.from('profiles').select('*').eq('uid',uid).maybeSingle());return r&&{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id,role:r.role,streak:r.streak||0,matches:r.matches||0,wins:r.wins||0,country:r.country||null,rating:r.rating==null?1000:r.rating,rankedMatches:r.ranked_matches||0};},
   async beat(){await sb.from('profiles').update({seen:new Date().toISOString()}).eq('uid',uid);},uid:()=>uid,
   async tribeCreate({name,desc,emblem,privacy}){name=(name||'').trim();if(name.length<3||name.length>20)throw BErr('invalid');const m=await this.me();if(m&&m.tribeId)throw BErr('member');
    let t=null;for(let i=0;i<5&&!t;i++){const r=await sb.from('tribes').insert({code:rcode(6),name,descr:(desc||'').slice(0,80),emblem:emblem|0,privacy:privacy==='code'?'code':'open',leader:uid}).select().single();if(!r.error)t=r.data;else if(/name|tribes_name/i.test(r.error.message))throw BErr('exists');}
@@ -96,6 +105,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   roomsSub(tid,f){const c=chan('rms'+tid+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'tribe_id=eq.'+tid},()=>f()).subscribe();return un(c);},
   _g:{},gameSend(code,m){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});c.subscribe();}c.send({type:'broadcast',event:'g',payload:m});},
   gameSub(code,f){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});}c.on('broadcast',{event:'g'},e=>f(e.payload));if(c.state!=='joined'&&c.state!=='joining')c.subscribe();return()=>{try{sb.removeChannel(c);}catch(e){}delete this._g[code];};},
+  async awardMatch(a){const r=await Q(sb.rpc('kc_award_match',{p_mode:a.mode,p_correct:a.correct|0,p_tiles:a.tiles|0,p_place:a.place|0,p_players:a.players|0,p_won:!!a.won,p_abandoned:!!a.abandoned}));if(r&&r.error)throw BErr(r.error);return r;},
   async addXp(n){const r=await Q(sb.rpc('kc_add_xp',{n}));return r;},
   async matchReport(tid,{win}){await sb.rpc('kc_match_report',{p_win:!!win});}
  };})();

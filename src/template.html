@@ -786,6 +786,17 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 .rcard2{display:flex;justify-content:space-between;align-items:center;font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--text);cursor:pointer}.rcard2 span{font-weight:800;letter-spacing:.15em}
 #setup.fr #sGo{display:none}
 #mTribes svg{width:1.1em;height:1.1em}
+/* ---- progression ---- */
+.lvbadge{flex:none;display:block}.lvbadge.pop{animation:lvpop .7s cubic-bezier(.2,1.6,.4,1)}@keyframes lvpop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+.html.rm .lvbadge.pop,.rm .lvbadge.pop,.noanim .lvbadge.pop{animation:none}
+.lvrow{display:flex;align-items:center;gap:4px;margin-top:1px}.lvrow .lvbadge{margin-block:-1px}
+.xpb{display:block;flex:1;min-width:34px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.xpb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--g3,#d4a017),#fff2b0);border-radius:3px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.xpb.big{height:9px;margin:3px 0}
+.pgbox{margin-top:8px;padding:8px 10px;border-radius:14px;border:1px solid var(--line,rgba(255,255,255,.2));background:var(--glass,rgba(255,255,255,.06))}
+.pgrow{display:flex;align-items:center;gap:10px}.pgmid{flex:1;min-width:0}.pgmid b{font-size:.85rem}.pgmid small{font-size:.68rem;opacity:.8}
+.pgxp{font-weight:900;font-size:1.05rem;color:var(--g3,#d4a017);white-space:nowrap}
+.pgparts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.pgparts span,.pgparts em{font-size:.64rem;font-style:normal;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.1)}.pgparts b{color:var(--g3,#d4a017)}
+.pgup{margin-top:6px;display:grid;gap:2px;font-size:.78rem;text-align:center}.pgup b{color:var(--g3,#d4a017)}
 /* title overlay: landscape = full-bleed cover, portrait = cropped centre strip over a blurred backdrop */
 #ktTitle{position:fixed;inset:0;z-index:99999;background:linear-gradient(#1f7fe0,#6bb8f5);overflow:hidden;direction:ltr;display:flex;align-items:center;justify-content:center}
 #ktw{position:relative;flex:none;width:max(100vw,calc(100vh*var(--ar,2.2234)));width:max(100vw,calc(100dvh*var(--ar,2.2234)));aspect-ratio:var(--ar,2.2234);overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}

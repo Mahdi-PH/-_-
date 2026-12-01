@@ -1,0 +1,40 @@
+// ---- Progression rules: XP, levels, rewards, Elo rating, rank tiers (pure functions, no DOM; unit-tested in tests/progress_test.js) ----
+const PRG=(()=>{
+ const LV={a:150,p:.85,max:100};                       // XP to go from level n to n+1 = round(a*n^p)
+ const XPC={complete:30,correct:3,tile:4,place:[40,20,10,0],firstWin:50,streakStep:5,streakCap:35,mult:{ai:.6,friends:1,ranked:1.25},dailyCap:1500,friendsPerHour:5};
+ const step=n=>Math.round(LV.a*Math.pow(n,LV.p));
+ const CUM=[0,0];for(let n=1;n<LV.max;n++)CUM[n+1]=CUM[n]+step(n);   // CUM[L] = total XP needed to reach level L
+ const level=xp=>{xp=Math.max(0,xp|0);let l=1;while(l<LV.max&&xp>=CUM[l+1])l++;const max=l>=LV.max,into=xp-CUM[l],need=max?0:CUM[l+1]-CUM[l];return{level:l,into,need,pct:max?100:Math.round(into/need*1000)/10,max,xp};};
+ const TITLES=[[1,'مبتدئ','Rookie'],[10,'فارس','Knight'],[25,'قائد','Commander'],[45,'أمير','Prince'],[65,'سلطان','Sultan'],[85,'أسطورة','Legend']];
+ const titleOf=l=>{let r=TITLES[0];TITLES.forEach(x=>{if(l>=x[0])r=x;});return{ar:r[1],en:r[2]};};
+ // cosmetic rewards as data (every 5 levels) so a richer reward system can replace the list without touching the UI
+ const KINDS=['frame','accent','emblem','title'];const KN={frame:['إطار الصورة','Avatar frame'],accent:['لون الأراضي','Tile accent'],emblem:['شعار قبيلة','Tribe emblem'],title:['لقب','Title']};
+ const REWARDS=[];for(let l=5;l<=LV.max;l+=5){const k=KINDS[(l/5-1)%4];REWARDS.push({lv:l,kind:k,id:k+l,ar:KN[k][0]+' '+l,en:KN[k][1]+' '+l});}
+ const rewardsBetween=(a,b)=>REWARDS.filter(r=>r.lv>a&&r.lv<=b);
+ // XP for one finished match. place is 1-based; first = player's first match of the UTC day (streak bonus), firstWin = first win of the UTC day
+ function matchXp({mode,correct,tiles,place,players,won,first,firstWin,streak}){mode=XPC.mult[mode]?mode:'ai';correct=Math.max(0,Math.min(80,correct|0));tiles=Math.max(0,Math.min(60,tiles|0));place=Math.max(1,Math.min(4,place|0||4));
+  const parts=[['complete',XPC.complete],['correct',correct*XPC.correct],['tiles',tiles*XPC.tile],['place',(players>1?XPC.place[place-1]:0)||0]];
+  if(firstWin&&won)parts.push(['firstWin',XPC.firstWin]);
+  if(first&&streak>0)parts.push(['streak',Math.min(XPC.streakCap,XPC.streakStep*streak)]);
+  const base=parts.reduce((a,x)=>a+x[1],0),m=XPC.mult[mode];return{parts,base,mult:m,total:Math.round(base*m)};}
+ const capDaily=(dailyXp,gain)=>Math.max(0,Math.min(gain,XPC.dailyCap-(dailyXp||0)));
+ // ---- Elo (multiplayer: pairwise by placement, normalised by n-1) ----
+ const kFor=(matches,r)=>matches<10?40:r<1800?24:16;
+ const expect=(ra,rb)=>1/(1+Math.pow(10,(rb-ra)/400));
+ function eloDeltas(ps){const n=ps.length;return ps.map((a,i)=>{let s=0;ps.forEach((b,j)=>{if(i===j)return;const act=a.place<b.place?1:a.place===b.place?.5:0;s+=act-expect(a.r,b.r);});return Math.round(kFor(a.matches||0,a.r)*s/(n-1));});}
+ const applyElo=(r,d)=>Math.max(0,r+d);
+ // ---- six rank tiers ----
+ const TIERS=[{id:'bronze',min:0,ar:'برونز',en:'Bronze',w:333},{id:'silver',min:1000,ar:'فضة',en:'Silver',w:100},{id:'gold',min:1300,ar:'ذهب',en:'Gold',w:100},{id:'platinum',min:1600,ar:'بلاتين',en:'Platinum',w:100},{id:'diamond',min:1900,ar:'ماسي',en:'Diamond',w:100},{id:'legend',min:2200,ar:'أسطوري',en:'Legend',w:0}];
+ function tierOf(r){r=Math.max(0,r|0);let i=0;TIERS.forEach((t,k)=>{if(r>=t.min)i=k;});const t=TIERS[i];if(!t.w)return{tier:i,div:0,id:t.id};const d=Math.min(2,Math.floor((r-t.min)/t.w));return{tier:i,div:3-d,id:t.id};}   // div 3,2,1 (III,II,I)
+ const rankName=(rt,lang)=>{const t=TIERS[rt.tier];return(lang==='en'?t.en:t.ar)+(rt.div?' '+['','I','II','III'][rt.div]:'');};
+ const CAL=10;
+ // ---- seasons (8 weeks from a fixed epoch, UTC) ----
+ const S0=Date.UTC(2026,0,5),SLEN=8*7*864e5;
+ const seasonOf=(ms)=>Math.max(1,Math.floor(((ms==null?Date.now():ms)-S0)/SLEN)+1);
+ const seasonEnds=id=>S0+id*SLEN;
+ const softReset=r=>Math.round(1000+(r-1000)*.5);
+ const weekStart=ms=>{const d=new Date(ms==null?Date.now():ms);const day=(d.getUTCDay()+6)%7;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-day);};
+ const dayKey=ms=>new Date(ms==null?Date.now():ms).toISOString().slice(0,10);
+ return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
+})();
+const XPL={level:xp=>PRG.level(xp).level};

@@ -127,9 +127,8 @@ function startOnline(room){const uid=NB.uid(),k=room.players.findIndex(p=>p.uid=
  window.__netPoll=netPoll;roomClose();trClose();startGame(false);}
 function saneAct(a){const p=G.players[a.p];if(!p)return false;if(a.kind==='skip')return true;const T=G.map.tiles[a.tile];if(!T||whyNot(p,a.tile))return false;const kind=T.kind==='center'?'challenge':T.owner>=0?'attack':'claim';if(a.kind!==kind)return false;const st=kind==='challenge'?chalSteps().length:1;if(!(a.n>=1&&a.n<=st&&a.c>=0&&a.c<=a.n))return false;return !!a.ok===(a.c===st&&a.n===st);}
 function netPoll(){if(!ONLINE||!G||G.demo||!G.remoteWait)return;ONLINE.queue=ONLINE.queue.filter(a=>a.turnNo>=G.turnNo);const i=ONLINE.queue.findIndex(a=>a.turnNo===G.turnNo&&a.p===G.turn);if(i<0)return;let a=ONLINE.queue.splice(i,1)[0];if(!saneAct(a)){toast(t('e_cheat'),1800);a=skipAct(G.players[a.p]);}Net.receive(a);}
-window.onlineEnd=async function(rk,me,won,ms){const idx=rk.findIndex(r=>r.p===me);let xp=20+Math.round(ms/4)+(won?40:0);xp=Math.max(10,Math.min(xp,300));
- try{await NB.addXp(xp);if(ONLINE){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});if(ONLINE.host)await NB.roomEnd(ONLINE.code);}TR.me=await NB.me();}catch(e){}
- $('#endBody').insertAdjacentHTML('beforeend','<p class="sub endsub">'+t('xp_gain',xp)+'</p>');};
+window.onlineEnd=async function(rk,me,won,ms){
+ try{if(ONLINE){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});if(ONLINE.host&&!ONLINE.ranked)await NB.roomEnd(ONLINE.code);}TR.me=await NB.me();}catch(e){}};
 window.onlineLeave=function(){if(ONLINE&&ONLINE.unsub)try{ONLINE.unsub();}catch(e){}ONLINE=null;Net.on=false;Net.send=null;window.__netPoll=null;};
 // ---------- tribe chat ----------
 function tcToggle(){TR.chatOpen?tcClose():tcOpen();}
@@ -141,4 +140,4 @@ function tcRender(){const L=$('#tcList');const me=TR.me&&TR.me.uid;L.innerHTML=T
 let _lastSend=0;const BAD=/(?:fuck|shit|bitch)/gi;
 $('#tcForm')&&0;document.addEventListener('submit',async e=>{if(e.target.id!=='tcForm')return;e.preventDefault();const v=$('#tcIn').value.trim();if(!v||!TR.tribe)return;if(Date.now()-_lastSend<700)return;_lastSend=Date.now();$('#tcIn').value='';try{await NB.msgSend(TR.tribe.id,{type:'text',text:v.replace(BAD,'***')});}catch(er){trErr(er);}});
 // hooks: init after the menu is shown; keep profile in sync
-const _rm=renderMenu;renderMenu=function(){_rm.apply(this,arguments);trInit().then(()=>trSyncProfile());};
+const _rm=renderMenu;renderMenu=function(){_rm.apply(this,arguments);pgPaint();trInit().then(()=>trSyncProfile()).then(()=>pgRefresh());};

@@ -163,4 +163,4 @@ function endGame(){G.mode='end';G.timerOn=false;G.selectable=new Set();G.focus=-
  const S=loadStats();S.games++;if(won)S.wins++;S.best=Math.max(S.best,ms);S.correct+=me.correct;S.asked+=me.asked;saveStats(S);
  $('#endTitle').textContent=won?t('e_win'):t('e_end');
  $('#endBody').innerHTML='<p class="sub endsub">'+esc(G.win?t('e_strat',win.name):t('e_points',win.name))+'</p>'+rk.map((r,i)=>'<div class="rk" style="--c:'+r.p.color+'"><div class="rank"><span>'+(i+1)+'</span><b>'+(ST.symbols?PGLYPH[r.p.id]+' ':'')+esc(r.p.name)+'</b><span>'+t('pts',r.s)+'</span></div><p class="sub">'+t('pts_break',r.n,r.p.atk,r.p.chal)+'</p></div>').join('')+'<p class="sub endsub">'+t('e_stat',me.correct,me.asked)+'</p>';
- SND.play(won?'win':'lose');$('#endModal').hidden=false;if(ONLINE&&window.onlineEnd)window.onlineEnd(rk,me,won,ms);}
+ SND.play(won?'win':'lose');$('#endModal').hidden=false;if(!G.demo&&window.pgEnd)window.pgEnd(rk,me,won,ms).then(()=>{if(ONLINE&&window.onlineEnd)window.onlineEnd(rk,me,won,ms);},()=>{if(ONLINE&&window.onlineEnd)window.onlineEnd(rk,me,won,ms);});else if(ONLINE&&window.onlineEnd)window.onlineEnd(rk,me,won,ms);}

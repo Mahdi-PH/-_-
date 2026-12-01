@@ -786,6 +786,17 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 .rcard2{display:flex;justify-content:space-between;align-items:center;font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--text);cursor:pointer}.rcard2 span{font-weight:800;letter-spacing:.15em}
 #setup.fr #sGo{display:none}
 #mTribes svg{width:1.1em;height:1.1em}
+/* ---- progression ---- */
+.lvbadge{flex:none;display:block}.lvbadge.pop{animation:lvpop .7s cubic-bezier(.2,1.6,.4,1)}@keyframes lvpop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+.html.rm .lvbadge.pop,.rm .lvbadge.pop,.noanim .lvbadge.pop{animation:none}
+.lvrow{display:flex;align-items:center;gap:4px;margin-top:1px}.lvrow .lvbadge{margin-block:-1px}
+.xpb{display:block;flex:1;min-width:34px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.xpb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--g3,#d4a017),#fff2b0);border-radius:3px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.xpb.big{height:9px;margin:3px 0}
+.pgbox{margin-top:8px;padding:8px 10px;border-radius:14px;border:1px solid var(--line,rgba(255,255,255,.2));background:var(--glass,rgba(255,255,255,.06))}
+.pgrow{display:flex;align-items:center;gap:10px}.pgmid{flex:1;min-width:0}.pgmid b{font-size:.85rem}.pgmid small{font-size:.68rem;opacity:.8}
+.pgxp{font-weight:900;font-size:1.05rem;color:var(--g3,#d4a017);white-space:nowrap}
+.pgparts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.pgparts span,.pgparts em{font-size:.64rem;font-style:normal;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.1)}.pgparts b{color:var(--g3,#d4a017)}
+.pgup{margin-top:6px;display:grid;gap:2px;font-size:.78rem;text-align:center}.pgup b{color:var(--g3,#d4a017)}
 /* title overlay: landscape = full-bleed cover, portrait = cropped centre strip over a blurred backdrop */
 #ktTitle{position:fixed;inset:0;z-index:99999;background:linear-gradient(#1f7fe0,#6bb8f5);overflow:hidden;direction:ltr;display:flex;align-items:center;justify-content:center}
 #ktw{position:relative;flex:none;width:max(100vw,calc(100vh*var(--ar,2.2234)));width:max(100vw,calc(100dvh*var(--ar,2.2234)));aspect-ratio:var(--ar,2.2234);overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
@@ -1678,7 +1689,7 @@ function endGame(){G.mode='end';G.timerOn=false;G.selectable=new Set();G.focus=-
  const S=loadStats();S.games++;if(won)S.wins++;S.best=Math.max(S.best,ms);S.correct+=me.correct;S.asked+=me.asked;saveStats(S);
  $('#endTitle').textContent=won?t('e_win'):t('e_end');
  $('#endBody').innerHTML='<p class="sub endsub">'+esc(G.win?t('e_strat',win.name):t('e_points',win.name))+'</p>'+rk.map((r,i)=>'<div class="rk" style="--c:'+r.p.color+'"><div class="rank"><span>'+(i+1)+'</span><b>'+(ST.symbols?PGLYPH[r.p.id]+' ':'')+esc(r.p.name)+'</b><span>'+t('pts',r.s)+'</span></div><p class="sub">'+t('pts_break',r.n,r.p.atk,r.p.chal)+'</p></div>').join('')+'<p class="sub endsub">'+t('e_stat',me.correct,me.asked)+'</p>';
- SND.play(won?'win':'lose');$('#endModal').hidden=false;if(ONLINE&&window.onlineEnd)window.onlineEnd(rk,me,won,ms);}
+ SND.play(won?'win':'lose');$('#endModal').hidden=false;if(!G.demo&&window.pgEnd)window.pgEnd(rk,me,won,ms).then(()=>{if(ONLINE&&window.onlineEnd)window.onlineEnd(rk,me,won,ms);},()=>{if(ONLINE&&window.onlineEnd)window.onlineEnd(rk,me,won,ms);});else if(ONLINE&&window.onlineEnd)window.onlineEnd(rk,me,won,ms);}
 
 // ===== Profile / Tap screen / Hero voices / Quick chat =====
 const AVATARS=[['🦁','#c9302c','#7a1410'],['🐺','#5b6b86','#2a3447'],['🦅','#c58a2a','#6b4208'],['🐉','#2e9e5b','#115a2f'],['🛡️','#2a74e8','#0d3f9e'],['⚔️','#7b7f8a','#383c46'],['👑','#e6b422','#8a5d0b'],['🏰','#8e6bd8','#47267f'],['🏹','#3aa17e','#145a43'],['🧙','#7a4cc2','#33156b'],['🔥','#ef7a1a','#8f3306'],['🌟','#26a7c9','#0c5875']];
@@ -1993,6 +2004,47 @@ function openLayEd(){if($('#layEd'))return;const orig=JSON.parse(JSON.stringify(
   else{ST.btnPos=orig;applyHudBtns();ov.remove();}});
  place();}
 
+// ---- Progression rules: XP, levels, rewards, Elo rating, rank tiers (pure functions, no DOM; unit-tested in tests/progress_test.js) ----
+const PRG=(()=>{
+ const LV={a:150,p:.85,max:100};                       // XP to go from level n to n+1 = round(a*n^p)
+ const XPC={complete:30,correct:3,tile:4,place:[40,20,10,0],firstWin:50,streakStep:5,streakCap:35,mult:{ai:.6,friends:1,ranked:1.25},dailyCap:1500,friendsPerHour:5};
+ const step=n=>Math.round(LV.a*Math.pow(n,LV.p));
+ const CUM=[0,0];for(let n=1;n<LV.max;n++)CUM[n+1]=CUM[n]+step(n);   // CUM[L] = total XP needed to reach level L
+ const level=xp=>{xp=Math.max(0,xp|0);let l=1;while(l<LV.max&&xp>=CUM[l+1])l++;const max=l>=LV.max,into=xp-CUM[l],need=max?0:CUM[l+1]-CUM[l];return{level:l,into,need,pct:max?100:Math.round(into/need*1000)/10,max,xp};};
+ const TITLES=[[1,'مبتدئ','Rookie'],[10,'فارس','Knight'],[25,'قائد','Commander'],[45,'أمير','Prince'],[65,'سلطان','Sultan'],[85,'أسطورة','Legend']];
+ const titleOf=l=>{let r=TITLES[0];TITLES.forEach(x=>{if(l>=x[0])r=x;});return{ar:r[1],en:r[2]};};
+ // cosmetic rewards as data (every 5 levels) so a richer reward system can replace the list without touching the UI
+ const KINDS=['frame','accent','emblem','title'];const KN={frame:['إطار الصورة','Avatar frame'],accent:['لون الأراضي','Tile accent'],emblem:['شعار قبيلة','Tribe emblem'],title:['لقب','Title']};
+ const REWARDS=[];for(let l=5;l<=LV.max;l+=5){const k=KINDS[(l/5-1)%4];REWARDS.push({lv:l,kind:k,id:k+l,ar:KN[k][0]+' '+l,en:KN[k][1]+' '+l});}
+ const rewardsBetween=(a,b)=>REWARDS.filter(r=>r.lv>a&&r.lv<=b);
+ // XP for one finished match. place is 1-based; first = player's first match of the UTC day (streak bonus), firstWin = first win of the UTC day
+ function matchXp({mode,correct,tiles,place,players,won,first,firstWin,streak}){mode=XPC.mult[mode]?mode:'ai';correct=Math.max(0,Math.min(80,correct|0));tiles=Math.max(0,Math.min(60,tiles|0));place=Math.max(1,Math.min(4,place|0||4));
+  const parts=[['complete',XPC.complete],['correct',correct*XPC.correct],['tiles',tiles*XPC.tile],['place',(players>1?XPC.place[place-1]:0)||0]];
+  if(firstWin&&won)parts.push(['firstWin',XPC.firstWin]);
+  if(first&&streak>0)parts.push(['streak',Math.min(XPC.streakCap,XPC.streakStep*streak)]);
+  const base=parts.reduce((a,x)=>a+x[1],0),m=XPC.mult[mode];return{parts,base,mult:m,total:Math.round(base*m)};}
+ const capDaily=(dailyXp,gain)=>Math.max(0,Math.min(gain,XPC.dailyCap-(dailyXp||0)));
+ // ---- Elo (multiplayer: pairwise by placement, normalised by n-1) ----
+ const kFor=(matches,r)=>matches<10?40:r<1800?24:16;
+ const expect=(ra,rb)=>1/(1+Math.pow(10,(rb-ra)/400));
+ function eloDeltas(ps){const n=ps.length;return ps.map((a,i)=>{let s=0;ps.forEach((b,j)=>{if(i===j)return;const act=a.place<b.place?1:a.place===b.place?.5:0;s+=act-expect(a.r,b.r);});return Math.round(kFor(a.matches||0,a.r)*s/(n-1));});}
+ const applyElo=(r,d)=>Math.max(0,r+d);
+ // ---- six rank tiers ----
+ const TIERS=[{id:'bronze',min:0,ar:'برونز',en:'Bronze',w:333},{id:'silver',min:1000,ar:'فضة',en:'Silver',w:100},{id:'gold',min:1300,ar:'ذهب',en:'Gold',w:100},{id:'platinum',min:1600,ar:'بلاتين',en:'Platinum',w:100},{id:'diamond',min:1900,ar:'ماسي',en:'Diamond',w:100},{id:'legend',min:2200,ar:'أسطوري',en:'Legend',w:0}];
+ function tierOf(r){r=Math.max(0,r|0);let i=0;TIERS.forEach((t,k)=>{if(r>=t.min)i=k;});const t=TIERS[i];if(!t.w)return{tier:i,div:0,id:t.id};const d=Math.min(2,Math.floor((r-t.min)/t.w));return{tier:i,div:3-d,id:t.id};}   // div 3,2,1 (III,II,I)
+ const rankName=(rt,lang)=>{const t=TIERS[rt.tier];return(lang==='en'?t.en:t.ar)+(rt.div?' '+['','I','II','III'][rt.div]:'');};
+ const CAL=10;
+ // ---- seasons (8 weeks from a fixed epoch, UTC) ----
+ const S0=Date.UTC(2026,0,5),SLEN=8*7*864e5;
+ const seasonOf=(ms)=>Math.max(1,Math.floor(((ms==null?Date.now():ms)-S0)/SLEN)+1);
+ const seasonEnds=id=>S0+id*SLEN;
+ const softReset=r=>Math.round(1000+(r-1000)*.5);
+ const weekStart=ms=>{const d=new Date(ms==null?Date.now():ms);const day=(d.getUTCDay()+6)%7;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-day);};
+ const dayKey=ms=>new Date(ms==null?Date.now():ms).toISOString().slice(0,10);
+ return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
+})();
+const XPL={level:xp=>PRG.level(xp).level};
+
 // ---- online backend configuration ----
 // Leave both empty to run in local demo mode (works between tabs on the same device).
 // To go truly online: create a free Supabase project, run supabase/schema.sql, then paste the project URL and the PUBLIC anon key here.
@@ -2000,7 +2052,6 @@ const KC_SUPA_URL='';
 const KC_SUPA_KEY='';
 
 // ---- Tribes backend: same API for the local demo store and Supabase ----
-const XPL={level:xp=>Math.floor(Math.sqrt(Math.max(0,xp)/60))+1,base:l=>60*(l-1)*(l-1)};
 const rcode=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s;};
 const BErr=c=>{const e=new Error(c);e.code=c;return e;};
 const EMBLEMS=[['🛡️','#2a74e8','#0d3f9e'],['🦁','#c9302c','#7a1410'],['🐉','#2e9e5b','#115a2f'],['🦅','#c58a2a','#6b4208'],['👑','#8e44ad','#4a1d63'],['⚔️','#5b6b86','#2a3447']];
@@ -2051,6 +2102,16 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async roomEnd(code){const d=db(),r=d.rooms[code];if(!r)return;r.state='done';put(d);emit('room:'+code,r);},
   roomSub:(code,f)=>sub('room:'+code,f),roomsSub:(tid,f)=>sub('rooms:'+tid,f),
   gameSend(code,m){emit('game:'+code,m);},gameSub:(code,f)=>sub('game:'+code,f),
+  async awardMatch(a){const d=db(),u=need(d),today=PRG.dayKey(),yest=PRG.dayKey(Date.now()-864e5),before=u.xp||0;
+   if(a.abandoned)return{gain:0,total:0,capped:false,xp:before,before,streak:u.streak||0,first:false,fw:false,abandoned:true};
+   if(u.dailyDate!==today){u.dailyDate=today;u.dailyXp=0;}
+   const first=u.lastPlay!==today,st=first?(u.lastPlay===yest?(u.streak||0)+1:1):(u.streak||1),fw=!!a.won&&u.winDay!==today;
+   const x=PRG.matchXp(Object.assign({},a,{first,firstWin:fw,streak:st}));let total=x.total;
+   const hr=Date.now()-3600e3;u.fLog=(u.fLog||[]).filter(t=>t>hr);if(a.mode==='friends'&&u.fLog.length>=PRG.XPC.friendsPerHour)total=0;
+   const gain=PRG.capDaily(u.dailyXp,total);if(a.mode==='friends'&&gain>0)u.fLog.push(Date.now());
+   u.xp=before+gain;u.dailyXp=(u.dailyXp||0)+gain;u.streak=st;u.lastPlay=today;if(fw)u.winDay=today;u.matches=(u.matches||0)+1;if(a.won)u.wins=(u.wins||0)+1;
+   const wk=PRG.dayKey(PRG.weekStart());if(u.weekStart!==wk){u.weekStart=wk;u.weekXp=0;}u.weekXp=(u.weekXp||0)+gain;
+   put(d);if(u.tribeId)emit('tribe:'+u.tribeId,0);return{gain,total,capped:gain<total,xp:u.xp,before,streak:st,first,fw};},
   async addXp(n){const d=db(),u=need(d);u.xp=(u.xp||0)+n;put(d);if(u.tribeId)emit('tribe:'+u.tribeId,0);return u.xp;},
   async matchReport(tid,{win}){const d=db(),t=d.tribes[tid];if(!t)return;t.matches=(t.matches||0)+1;if(win)t.wins=(t.wins||0)+1;put(d);emit('tribe:'+tid,0);}
  };})();
@@ -2064,7 +2125,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
  return{kind:'supabase',
   async init(p){sb=window.supabase.createClient(KC_SUPA_URL,KC_SUPA_KEY,{auth:{persistSession:true}});let s=(await sb.auth.getSession()).data.session;if(!s){const r=await sb.auth.signInAnonymously();if(r.error)throw BErr('auth');s=r.data.session;}uid=s.user.id;return this.saveProfile(p);},
   async saveProfile(p){const r=await Q(sb.from('profiles').upsert({uid,name:p.name,username:p.user,av:p.av==null?0:p.av,seen:new Date().toISOString()},{onConflict:'uid'}).select().single());return{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id};},
-  async me(){const r=await Q(sb.from('profiles').select('*').eq('uid',uid).maybeSingle());return r&&{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id,role:r.role};},
+  async me(){const r=await Q(sb.from('profiles').select('*').eq('uid',uid).maybeSingle());return r&&{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id,role:r.role,streak:r.streak||0,matches:r.matches||0,wins:r.wins||0,country:r.country||null,rating:r.rating==null?1000:r.rating,rankedMatches:r.ranked_matches||0};},
   async beat(){await sb.from('profiles').update({seen:new Date().toISOString()}).eq('uid',uid);},uid:()=>uid,
   async tribeCreate({name,desc,emblem,privacy}){name=(name||'').trim();if(name.length<3||name.length>20)throw BErr('invalid');const m=await this.me();if(m&&m.tribeId)throw BErr('member');
    let t=null;for(let i=0;i<5&&!t;i++){const r=await sb.from('tribes').insert({code:rcode(6),name,descr:(desc||'').slice(0,80),emblem:emblem|0,privacy:privacy==='code'?'code':'open',leader:uid}).select().single();if(!r.error)t=r.data;else if(/name|tribes_name/i.test(r.error.message))throw BErr('exists');}
@@ -2097,6 +2158,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   roomsSub(tid,f){const c=chan('rms'+tid+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'tribe_id=eq.'+tid},()=>f()).subscribe();return un(c);},
   _g:{},gameSend(code,m){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});c.subscribe();}c.send({type:'broadcast',event:'g',payload:m});},
   gameSub(code,f){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});}c.on('broadcast',{event:'g'},e=>f(e.payload));if(c.state!=='joined'&&c.state!=='joining')c.subscribe();return()=>{try{sb.removeChannel(c);}catch(e){}delete this._g[code];};},
+  async awardMatch(a){const r=await Q(sb.rpc('kc_award_match',{p_mode:a.mode,p_correct:a.correct|0,p_tiles:a.tiles|0,p_place:a.place|0,p_players:a.players|0,p_won:!!a.won,p_abandoned:!!a.abandoned}));if(r&&r.error)throw BErr(r.error);return r;},
   async addXp(n){const r=await Q(sb.rpc('kc_add_xp',{n}));return r;},
   async matchReport(tid,{win}){await sb.rpc('kc_match_report',{p_win:!!win});}
  };})();
@@ -2231,9 +2293,8 @@ function startOnline(room){const uid=NB.uid(),k=room.players.findIndex(p=>p.uid=
  window.__netPoll=netPoll;roomClose();trClose();startGame(false);}
 function saneAct(a){const p=G.players[a.p];if(!p)return false;if(a.kind==='skip')return true;const T=G.map.tiles[a.tile];if(!T||whyNot(p,a.tile))return false;const kind=T.kind==='center'?'challenge':T.owner>=0?'attack':'claim';if(a.kind!==kind)return false;const st=kind==='challenge'?chalSteps().length:1;if(!(a.n>=1&&a.n<=st&&a.c>=0&&a.c<=a.n))return false;return !!a.ok===(a.c===st&&a.n===st);}
 function netPoll(){if(!ONLINE||!G||G.demo||!G.remoteWait)return;ONLINE.queue=ONLINE.queue.filter(a=>a.turnNo>=G.turnNo);const i=ONLINE.queue.findIndex(a=>a.turnNo===G.turnNo&&a.p===G.turn);if(i<0)return;let a=ONLINE.queue.splice(i,1)[0];if(!saneAct(a)){toast(t('e_cheat'),1800);a=skipAct(G.players[a.p]);}Net.receive(a);}
-window.onlineEnd=async function(rk,me,won,ms){const idx=rk.findIndex(r=>r.p===me);let xp=20+Math.round(ms/4)+(won?40:0);xp=Math.max(10,Math.min(xp,300));
- try{await NB.addXp(xp);if(ONLINE){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});if(ONLINE.host)await NB.roomEnd(ONLINE.code);}TR.me=await NB.me();}catch(e){}
- $('#endBody').insertAdjacentHTML('beforeend','<p class="sub endsub">'+t('xp_gain',xp)+'</p>');};
+window.onlineEnd=async function(rk,me,won,ms){
+ try{if(ONLINE){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});if(ONLINE.host&&!ONLINE.ranked)await NB.roomEnd(ONLINE.code);}TR.me=await NB.me();}catch(e){}};
 window.onlineLeave=function(){if(ONLINE&&ONLINE.unsub)try{ONLINE.unsub();}catch(e){}ONLINE=null;Net.on=false;Net.send=null;window.__netPoll=null;};
 // ---------- tribe chat ----------
 function tcToggle(){TR.chatOpen?tcClose():tcOpen();}
@@ -2245,7 +2306,35 @@ function tcRender(){const L=$('#tcList');const me=TR.me&&TR.me.uid;L.innerHTML=T
 let _lastSend=0;const BAD=/(?:fuck|shit|bitch)/gi;
 $('#tcForm')&&0;document.addEventListener('submit',async e=>{if(e.target.id!=='tcForm')return;e.preventDefault();const v=$('#tcIn').value.trim();if(!v||!TR.tribe)return;if(Date.now()-_lastSend<700)return;_lastSend=Date.now();$('#tcIn').value='';try{await NB.msgSend(TR.tribe.id,{type:'text',text:v.replace(BAD,'***')});}catch(er){trErr(er);}});
 // hooks: init after the menu is shown; keep profile in sync
-const _rm=renderMenu;renderMenu=function(){_rm.apply(this,arguments);trInit().then(()=>trSyncProfile());};
+const _rm=renderMenu;renderMenu=function(){_rm.apply(this,arguments);pgPaint();trInit().then(()=>trSyncProfile()).then(()=>pgRefresh());};
+
+// ---- Progress UI: level badge + XP bar (menu chip, end-of-match), reward/level-up moment ----
+Object.assign(I18N.ar,{lv:'المستوى',lv_max:'أقصى مستوى',xp_gain:'+{0} خبرة',xp_l_complete:'إكمال المباراة',xp_l_correct:'إجابات صحيحة',xp_l_tiles:'أراضٍ',xp_l_place:'المركز',xp_l_firstWin:'أول فوز اليوم',xp_l_streak:'أيام متتالية',xp_mult:'مضاعف الطور ×{0}',xp_cap:'بلغت سقف الخبرة اليومي',xp_zero:'لا خبرة إضافية الآن',lv_up:'ارتقيت إلى المستوى {0}!',lv_reward:'مكافأة جديدة',xp_into:'{0} / {1}',tt_ai:'ضد الذكاء الاصطناعي',tt_friends:'مع الأصدقاء',tt_ranked:'مصنف'});
+Object.assign(I18N.en,{lv:'Level',lv_max:'Max level',xp_gain:'+{0} XP',xp_l_complete:'Match completed',xp_l_correct:'Correct answers',xp_l_tiles:'Tiles owned',xp_l_place:'Placement',xp_l_firstWin:'First win today',xp_l_streak:'Day streak',xp_mult:'Mode bonus ×{0}',xp_cap:'Daily XP cap reached',xp_zero:'No extra XP right now',lv_up:'Level {0} reached!',lv_reward:'New reward',xp_into:'{0} / {1}',tt_ai:'Vs AI',tt_friends:'With friends',tt_ranked:'Ranked'});
+const PGS={me:null,loaded:false};
+async function pgBackend(){if(!TR.ready)await trInit();if(TR.off){if(!pgBackend.l){await LocalBackend.init(Profile.data);pgBackend.l=true;}return LocalBackend;}return NB;}
+async function pgRefresh(){if(!Profile.exists())return;try{const b=await pgBackend();PGS.me=await b.me();PGS.loaded=true;}catch(e){}pgPaint();}
+const LVCOL=[['#8a6a3b','#4a3516'],['#aeb6c4','#566176'],['#e3b53c','#7a5a10'],['#7fd1e8','#1d6a85'],['#8ee0ff','#2c4fa8'],['#ffd24a','#a8201a']];
+const lvBand=l=>l>=85?5:l>=65?4:l>=45?3:l>=25?2:l>=10?1:0;
+function lvBadge(l,s){const c=LVCOL[lvBand(l)],s2=s||26;return'<svg class="lvbadge" viewBox="0 0 40 44" width="'+s2+'" height="'+Math.round(s2*1.1)+'" aria-hidden="true"><path d="M20 2l16 7v14c0 9-7 16-16 19C11 39 4 32 4 23V9z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="3" stroke-linejoin="round"/><text x="20" y="27" text-anchor="middle" font-size="'+(l>99?14:l>9?17:20)+'" font-weight="900" fill="#fff" font-family="inherit">'+l+'</text></svg>';}
+const pgTitle=l=>{const x=PRG.titleOf(l);return LANG==='en'?x.en:x.ar;};
+function pgPaint(){const col=document.querySelector('#mProfile .pcol');if(!col||!PGS.me)return;const L=PRG.level(PGS.me.xp);let r=col.querySelector('.lvrow');if(!r){r=document.createElement('span');r.className='lvrow';col.appendChild(r);}
+ r.innerHTML=lvBadge(L.level,18)+'<span class="xpb"><i style="width:'+L.pct+'%"></i></span>';r.title=t('lv')+' '+L.level+' · '+pgTitle(L.level)+(L.max?'':'  '+L.into+'/'+L.need);}
+async function pgEnd(rk,me,won,ms){const box=document.createElement('div');box.className='pgbox';box.hidden=true;$('#endBody').appendChild(box);
+ const idx=rk.findIndex(r=>r.p===me),mode=ONLINE?(ONLINE.ranked?'ranked':'friends'):'ai';
+ const args={mode,correct:me.correct,tiles:terrCount(me),place:idx+1,players:G.players.length,won};
+ let r;try{const b=await pgBackend();r=await b.awardMatch(args);}catch(e){console.warn('award failed',e);return null;}
+ if(!r||r.error)return null;
+ const A=PRG.level(r.before),B=PRG.level(r.xp),parts=PRG.matchXp(Object.assign({},args,{first:r.first,firstWin:r.fw,streak:r.streak})).parts;
+ const chips=parts.filter(p=>p[1]>0).map(p=>'<span>'+t('xp_l_'+p[0])+' <b>+'+p[1]+'</b></span>').join('')+(parts.length&&PRG.XPC.mult[mode]!==1?'<span>'+t('xp_mult',PRG.XPC.mult[mode])+'</span>':'');
+ const up=B.level>A.level,rw=up?PRG.rewardsBetween(A.level,B.level):[];
+ box.innerHTML='<div class="pgrow">'+lvBadge(B.level,40)+'<div class="pgmid"><b>'+t('lv')+' '+B.level+' · '+esc(pgTitle(B.level))+'</b><div class="xpb big"><i style="width:'+A.pct+'%"></i></div><small>'+(B.max?t('lv_max'):t('xp_into',B.into,B.need))+'</small></div><div class="pgxp">'+(r.gain?t('xp_gain',r.gain):'0')+'</div></div><div class="pgparts">'+chips+(r.capped?'<em>'+t('xp_cap')+'</em>':'')+(!r.gain&&!r.capped?'<em>'+t('xp_zero')+'</em>':'')+'</div><div class="pgup" hidden></div>';
+ box.hidden=false;const bar=box.querySelector('.xpb i'),fast=reduced()||!ST.anim;
+ const setUp=()=>{const u=box.querySelector('.pgup');u.hidden=false;u.innerHTML='<b>🎉 '+t('lv_up',B.level)+'</b>'+rw.map(x=>'<span>🎁 '+t('lv_reward')+': '+(LANG==='en'?x.en:x.ar)+'</span>').join('');box.querySelector('.lvbadge').classList.add('pop');};
+ if(fast){bar.style.transition='none';bar.style.width=B.pct+'%';if(up)setUp();}
+ else{void bar.offsetWidth;setTimeout(()=>{if(up){bar.style.width='100%';setTimeout(()=>{bar.style.transition='none';bar.style.width='0%';void bar.offsetWidth;bar.style.transition='';bar.style.width=B.pct+'%';setUp();},950);}else bar.style.width=B.pct+'%';},350);}
+ PGS.me=Object.assign(PGS.me||{},{xp:r.xp});pgPaint();return r;}
+window.pgEnd=pgEnd;
 
 // ---------- intro screen: supplied knowledge-castles-intro (artwork + animation unmodified; ids prefixed with kt, stop hook added) ----------
 function enterLobby(){['#tap','#setup','#exitScr'].forEach(s=>show(s,0));if(Profile.exists()){show('#menu',1);renderMenu();}else openProfile('tap');}
