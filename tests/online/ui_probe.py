@@ -33,6 +33,8 @@ async def main():
             print(nm,'setup visible:',await pg.is_visible('#setup'),'modeSeg:',await pg.evaluate("!!$('#modeSeg')&&[...$('#modeSeg').children].map(b=>b.dataset.m).join('/')"))
             await pg.click('#modeSeg [data-m=rk]');await pg.wait_for_timeout(3000)
         await A.screenshot(path='shots/rk_pane.png')
+        for pg in(A,B):
+            await pg.evaluate("window.__pl=[];const o=NB.rankedPoll.bind(NB);NB.rankedPoll=async()=>{try{const r=await o();__pl.push(JSON.stringify(r).slice(0,160));return r;}catch(e){__pl.push('ERR '+(e.detail||e.message));throw e;}};const j=NB.rankedJoin.bind(NB);NB.rankedJoin=async()=>{try{const r=await j();__pl.push('JOIN '+JSON.stringify(r));return r;}catch(e){__pl.push('JOINERR '+(e.detail||e.message));throw e;}};const so=window.startOnline;window.startOnline=function(){__pl.push('startOnline');try{return so.apply(this,arguments);}catch(e){__pl.push('SOERR '+e.message);throw e;}};window.addEventListener('error',e=>__pl.push('JSERR '+e.message));window.addEventListener('unhandledrejection',e=>__pl.push('REJ '+(e.reason&&(e.reason.detail||e.reason.message||e.reason))));")
         await A.click('#rkFind');await B.click('#rkFind')
         for i in range(40):
             await A.wait_for_timeout(2000)
@@ -40,6 +42,9 @@ async def main():
             if s:break
         await A.screenshot(path='shots/rk_game.png')
         print('ranked game started:',await A.evaluate("!!(window.ONLINE&&ONLINE.ranked)&&[ONLINE.code,G.players.map(p=>p.name).join('/')].join(' ')"),'| B:',await B.evaluate("!!(window.ONLINE&&ONLINE.ranked)"))
+        for nm,pg in(('A',A),('B',B)):
+            l=await pg.evaluate('__pl');print(nm,'poll log (%d):'%len(l));[print('   ',x) for x in (l[:3]+['...']+l[-6:] if len(l)>10 else l)]
+            print(nm,'RKS',await pg.evaluate("JSON.stringify({q:RKS.q,busy:RKS.busy,setupHidden:$('#setup').hidden,rk:$('#setup').classList.contains('rk')})"))
         print('errors A',[e for e in ea if 'favicon' not in e][:8]);print('errors B',[e for e in eb if 'favicon' not in e][:8])
         await b.close()
 asyncio.run(main())
