@@ -60,7 +60,7 @@ function rwTrack(){const R=$('#pfRw');if(!R)return;const s=RW.s;
  if(RW.sel==null){const a=rwAvail()[0],nx=PRG.REWARDS.find(r=>r.lv>s.level);RW.sel=(a||nx||PRG.REWARDS[PRG.REWARDS.length-1]).lv;}
  R.innerHTML='<div class="rwpath">'+PRG.REWARDS.map((r,i)=>{const st=PRG.rewardState(r,s.level,s.claimed);
   return(i?'<i class="rwl'+(s.level>=r.lv?' on':'')+'"></i>':'')+'<button type="button" class="rwn '+st+(r.milestone?' ms':'')+(RW.sel===r.lv?' sel':'')+'" data-lv="'+r.lv+'"><span class="rwi">'+rwIcon(r.items[0],30)+(st==='locked'?'<i class="rwlock">🔒</i>':st==='claimed'?'<i class="rwok">✓</i>':'')+'</span><small>'+t('rw_lv',r.lv)+'</small></button>';}).join('')+'</div><div id="rwDet" class="rwdet"></div>';
- rwDetail();const sel=R.querySelector('.rwn.sel');if(sel)try{sel.scrollIntoView({inline:'center',block:'nearest'});}catch(e){}}
+ rwDetail();const sel=R.querySelector('.rwn.sel');kcCenterX(sel);}
 function rwDetail(){const D=$('#rwDet'),s=RW.s;if(!D||!s)return;const r=PRG.REWARDS.find(x=>x.lv===RW.sel);if(!r)return;const st=PRG.rewardState(r,s.level,s.claimed),eq=rwEq();
  const rows=r.items.map(it=>{const k=PRG.ITEMS[it][0],slot=['frame','bg','flag','castle','win','cap','entry','badge'].includes(k)?k:null,on=slot&&eq[slot]===it;
   const btn=st!=='claimed'||!slot?'':on?'<button class="mini on" data-uneq="'+slot+'" type="button">'+t('rw_equipped')+' ✓</button>':'<button class="mini" data-eq="'+it+'" type="button">'+t('rw_equip')+'</button>';

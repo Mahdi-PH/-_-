@@ -1045,6 +1045,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 <div class="botrow" style="margin-top:10px"><button class="gbtn" id="endAgain" data-i="again"></button><button class="gbtn ghost" id="endMenu" data-i="tomenu"></button></div></div></div>
 </div>
 <div id="ktTitle"><div id="ktw" tabindex="0" role="button" aria-label="قلاع المعرفة"><div id="ktcam"><img id="ktbg" alt="قلاع المعرفة" src="__TITLE_DATA_URI__"><canvas id="ktc"></canvas></div><div id="ktfx"></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.supabase||window.__kcLocal||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')</script>
+<script>/* boot guard: a tap before the game code has run shows a loading note; if it never runs, offer a reload */
+(function(){var T=document.getElementById('ktTitle');if(!T)return;var shown=0;function note(h){var n=document.getElementById('ktWait');if(!n){n=document.createElement('div');n.id='ktWait';n.style.cssText='position:absolute;left:50%;bottom:9%;transform:translateX(-50%);z-index:5;background:rgba(5,13,36,.82);color:#fff;font:700 15px system-ui,sans-serif;padding:10px 18px;border-radius:14px;direction:rtl;text-align:center';T.appendChild(n);}n.innerHTML=h;}
+T.addEventListener('pointerdown',function(){if(window.__kcReady||shown)return;shown=1;window.__kcWantEnter=1;note('جارٍ التحميل…');setTimeout(function(){if(!window.__kcReady)note('تعذّر تحميل اللعبة <button type="button" onclick="location.reload()" style="font:inherit;margin-inline-start:8px;padding:4px 12px;border-radius:10px;border:0;background:#ffd24a;color:#1a1200">إعادة المحاولة</button>');},12000);},true);})();</script>
 <script>try{if(sessionStorage.getItem('kc-title')){var _t=document.getElementById('ktTitle');_t&&_t.remove();}}catch(e){}</script>

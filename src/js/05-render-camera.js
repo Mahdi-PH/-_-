@@ -2,7 +2,11 @@
 const PCOL=['#269BFF','#F15B50','#b36bff','#F5BD35'];const NEUT_GREEN='#3fae4a';
 const reduced=()=>!!(ST.reduce||ST.perf);
 function psOn(){return ST.psave===1||(ST.psave!==2&&!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches));}
-function GX(){const p=ST.perf,q=p?0:ST.quality,bg=p?0:ST.bgQuality,fx=p?0:ST.fx;return{dpr:Math.min([1,1.5,2][q],psOn()?1.25:2),os:[1,1.5,2][q],bg:bg,cloudN:bg===0?0:bg===1?3:6,motes:bg===2?22:0,shadows:ST.shadows&&!p,fx:[.35,.7,1][fx]};}
+// AUTO_GFX: 0 = full quality; raised automatically (and remembered per device) when this device can't keep frames smooth
+let AUTO_GFX=0;try{AUTO_GFX=Math.min(3,Math.max(0,+localStorage.getItem('kc-autogfx')||0));}catch(e){}
+function GX(){const p=ST.perf,q=p?0:ST.quality,bg=p?0:ST.bgQuality,fx=p?0:ST.fx,L=AUTO_GFX;
+ const g={dpr:Math.min([1,1.5,2][q],psOn()?1.25:2),os:[1,1.5,2][q],bg:bg,cloudN:bg===0?0:bg===1?3:6,motes:bg===2?22:0,shadows:ST.shadows&&!p,fx:[.35,.7,1][fx]};
+ if(L>=1){g.shadows=false;g.motes=Math.min(g.motes,8);}if(L>=2){g.cloudN=Math.min(g.cloudN,2);g.dpr=Math.min(g.dpr,1);g.motes=0;}if(L>=3){g.cloudN=0;g.fx=Math.min(g.fx,.35);}return g;}
 const cv=$('#map'),cx=cv.getContext('2d');
 let G=null,W=0,H=0,dpr=1,lastT=0,clock=0;
 const cam={x:0,y:0,z:1,tx:0,ty:0,tz:1,min:.1,max:4,fit:.3};
@@ -55,7 +59,9 @@ function farIsland(c,f,i){const x=f.x,y=f.y+Math.sin(clock*.55+i*1.7)*7,w=f.w;c.
 const WF=FALLS.map(f=>({x:f[0],y0:f[1],y1:f[2],w:f[3]}));
 const TW=[];
 const BIRDS=Array.from({length:6},(_,i)=>({x:rnd(-200,MAP_W+200),y:rnd(-100,260)+(i%2)*330,v:rnd(26,55),ph:rnd(0,6),sz:rnd(9,15)}));
-function skyCloud(c,cl,a){cl.b.forEach(([bx,by,r])=>{const x=cl.x+bx*cl.s,y=cl.y+by*cl.s,rr=r*cl.s,g=c.createRadialGradient(x,y,2,x,y,rr);g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,rr,0,7);c.fill();});}
+// one pre-rendered soft blob, stamped with drawImage: same look as a per-blob radial gradient but ~20x cheaper to paint
+let CLOUD_BLOB=null;function cloudBlob(){if(CLOUD_BLOB)return CLOUD_BLOB;const o=document.createElement('canvas');o.width=o.height=128;const g=o.getContext('2d'),r=g.createRadialGradient(64,64,1,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return CLOUD_BLOB=o;}
+let VIEW=null;function skyCloud(c,cl,a){if(VIEW&&(cl.x+300*cl.s<VIEW[0]||cl.x-300*cl.s>VIEW[2]||cl.y+120*cl.s<VIEW[1]||cl.y-120*cl.s>VIEW[3]))return;const B=cloudBlob(),ga=c.globalAlpha;c.globalAlpha=ga*a;cl.b.forEach(([bx,by,r])=>{const x=cl.x+bx*cl.s,y=cl.y+by*cl.s,rr=r*cl.s;c.drawImage(B,x-rr,y-rr,rr*2,rr*2);});c.globalAlpha=ga;}
 function makeSky(){return Array.from({length:24},(_,i)=>({x:rnd(-520,MAP_W+520),y:rnd(-300,MAP_H+360),v:rnd(7,20),s:rnd(1.8,3.2),front:i%4===0,b:Array.from({length:6},()=>[rnd(-70,70),rnd(-18,18),rnd(40,78)])}));}
 function drawWorldBack(c,gx,dt,s){ // drifting clouds behind the island + soft shadow
  if(!G.sky)G.sky=makeSky();const n=gx.cloudN?Math.min(G.sky.length,gx.cloudN*3):0;if(gx.bg>=1&&!(PLATE.complete&&PLATE.naturalWidth))FARS.forEach((f,i)=>farIsland(c,f,i));
@@ -74,17 +80,22 @@ function drawWorldFront(c,gx,dt,s){
  if(gx.shadows&&!reduced()){c.save();for(let i=0;i<3;i++){const x=((clock*22+i*620)%(MAP_W+900))-450;const g=c.createLinearGradient(x-90,0,x+90,MAP_H);g.addColorStop(0,'rgba(255,244,200,0)');g.addColorStop(.5,'rgba(255,244,200,.07)');g.addColorStop(1,'rgba(255,244,200,0)');c.fillStyle=g;c.beginPath();c.moveTo(x-40,0);c.lineTo(x+40,0);c.lineTo(x-230,MAP_H);c.lineTo(x-330,MAP_H);c.closePath();c.fill();}c.restore();}
  if(!reduced()){c.save();c.lineCap='round';c.lineJoin='round';BIRDS.forEach(b=>{if(!G.paused){b.x+=b.v*dt;if(b.x>MAP_W+260)b.x=-260;}const f=Math.sin(clock*7+b.ph)*.55,sz=b.sz*Math.max(1,s*.7);c.strokeStyle='rgba(20,40,80,.55)';c.lineWidth=2*Math.max(1,s*.6);c.beginPath();c.moveTo(b.x-sz,b.y-sz*f);c.quadraticCurveTo(b.x-sz*.4,b.y-sz*.1,b.x,b.y);c.quadraticCurveTo(b.x+sz*.4,b.y-sz*.1,b.x+sz,b.y-sz*f);c.stroke();});c.restore();}}
 const PERF=window.__perf={draws:0,skipped:0};let lastDraw=0,lastIn=0;
+// frames that arrive much later than planned mean the device is overloaded -> step quality down (never back up within a session)
+const GOV={n:0,slow:0,cool:0};
+function gfxSample(dt,gap){if(dt>400||AUTO_GFX>=3||ST.perf)return;if(GOV.cool>0){GOV.cool--;return;}GOV.n++;if(dt>gap*1.35+4)GOV.slow++;
+ if(GOV.n>=50){if(GOV.slow>=30){AUTO_GFX++;try{localStorage.setItem('kc-autogfx',AUTO_GFX);}catch(e){}PERF.auto=AUTO_GFX;GOV.cool=40;if(G)G.motes=null;}GOV.n=GOV.slow=0;}}
 ['pointerdown','pointermove','wheel','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=performance.now();},{passive:true}));
 function modalOpen(){return['qmodal','setModal','helpModal','statsModal','endModal','tribeModal','roomModal','lbModal','akModal'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden;})||!!document.getElementById('layEd');}
 setInterval(()=>{document.documentElement.classList.toggle('lite',psOn()||modalOpen());},400);
 function frame(t){requestAnimationFrame(frame);if(!G||G.demo||document.hidden)return;
  if(modalOpen()){PERF.skipped++;return;}
  const busy=t-lastIn<900||Math.abs(cam.tx-cam.x)>.4||Math.abs(cam.ty-cam.y)>.4||Math.abs(cam.tz-cam.z)>.002||(G.effects&&G.effects.length)||(G.parts&&G.parts.length)||G.crown;
- const gap=1000/(busy?(psOn()?45:60):(psOn()?24:30));if(t-lastDraw<gap-2)return;lastDraw=t;PERF.draws++;
+ const gap=1000/(busy?(psOn()?45:60):(psOn()?24:30));if(t-lastDraw<gap-2)return;
+ gfxSample(t-lastDraw,gap);lastDraw=t;PERF.draws++;
  const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(!G.paused&&!reduced())clock+=dt;resize();const gx=GX(),B=G.map.bounds,now=performance.now();
  cam.tx=clamp(cam.tx,B.minX,B.maxX);cam.ty=clamp(cam.ty,B.minY,B.maxY);
  const k=Math.min(1,dt*10);cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;cam.z+=(cam.tz-cam.z)*k;
- const c=cx,u=1/cam.z,s=clamp(u*.85,.9,5);c.setTransform(dpr,0,0,dpr,0,0);
+ const c=cx,u=1/cam.z,s=clamp(u*.85,.9,5);VIEW=[cam.x-W/2/cam.z,cam.y-H/2/cam.z,cam.x+W/2/cam.z,cam.y+H/2/cam.z];c.setTransform(dpr,0,0,dpr,0,0);
  prepFeather();G.bob=0;drawSky(c);
  c.setTransform(dpr*cam.z,0,0,dpr*cam.z,dpr*(W/2-cam.x*cam.z),dpr*(H/2-cam.y*cam.z));
  c.imageSmoothingQuality='high';drawPlate(c);drawWorldBack(c,gx,dt,s);c.translate(0,G.bob);if(FEA)c.drawImage(FEA,0,0,MAP_W,MAP_H);drawWater(c,gx,s);

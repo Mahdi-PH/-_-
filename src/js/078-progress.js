@@ -73,3 +73,8 @@ const XPL={level:xp=>PRG.level(xp).level};
 // ARKAN pricing rules (mirrors kc_tool_price / kc_claim_daily on the server): first use free, then 1,2,4,8...; days 1-6 give 1, day 7 gives 3
 // v2: price of the next PAID use of a tool inside one match (the free match use is separate): 1,2,4,8...
 const ARKP={price:n=>Math.pow(2,Math.min(Math.max(n|0,0),30)),daily:day=>day===7?3:1};
+
+// centre a node inside its nearest horizontally scrollable parent (cheap replacement for scrollIntoView, which
+// relaid out and scrolled every ancestor and cost ~200 ms per call on phones)
+function kcCenterX(el){if(!el)return;requestAnimationFrame(()=>{let c=el.parentElement;while(c&&c!==document.body&&!(c.scrollWidth>c.clientWidth+1))c=c.parentElement;if(!c||c===document.body)return;
+ const a=el.getBoundingClientRect(),b=c.getBoundingClientRect();c.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2);});}

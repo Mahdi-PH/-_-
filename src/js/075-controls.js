@@ -1,6 +1,6 @@
 // ---- gameplay control customisation: per-button size, position, layout editor ----
 const HBTNS=[['gear','#gearBtn','b_gear',[48,48]],['skip','#skipBtn','b_skip',[104,48]],['help','#helpBtn','b_help',[48,48]],['chat','#chatBtn','b_chat',[48,48]],['zin','#zIn','b_zin',[44,44]],['zout','#zOut','b_zout',[44,44]],['zfit','#zFit','b_zfit',[44,44]]];
-document.documentElement.style.setProperty('--menuurl','url("__MENU_DATA_URI__")');document.documentElement.style.setProperty('--mapurl','url("'+MAP_IMG.src+'")');
+document.documentElement.style.setProperty('--menuurl','url("'+kcBlobUrl('__MENU_DATA_URI__')+'")');document.documentElement.style.setProperty('--mapurl','url("'+MAP_URL+'")');
 function hScale(k){const v=ST.btnScale&&ST.btnScale[k];return Math.max(.6,Math.min(1.5,+v||1));}
 function safeIns(){const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(d);const c=getComputedStyle(d),r={t:parseFloat(c.paddingTop)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,l:parseFloat(c.paddingLeft)||0};d.remove();return r;}
 function clampC(k,cx,cy){const W=innerWidth,H=innerHeight,I=safeIns(),b=HBTNS.find(x=>x[0]===k)[3],s=hScale(k),hw=b[0]*s/2+4,hh=b[1]*s/2+4;return[Math.max(I.l+hw,Math.min(W-I.r-hw,cx)),Math.max(I.t+hh,Math.min(H-I.b-hh,cy))];}

@@ -117,4 +117,4 @@ G=makeDemo();applyAll();bootFlow();
 
 function fillRange(el){const mn=+el.min,mx=+el.max;el.style.setProperty('--p',((el.value-mn)/(mx-mn)*100)+'%');}
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('#setup input[type=range]'))fillRange(e.target);});
-try{document.documentElement.style.setProperty('--art','url('+MAP_IMG.src+')');}catch(e){}
+try{document.documentElement.style.setProperty('--art','url("'+MAP_URL+'")');}catch(e){}

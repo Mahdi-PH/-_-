@@ -23,6 +23,16 @@ jobs:
         with:
           enablement: true
       - run: mkdir _site && cp dist/index.html _site/index.html
+      - name: Serve supabase-js next to the game (the page falls back to CDNs if this copy is missing)
+        run: |
+          mkdir -p _site/vendor
+          V=2.45.4
+          curl -fsSL --retry 3 --max-time 60 "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@$V/dist/umd/supabase.min.js" -o _site/vendor/supabase.min.js \
+            || curl -fsSL --retry 3 --max-time 60 "https://unpkg.com/@supabase/supabase-js@$V/dist/umd/supabase.min.js" -o _site/vendor/supabase.min.js \
+            || (npm pack "@supabase/supabase-js@$V" --silent && tar xzf supabase-supabase-js-$V.tgz && cp package/dist/umd/supabase.js _site/vendor/supabase.min.js) \
+            || rm -f _site/vendor/supabase.min.js
+          ls -la _site/vendor || true
+          grep -q "createClient" _site/vendor/supabase.min.js || rm -f _site/vendor/supabase.min.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -15,4 +15,4 @@ function rpRender(m){const B=$('#lbBody'),F=$('#lbMe');F.innerHTML='';const r=m.
   (I.hi==null?'<span class="rpneed top">'+esc(t('rp_top'))+'</span>':'<div class="rpbar"><span style="width:'+I.pct+'%"></span><i>'+I.lo+'</i><i>'+I.hi+'</i></div><span class="rpneed">'+t('rp_need',I.need,'<bdi>'+esc(PRG.rankName(I.next,LANG))+'</bdi>')+'</span>')+
   (cal?'':'<small class="rpwarn">'+esc(t('rp_uncal',n,PRG.CAL))+'</small>')+'</div></div>';
  B.innerHTML=card+path+'<p class="tdemo">'+esc(t('rp_divs'))+' · '+esc(t('rp_reward'))+'</p>';
- const c=B.querySelector('.rpn.cur');if(c&&c.scrollIntoView)try{c.scrollIntoView({inline:'center',block:'nearest'});}catch(e){}}
+ const c=B.querySelector('.rpn.cur');kcCenterX(c);}

@@ -15,8 +15,10 @@ init(){if(this.ctx)return;try{const C=window.AudioContext||window.webkitAudioCon
  this.master=c.createGain();this.master.connect(cp);cp.connect(c.destination);
  this.sfx=c.createGain();this.ui=c.createGain();this.mus=c.createGain();[this.sfx,this.ui,this.mus].forEach(g=>g.connect(this.master));
  const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=b;
- const len=Math.floor(c.sampleRate*2.6),ir=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const dd=ir.getChannelData(ch);for(let i=0;i<len;i++)dd[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4);}
- this.revIn=c.createGain();const rv=c.createConvolver();rv.buffer=ir;const ro=c.createGain();ro.gain.value=.55;this.revIn.connect(rv);rv.connect(ro);ro.connect(this.master);
+ // the reverb impulse (~250k samples) is built after the tap, in small slices, so the first touch isn't blocked
+ this.revIn=c.createGain();const rv=c.createConvolver();
+ {const len=Math.floor(c.sampleRate*2.6),ir=c.createBuffer(2,len,c.sampleRate),A=ir.getChannelData(0),B=ir.getChannelData(1);let i=0;
+  const step=()=>{const e=Math.min(len,i+12000);for(;i<e;i++){const k=Math.pow(1-i/len,2.4);A[i]=(Math.random()*2-1)*k;B[i]=(Math.random()*2-1)*k;}if(i<len)setTimeout(step,16);else try{rv.buffer=ir;}catch(x){}};setTimeout(step,60);}const ro=c.createGain();ro.gain.value=.55;this.revIn.connect(rv);rv.connect(ro);ro.connect(this.master);
  this.dlyIn=c.createGain();const dl=c.createDelay(1.2);dl.delayTime.value=60/92*.75;const fb=c.createGain();fb.gain.value=.34;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;const dout=c.createGain();dout.gain.value=.5;
  this.dlyIn.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(dout);dout.connect(this.master);dout.connect(this.revIn);
  this.apply();}catch(e){this.ctx=null;}},

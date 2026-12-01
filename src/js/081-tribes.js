@@ -23,7 +23,7 @@ function trT(){document.querySelectorAll('#tribeModal [data-i],#roomModal [data-
 // ---------- init / sync ----------
 function trInit(){if(TR.ready)return TR.initP||Promise.resolve();if(!Profile.exists())return Promise.resolve();TR.initP=trInit2();return TR.initP;}
 async function trInit2(){TR.ready=true;TR.done=false;TR.off=false;TR.err='';trDom();trT();
- try{if(KC_ONLINE&&NB.kind!=='supabase'){const e=BErr('lib');e.detail='lib: supabase-js not loaded (CDN blocked?)';throw e;}await NB.init(Profile.data);TR.me=await NB.me();if(TR.me&&TR.me.tribeId)await trLoadTribe();setInterval(()=>{try{NB.beat();}catch(e){}},8000);}catch(e){TR.off=true;TR.err=(e&&(e.detail||e.message))||String(e);console.warn('tribes offline',e);}
+ try{await NB.init(Profile.data);TR.me=await NB.me();if(TR.me&&TR.me.tribeId)await trLoadTribe();setInterval(()=>{try{NB.beat();}catch(e){}},8000);}catch(e){TR.off=true;TR.err=(e&&(e.detail||e.message))||String(e);console.warn('tribes offline',e);}
  TR.done=true;trPaint();trLink();}
 async function trLoadTribe(){TR.unsubs.forEach(f=>f());TR.unsubs=[];const id=TR.me&&TR.me.tribeId;if(!id){TR.tribe=null;TR.msgs=[];return;}
  TR.tribe=await NB.tribeGet(id);if(!TR.tribe){TR.me.tribeId=null;return;}TR.msgs=await NB.msgList(id);
