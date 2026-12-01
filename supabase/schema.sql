@@ -276,9 +276,12 @@ create or replace function kc_save_profile(p_name text, p_username text, p_av in
 declare me uuid:=auth.uid(); r profiles;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
-  insert into profiles(uid,name,username,av,seen) values(me,left(p_name,14),left(p_username,16),coalesce(p_av,0),now())
+  insert into profiles(uid,name,username,av,seen,season_id) values(me,left(p_name,14),left(p_username,16),coalesce(p_av,0),now(),kc_season())
   on conflict(uid) do update set name=excluded.name, username=excluded.username, av=excluded.av, seen=now()
   returning * into r;
   return r;
 end $$;
 grant execute on function kc_save_profile(text,text,int) to authenticated;
+
+-- one-off cleanup: empty season rows created by the old season default
+delete from season_history where coalesce(matches,0)=0;
