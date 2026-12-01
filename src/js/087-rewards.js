@@ -29,7 +29,10 @@ const rwB=async()=>{await trInit();if(TR.off){const e=BErr('off');e.detail=TR.er
 function rwAvail(){const s=RW.s;if(!s)return[];return PRG.REWARDS.filter(r=>PRG.rewardState(r,s.level,s.claimed)==='available');}
 function rwBadge(){const b=$('#mProfile');if(!b)return;let d=$('#mProfile .rwdot');if(!d){d=document.createElement('i');d.className='rwdot';d.hidden=true;d.title=t('rw_dot');b.appendChild(d);}d.hidden=!rwAvail().length;}
 // --- item previews ---
-function rwIcon(it,size){size=size||34;const k=PRG.ITEMS[it][0];
+// artwork icons for the late milestones (replace previews that duplicated free avatars: lion frames, crown, castle)
+const RW_IMG={frame_legend:'__ASSET_rw_medallion__',castle_throne:'__ASSET_rw_blue_gem__',frame_gold_anim:'__ASSET_rw_royal_scroll__',frame_gold:'__ASSET_rw_treasure_chest__'};
+function rwIcon(it,size){size=size||34;const k=PRG.ITEMS[it][0];if(RW_IMG[it])return'<img class="rwimg" src="'+RW_IMG[it]+'" width="'+size+'" height="'+size+'" alt="">';
+ if(it==='castle_banner')return'<span class="rwic k-castle" style="--s:'+size+'px">🎌</span>';
  if(k==='avatar'){const ix=+Object.keys(PRG.AV_ITEM).find(i=>PRG.AV_ITEM[i]===it);return avOf(ix,size);}
  if(k==='frame')return'<span class="av '+frameCls(it)+'" style="--s:'+size+'px;--avbg:linear-gradient(135deg,#2a74e8,#0d3f9e)">'+AVATARS[0][0]+'</span>';
  const ic={chat:it==='chat_stickers'?'😀':'💬',flag:'🚩',castle:it==='castle_throne'?'👑':'🏰',win:'🎆',cap:'✨',entry:'📯',bg:it==='bg_stars'?'🌌':'🏯',badge:it==='badge_100'?'💯':'🏅'}[k]||'🎁';
@@ -61,7 +64,7 @@ function rwTrack(){const R=$('#pfRw');if(!R)return;const s=RW.s;
 function rwDetail(){const D=$('#rwDet'),s=RW.s;if(!D||!s)return;const r=PRG.REWARDS.find(x=>x.lv===RW.sel);if(!r)return;const st=PRG.rewardState(r,s.level,s.claimed),eq=rwEq();
  const rows=r.items.map(it=>{const k=PRG.ITEMS[it][0],slot=['frame','bg','flag','castle','win','cap','entry','badge'].includes(k)?k:null,on=slot&&eq[slot]===it;
   const btn=st!=='claimed'||!slot?'':on?'<button class="mini on" data-uneq="'+slot+'" type="button">'+t('rw_equipped')+' ✓</button>':'<button class="mini" data-eq="'+it+'" type="button">'+t('rw_equip')+'</button>';
-  return'<div class="rwit">'+rwIcon(it,40)+'<div><b>'+esc(PRG.ITEMS[it][LANG==='en'?2:1])+'</b><small>'+esc(t('rwd_'+k))+'</small></div>'+btn+'</div>';});
+  return'<div class="rwit">'+rwIcon(it,40)+'<div><b>'+esc(PRG.ITEMS[it][LANG==='en'?2:1])+(k==='frame'&&RW_IMG[it]?' <span class="av '+frameCls(it)+'" style="--s:20px;margin-inline-start:6px;--avbg:linear-gradient(135deg,#2a74e8,#0d3f9e)">'+AVATARS[0][0]+'</span>':'')+'</b><small>'+esc(t('rwd_'+k))+'</small></div>'+btn+'</div>';});
  if(r.title)rows.unshift('<div class="rwit"><span class="rwic k-title" style="--s:40px">🎖️</span><div><b>'+esc(t('rw_title'))+' «'+esc(LANG==='en'?r.title.en:r.title.ar)+'»</b><small>'+esc(t('rwd_title'))+'</small></div></div>');
  D.innerHTML='<div class="rwhead"><b>'+t('rw_lv',r.lv)+(r.milestone?' · '+t('rw_milestone'):'')+'</b>'+(st==='available'?'<button class="gbtn rwclaim" id="rwClaim" type="button">🎁 '+t('rw_claim')+'</button>':st==='claimed'?'<span class="rwst ok">'+t('rw_claimed')+' ✓</span>':'<span class="rwst">🔒 '+t('rw_lock',r.lv)+'</span>')+'</div>'+rows.join('');}
 async function rwProfileOpen(){rwDom();RW.sel=null;RW.tab=Profile.exists()?'rw':'ed';const sb=$('#profile .setBody');if(sb)sb.scrollTop=0;rwTabs();rwCard();rwTrack();rwAvGrid();await Promise.all([rwRefresh(),typeof pgRefresh==='function'?pgRefresh():0,typeof akRefresh==='function'&&!AK.w?akRefresh():0]);rwTabs();rwCard();rwTrack();rwAvGrid();}
