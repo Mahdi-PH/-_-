@@ -356,3 +356,39 @@ begin
 end $$;
 revoke execute on function kc_tool_price(int) from public; grant execute on function kc_tool_price(int) to authenticated;
 grant execute on function kc_wallet(), kc_use_tool(text,uuid), kc_claim_daily(uuid) to authenticated;
+
+-- ===== ARKAN v2: per-match pricing. Each tool has 1 free use per match (client match charge); after that every paid use
+-- in the SAME match costs 1, 2, 4, 8 ... ARKAN. Prices are enforced here; the client must send the price it showed (p_expect).
+alter table arkan_tx add column if not exists match uuid;
+create table if not exists tool_match_uses(uid uuid not null references profiles(uid) on delete cascade, match uuid not null, tool text not null check (tool in ('fifty','time','skip')), uses int not null default 0, created_at timestamptz not null default now(), primary key(uid,match,tool));
+alter table tool_match_uses enable row level security; drop policy if exists tm_read on tool_match_uses; create policy tm_read on tool_match_uses for select to authenticated using (uid=auth.uid());
+grant select on tool_match_uses to authenticated;
+drop function if exists kc_use_tool(text,uuid);
+create or replace function kc_use_tool(p_tool text, p_ref uuid, p_match uuid, p_expect int default null) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); bal int; u int; price int; x arkan_tx; nm int;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if p_tool not in ('fifty','time','skip') or p_ref is null or p_match is null then return jsonb_build_object('error','invalid'); end if;
+  select arkan into bal from profiles where uid=me for update; if not found then return jsonb_build_object('error','noprofile'); end if;
+  select * into x from arkan_tx where uid=me and ref=p_ref;
+  if found then return jsonb_build_object('ok',true,'replay',true,'tool',x.tool,'cost',-x.delta,'balance',bal,
+    'uses',(select uses from tool_match_uses where uid=me and match=x.match and tool=x.tool),'next',2^least((select uses from tool_match_uses where uid=me and match=x.match and tool=x.tool),30)); end if;
+  delete from tool_match_uses where uid=me and created_at<now()-interval '2 days';
+  if not exists(select 1 from tool_match_uses where uid=me and match=p_match) then
+    select count(distinct match) into nm from tool_match_uses where uid=me and created_at>now()-interval '1 hour';
+    if nm>=8 then return jsonb_build_object('error','rate'); end if;   -- stops resetting prices with fake match ids
+  end if;
+  insert into tool_match_uses(uid,match,tool) values(me,p_match,p_tool) on conflict do nothing;
+  select uses into u from tool_match_uses where uid=me and match=p_match and tool=p_tool for update;
+  price:=(2^least(u,30))::int;
+  if p_expect is not null and p_expect<>price then return jsonb_build_object('error','price','price',price,'uses',u,'balance',bal); end if;
+  if bal<price then return jsonb_build_object('error','insufficient','price',price,'uses',u,'balance',bal); end if;
+  perform set_config('kc.trusted','1',true);
+  update profiles set arkan=arkan-price where uid=me;
+  perform set_config('kc.trusted','',true);
+  update tool_match_uses set uses=uses+1 where uid=me and match=p_match and tool=p_tool;
+  insert into tool_uses(uid,tool,uses) values(me,p_tool,1) on conflict(uid,tool) do update set uses=tool_uses.uses+1;
+  insert into arkan_tx(uid,delta,reason,tool,ref,balance,match) values(me,-price,'tool',p_tool,p_ref,bal-price,p_match);
+  return jsonb_build_object('ok',true,'tool',p_tool,'cost',price,'balance',bal-price,'uses',u+1,'next',(2^least(u+1,30))::int);
+end $$;
+grant execute on function kc_use_tool(text,uuid,uuid,int) to authenticated;

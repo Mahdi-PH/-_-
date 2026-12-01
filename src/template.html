@@ -836,6 +836,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 #menu .mtop #mArk{margin-top:6px}
 @keyframes akPulse{50%{transform:scale(1.25)}}
 .aktag{display:inline-flex;align-items:center;gap:3px;margin-inline-start:4px;padding:1px 6px;border-radius:999px;background:rgba(255,215,90,.16);border:1px solid rgba(255,215,90,.5);color:#ffe28a;font-size:.72rem;white-space:nowrap}
+.aktag.free{background:rgba(125,255,155,.14);border-color:rgba(125,255,155,.55);color:#9dffb4}
 .aktag.on{background:linear-gradient(#ffe28a,#d99a1e);color:#2a1b00;border-color:#fff3c4;animation:akPulse 1s ease-in-out infinite}
 .pw.akarm{border-color:#ffe28a!important;box-shadow:0 0 0 2px rgba(255,226,138,.45)}
 .akqbal{display:inline-flex;align-items:center;gap:4px;padding:2px 9px 2px 3px;border-radius:999px;border:1px solid var(--g3,#d4a017);background:rgba(5,20,50,.7);color:#ffe9a8;font-weight:900;font-size:.8rem;align-self:center}
@@ -879,6 +880,8 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 @keyframes rpGlow{50%{box-shadow:0 0 22px rgba(255,215,90,.7)}}
 @media (max-height:340px){.rpn small,.rpwarn{display:none}.rppath{padding-top:0}.rpmid{gap:1px}.rpcard{padding:4px 10px;margin-bottom:4px}.rpcard svg{width:44px;height:44px}.rpe{width:44px;height:44px}.rpe svg{width:38px;height:38px}#lbBody .tdemo{display:none}}
 @media (prefers-reduced-motion:reduce){.rpn.cur .rpe{animation:none}}
+/* quick-chat panel: stay vertically centred (translate is separate from the open animation's transform) */
+.chatPanel{top:50%!important;bottom:auto!important;transform:none;translate:0 -50%;max-height:calc(100vh - 24px)!important;transform-origin:center right}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>

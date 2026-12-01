@@ -49,6 +49,6 @@ rr=P.resolveRanked({players:pl,reports:{a:['c','a','b'],b:['c','a','b']},forfeit
 rr=P.resolveRanked({players:pl,reports:{},forfeits:['a','b','c'],timedOut:true});ok(rr.status==='void','all forfeited void');
 rr=P.resolveRanked({players:pl,reports:{a:['a','b','c']},forfeits:['b','c'],timedOut:false});ok(rr.status==='done'&&rr.order.join()==='a,c,b','first forfeiter worst: '+JSON.stringify(rr));
 // ARKAN pricing + daily rewards
-{const A=ctx.ARKP;ok([0,1,2,3,4,5].map(A.price).join()==='0,1,2,4,8,16','tool price progression free,1,2,4,8,16');
+{const A=ctx.ARKP;ok([0,1,2,3,4].map(A.price).join()==='1,2,4,8,16','paid use price per match 1,2,4,8,16');
  ok(A.price(40)===Math.pow(2,30),'price exponent capped');let w=0;for(let d=1;d<=7;d++)w+=A.daily(d);ok(w===9,'weekly total 9');ok(A.daily(7)===3&&A.daily(1)===1,'day7=3');}
 console.log(f.length?'FAILS '+JSON.stringify(f):'progress tests OK');process.exit(f.length?1:0);

@@ -22,7 +22,7 @@ function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
 let ONLINE=null;const CFG=k=>ONLINE?ONLINE.s[k]:ST[k];const seatOf=j=>ONLINE?(ONLINE.k+j)%ONLINE.n:j;
 function newGame(sv){const np=ONLINE?ONLINE.n:sv?sv.players.length:ST.opps+1,an=t('ai_names').split('|');
  const g=newState({id:++GID,demo:false,map:buildMap(np),round:1,turn:0,turnNo:0,maxRounds:ONLINE?ONLINE.s.rounds:sv?sv.maxRounds:ST.rounds,asked:new Set(),cats:(ONLINE?ONLINE.s.cats:sv?sv.cats:ST.cats).slice(),hist:[],win:null,over:false,crown:null,remoteWait:null,onTimeout:null,tLeft:0,timerOn:false});
- g.players=Array.from({length:np},(_,i)=>({id:i,human:i===0,remote:ONLINE?i!==0:false,alive:true,color:PCOL[seatOf(i)],name:ONLINE?ONLINE.names[i]:i===0?(ST.name||t('commander')):an[i-1],correct:0,asked:0,atk:0,chal:0,pow:{fifty:2,time:2,skip:1}}));
+ g.players=Array.from({length:np},(_,i)=>({id:i,human:i===0,remote:ONLINE?i!==0:false,alive:true,color:PCOL[seatOf(i)],name:ONLINE?ONLINE.names[i]:i===0?(ST.name||t('commander')):an[i-1],correct:0,asked:0,atk:0,chal:0,pow:{fifty:1,time:1,skip:1}}));
  setMap(g);if(ONLINE){g.map.caps.forEach((j,s)=>{g.map.tiles[j].owner=(s-ONLINE.k+ONLINE.n)%ONLINE.n;});g.turn=(ONLINE.n-ONLINE.k)%ONLINE.n;}else g.map.caps.forEach((j,i)=>{g.map.tiles[j].owner=i;});
  if(sv){g.round=sv.round;g.turn=sv.turn;g.turnNo=sv.turnNo;sv.asked.forEach(q=>g.asked.add(q));sv.owners.forEach((o,i)=>{g.map.tiles[i].owner=o;});
   sv.players.forEach((q,i)=>Object.assign(g.players[i],{human:q.human,remote:q.remote,name:q.name,correct:q.correct,asked:q.asked,atk:q.atk,chal:q.chal,pow:q.pow}));}
@@ -30,7 +30,8 @@ function newGame(sv){const np=ONLINE?ONLINE.n:sv?sv.players.length:ST.opps+1,an=
 // difficulty: fixed level if chosen, otherwise it rises with game progress (round 1 easy ... last rounds hard); enemy land is a notch harder
 function progress(){return G.maxRounds>1?clamp((G.round-1)/(G.maxRounds-1),0,1):0;}
 function tileDiff(tt){if(CFG('qdiff'))return CFG('qdiff');const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
-function chalSteps(){return CFG('qdiff')?CHAL_DIFF.slice():CHAL_DIFF.map(d=>clamp(Math.round(d+progress()*1.2),1,3));}
+// Green Castle challenge: follows the match difficulty (fixed level, or the scaled level for this point of the match) instead of always ending hard
+function chalSteps(){const f=CFG('qdiff');if(f)return CHAL_DIFF.map(()=>f);const b=1+2*progress();return[-.3,-.3,0,0,.4].map(o=>clamp(Math.round(b+o),1,3));}
 function pickQ(diff){const cats=G.cats;
  for(let n=0;n<40;n++){const cat=pick(cats),gens=GEN[cat],cur=BY[cat];let q=null;
   if(gens&&(!cur||Math.random()<.5))q=pick(gens)(diff);
@@ -82,7 +83,7 @@ function ask(q,o){return new Promise((resolve,reject)=>{
  const kh=k=>ST.hints?' ('+k+')':'';
  function pw(){const B={fifty:[$('#pFifty'),'p_fifty','H'],time:[$('#pTime'),'p_time','T'],skip:[$('#pSkip'),'p_skip','N']};
   Object.keys(B).forEach(k=>{const[b,l,key]=B[k],n=me.pow[k],ak=!n&&typeof akToolTag==='function'?akToolTag(k):null;
-   if(ak){b.innerHTML=esc(t(l)+kh(key))+' '+ak.html;b.classList.toggle('akarm',!!ak.armed);}else{b.textContent=t(l)+kh(key)+' ×'+n;b.classList.remove('akarm');}
+   if(ak){b.innerHTML=esc(t(l)+kh(key))+' '+ak.html;b.classList.toggle('akarm',!!ak.armed);}else if(n>0&&typeof akToolTag==='function'){b.innerHTML=esc(t(l)+kh(key))+' <span class="aktag free"><b>'+esc(t('ak_free'))+'</b></span>';b.classList.remove('akarm');}else{b.textContent=t(l)+kh(key)+' ×'+n;b.classList.remove('akarm');}
    b.disabled=done||(G.q&&G.q.hold)||(k==='fifty'&&gone.size>0)||(!n&&!ak);});
   if(typeof akQPaint==='function')akQPaint();}
  function render(){$('#qcat').textContent=CATS[cur.cat][1]+' '+catName(cur.cat);$('#qdiff').textContent='★'.repeat(cur.diff)+'☆'.repeat(3-cur.diff);const qt=$('#qtext');qt.textContent=cur.q;qt.className=cur.ltr?'ltr':'';qt.dir=cur.ltr?'ltr':'rtl';

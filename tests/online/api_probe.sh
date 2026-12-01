@@ -18,12 +18,12 @@ call save_profile POST /rest/v1/rpc/kc_save_profile "{\"p_name\":\"اختبار\
 call me GET "/rest/v1/profiles?uid=eq.$UID_&select=*"
 R1=$(cat /proc/sys/kernel/random/uuid); R2=$(cat /proc/sys/kernel/random/uuid); R3=$(cat /proc/sys/kernel/random/uuid)
 call ak_wallet POST /rest/v1/rpc/kc_wallet '{}'
-call ak_fifty_free POST /rest/v1/rpc/kc_use_tool "{\"p_tool\":\"fifty\",\"p_ref\":\"$R1\"}"
-call ak_fifty_replay POST /rest/v1/rpc/kc_use_tool "{\"p_tool\":\"fifty\",\"p_ref\":\"$R1\"}"
-call ak_fifty_insufficient POST /rest/v1/rpc/kc_use_tool "{\"p_tool\":\"fifty\",\"p_ref\":\"$R2\"}"
+M=$(cat /proc/sys/kernel/random/uuid)
+call ak_fifty_insufficient POST /rest/v1/rpc/kc_use_tool "{\"p_tool\":\"fifty\",\"p_ref\":\"$R1\",\"p_match\":\"$M\",\"p_expect\":1}"
 call ak_claim POST /rest/v1/rpc/kc_claim_daily "{\"p_ref\":\"$R3\"}"
 call ak_claim_again POST /rest/v1/rpc/kc_claim_daily "{\"p_ref\":\"$(cat /proc/sys/kernel/random/uuid)\"}"
-call ak_fifty_paid1 POST /rest/v1/rpc/kc_use_tool "{\"p_tool\":\"fifty\",\"p_ref\":\"$R2\"}"
+call ak_fifty_paid1 POST /rest/v1/rpc/kc_use_tool "{\"p_tool\":\"fifty\",\"p_ref\":\"$R2\",\"p_match\":\"$M\",\"p_expect\":1}"
+call ak_fifty_paid1_replay POST /rest/v1/rpc/kc_use_tool "{\"p_tool\":\"fifty\",\"p_ref\":\"$R2\",\"p_match\":\"$M\",\"p_expect\":1}"
 call ak_forge_balance PATCH "/rest/v1/profiles?uid=eq.$UID_" '{"arkan":9999}'
 call ak_wallet_end POST /rest/v1/rpc/kc_wallet '{}'
 call ak_forge_insert POST /rest/v1/profiles "{\"uid\":\"$UID_\",\"name\":\"x\",\"username\":\"forge$RANDOM\",\"arkan\":500}"

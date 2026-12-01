@@ -82,10 +82,10 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   _akW(u){const today=PRG.dayKey(),dl=u.daily,nd=(dl.day%7)+1,tools={};['fifty','time','skip'].forEach(k=>{const n=u.tools[k]|0;tools[k]={uses:n,price:ARKP.price(n)};});
    return{balance:u.arkan,tools,daily:{day:dl.day,last:dl.last,today,can:!dl.last||dl.last<today,next:nd,reward:ARKP.daily(nd),reset_at:new Date(Date.parse(today+'T00:00:00Z')+864e5).toISOString()},now:new Date().toISOString()};},
   async wallet(){const d=db(),u=this._ak(need(d));put(d);return this._akW(u);},
-  async useTool(tool,ref){const d=db(),u=this._ak(need(d));if(!['fifty','time','skip'].includes(tool)||!ref)return{error:'invalid'};
-   const x=u.atx[ref];if(x)return{ok:true,replay:true,tool:x.tool,cost:-x.delta,balance:u.arkan,uses:u.tools[x.tool]|0,next:ARKP.price(u.tools[x.tool]|0)};
-   const n=u.tools[tool]|0,price=ARKP.price(n);if(u.arkan<price)return{error:'insufficient',price,balance:u.arkan};
-   u.arkan-=price;u.tools[tool]=n+1;u.atx[ref]={delta:-price,tool,t:Date.now()};put(d);return{ok:true,tool,cost:price,balance:u.arkan,uses:n+1,next:ARKP.price(n+1)};},
+  async useTool(tool,ref,match,expect){const d=db(),u=this._ak(need(d));if(!['fifty','time','skip'].includes(tool)||!ref||!match)return{error:'invalid'};u.tm=u.tm||{};const mk=match+':'+tool;
+   const x=u.atx[ref];if(x){const n=u.tm[x.mk]|0;return{ok:true,replay:true,tool:x.tool,cost:-x.delta,balance:u.arkan,uses:n,next:ARKP.price(n)};}
+   const n=u.tm[mk]|0,price=ARKP.price(n);if(expect!=null&&expect!==price)return{error:'price',price,uses:n,balance:u.arkan};if(u.arkan<price)return{error:'insufficient',price,uses:n,balance:u.arkan};
+   u.arkan-=price;u.tm[mk]=n+1;u.tools[tool]=(u.tools[tool]|0)+1;u.atx[ref]={delta:-price,tool,mk,t:Date.now()};put(d);return{ok:true,tool,cost:price,balance:u.arkan,uses:n+1,next:ARKP.price(n+1)};},
   async claimDaily(ref){const d=db(),u=this._ak(need(d));if(!ref)return{error:'invalid'};const x=u.atx[ref];if(x)return{ok:true,replay:true,reward:x.delta,balance:u.arkan,day:u.daily.day};
    const today=PRG.dayKey();if(u.daily.last&&u.daily.last>=today)return{error:'claimed',day:u.daily.day};
    const nd=(u.daily.day%7)+1,rw=ARKP.daily(nd);u.arkan+=rw;u.daily={day:nd,last:today};u.atx[ref]={delta:rw,t:Date.now()};put(d);return{ok:true,day:nd,reward:rw,balance:u.arkan,next:(nd%7)+1};},
@@ -158,7 +158,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async rankedResult(code){return Q(sb.rpc('kc_ranked_result',{p_code:code}));},
   async rankedForfeit(code){return Q(sb.rpc('kc_ranked_forfeit',{p_code:code}));},
   async wallet(){const r=await Q(sb.rpc('kc_wallet'));if(r&&r.error)throw BErr(r.error);return r;},
-  async useTool(tool,ref){return Q(sb.rpc('kc_use_tool',{p_tool:tool,p_ref:ref}));},
+  async useTool(tool,ref,match,expect){return Q(sb.rpc('kc_use_tool',{p_tool:tool,p_ref:ref,p_match:match,p_expect:expect==null?null:expect}));},
   async claimDaily(ref){return Q(sb.rpc('kc_claim_daily',{p_ref:ref}));},
   async seasons(){const r=await Q(sb.from('season_history').select('season,final_rating,tier,matches').eq('uid',uid).order('season',{ascending:false}));return(r||[]).map(x=>({season:x.season,final:x.final_rating,tier:x.tier,matches:x.matches}));},
   async setCountry(code){const r=await Q(sb.rpc('kc_set_country',{p_code:code}));if(r&&r.error)throw Object.assign(BErr(r.error),{until:r.until&&Date.parse(r.until)});return r;},
