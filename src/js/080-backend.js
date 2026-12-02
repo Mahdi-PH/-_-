@@ -3,6 +3,9 @@ const rcode=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;
 const BErr=c=>{const e=new Error(c);e.code=c;return e;};
 const EMBLEMS=[['🛡️','#2a74e8','#0d3f9e'],['🦁','#c9302c','#7a1410'],['🐉','#2e9e5b','#115a2f'],['🦅','#c58a2a','#6b4208'],['👑','#8e44ad','#4a1d63'],['⚔️','#5b6b86','#2a3447']];
 // ===== local demo backend (localStorage + BroadcastChannel) =====
+// login id for Supabase Auth: <username>@players.invalid (reserved TLD, never used for mail)
+const kcLoginEmail=u=>String(u||'').trim().toLowerCase()+'@players.invalid';
+async function kcPwHash(salt,pw){const txt='kc|'+salt+'|'+pw;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){let h=5381;for(let i=0;i<txt.length;i++)h=(h*33^txt.charCodeAt(i))>>>0;return'h'+h;}}
 const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('kc-bus'):null,subs={};let uid=null,myProfile=null;
  const db=()=>{try{return Object.assign({users:{},tribes:{},msgs:{},rooms:{}},JSON.parse(localStorage.getItem(K)||'{}'));}catch(e){return{users:{},tribes:{},msgs:{},rooms:{}};}};
  const put=d=>localStorage.setItem(K,JSON.stringify(d));
@@ -12,6 +15,15 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
  const tview=(d,t)=>{const m=Object.values(d.users).filter(u=>u.tribeId===t.id);return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0)});};
  const need=d=>{const u=d.users[uid];if(!u)throw BErr('noprofile');return u;};
  return{kind:'local',
+  async usernameFree(u){u=String(u||'').toLowerCase();return /^[a-z][a-z0-9_]{2,15}$/.test(u)&&!Object.values(db().users).some(x=>(x.username||'').toLowerCase()===u&&x.uid!==uid);},
+  async accountState(){const u=db().users[uid];return{secured:!!(u&&u.pw),login:u?u.username:null};},
+  async secure(pw){if(!pw||pw.length<6||pw.length>72)return{ok:false,error:'weak'};const d=db(),u=d.users[uid];if(!u)return{ok:false,error:'noprofile'};if(u.pw)return{ok:false,error:'already',login:u.username};u.pw=await kcPwHash(u.uid,pw);put(d);return{ok:true,login:u.username};},
+  async changePassword(o,n){if(!n||n.length<6||n.length>72)return{ok:false,error:'weak'};const d=db(),u=d.users[uid];if(!u||!u.pw)return{ok:false,error:'notsecured'};if(u.pw!==await kcPwHash(u.uid,o||''))return{ok:false,error:'wrong'};u.pw=await kcPwHash(u.uid,n);put(d);return{ok:true};},
+  async register(p,pw){const cur=db().users[uid||(()=>{try{return localStorage.getItem('kc-uid');}catch(e){return null;}})()];if(cur&&cur.pw){try{localStorage.removeItem('kc-uid');}catch(e){}uid=null;window.__kcUid=null;}
+   if(!(await this.usernameFree(p.user)))throw BErr('exists');const me=await this.init(p);const r=await this.secure(pw);if(!r.ok&&r.error!=='already')throw BErr(r.error);return me;},
+  async login(u,pw){u=String(u||'').toLowerCase();const x=Object.values(db().users).find(y=>(y.username||'').toLowerCase()===u);if(!x||!x.pw||x.pw!==await kcPwHash(x.uid,pw||''))throw BErr('badlogin');
+   uid=x.uid;window.__kcUid=null;try{localStorage.setItem('kc-uid',uid);}catch(e){}return Object.assign({},x,{pw:undefined});},
+  async logout(){uid=null;window.__kcUid=null;try{localStorage.removeItem('kc-uid');}catch(e){}},
   async init(p){uid=window.__kcUid||null;if(!uid)try{uid=localStorage.getItem('kc-uid');}catch(e){}if(!uid){uid='u'+rcode(10);try{localStorage.setItem('kc-uid',uid);}catch(e){}}return this.saveProfile(p);},
   async saveProfile(p){const d=db(),u=d.users[uid]||{uid,xp:0,tribeId:null};{const it=PRG.AV_ITEM[p.av];if(it&&!PRG.ownedOf(Object.keys(u.claims||{}).map(Number)).includes(it))p=Object.assign({},p,{av:0});}Object.assign(u,{name:p.name,username:p.user,av:p.av==null?0:p.av,seen:Date.now()});d.users[uid]=u;put(d);myProfile=u;return Object.assign({},u);},
   async me(){const d=db(),u=d.users[uid];if(u){u.seen=Date.now();put(d);}return u?Object.assign({},u):null;},
@@ -125,7 +137,24 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
  const tv=async t=>{if(!t)return null;const m=await Q(sb.from('profiles').select('uid,xp').eq('tribe_id',t.id));return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0),emblem:t.emblem,privacy:t.privacy});};
  const rr=r=>r&&{code:r.code,tribeId:r.tribe_id,host:r.host,settings:r.settings,state:r.state,players:r.players||[],created:Date.parse(r.created_at||0)||Date.now()};
  return{kind:'supabase',
-  async init(p){const lib=await kcSupaLib();sb=lib.createClient(KC_SUPA_URL,KC_SUPA_KEY,{auth:{persistSession:true}});let s=(await sb.auth.getSession()).data.session;if(!s){const r=await sb.auth.signInAnonymously();if(r.error){const e=BErr('auth');e.detail='auth: '+(r.error.message||r.error.status||'');throw e;}s=r.data.session;}uid=s.user.id;return this.saveProfile(p);},
+  async client(){if(!sb){const lib=await kcSupaLib();sb=lib.createClient(KC_SUPA_URL,KC_SUPA_KEY,{auth:{persistSession:true}});}return sb;},
+  async anon(){const r=await sb.auth.signInAnonymously();if(r.error){const e=BErr('auth');e.detail='auth: '+(r.error.message||r.error.status||'');throw e;}return r.data.session;},
+  async init(p){await this.client();let s=(await sb.auth.getSession()).data.session;if(!s)s=await this.anon();uid=s.user.id;return this.saveProfile(p);},
+  // ---- accounts: username + password (the password lives on the Supabase auth user, bcrypt, set by kc_account_secure) ----
+  async usernameFree(u){await this.client();return !!(await Q(sb.rpc('kc_username_free',{p_username:u})));},
+  async accountState(){return Q(sb.rpc('kc_account_state'));},
+  async secure(pw){return Q(sb.rpc('kc_account_secure',{p_password:pw}));},
+  async changePassword(o,n){return Q(sb.rpc('kc_account_password',{p_old:o,p_new:n}));},
+  async register(p,pw){await this.client();let s=(await sb.auth.getSession()).data.session;
+   // never write a new profile over a different, password-protected account that is still signed in on this device
+   if(s){uid=s.user.id;let st=null;try{st=await this.accountState();}catch(e){}if(st&&st.secured){try{await sb.auth.signOut({scope:'local'});}catch(e){}s=null;}}
+   if(!s)s=await this.anon();uid=s.user.id;const me=await this.saveProfile(p);const r=await this.secure(pw);
+   if(!r||(!r.ok&&r.error!=='already')){const e=BErr((r&&r.error)||'error');throw e;}return me;},
+  async login(u,pw){await this.client();try{await sb.auth.signOut({scope:'local'});}catch(e){}uid=null;
+   const r=await sb.auth.signInWithPassword({email:kcLoginEmail(u),password:pw});
+   if(r.error){const st=r.error.status,m=r.error.message||'',e=BErr(st===429||/rate/i.test(m)?'rate':(st===400||/invalid/i.test(m))?'badlogin':'error');e.detail=[st,m].filter(Boolean).join(' | ');throw e;}
+   uid=r.data.user.id;return this.me();},
+  async logout(){if(sb)try{await sb.auth.signOut({scope:'local'});}catch(e){}uid=null;},
   async saveProfile(p){const r=await Q(sb.rpc('kc_save_profile',{p_name:p.name,p_username:p.user,p_av:p.av==null?0:p.av}));return{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id};},
   async me(){const r=await Q(sb.from('profiles').select('*').eq('uid',uid).maybeSingle());return r&&{uid,name:r.name,username:r.username,av:r.av,xp:r.xp||0,tribeId:r.tribe_id,role:r.role,streak:r.streak||0,matches:r.matches||0,wins:r.wins||0,country:r.country||null,rating:r.rating==null?1000:r.rating,rankedMatches:r.ranked_matches||0,rankedWins:r.ranked_wins||0,season:r.season_id};},
   async beat(){await sb.from('profiles').update({seen:new Date().toISOString()}).eq('uid',uid);},uid:()=>uid,

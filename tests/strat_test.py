@@ -7,12 +7,13 @@ def ck(n,v):
     res.append((n,bool(v)));print(('PASS' if v else 'FAIL'),n)
 async def boot(b,vp={'width':412,'height':900},keep=None):
     pg=await b.new_page(viewport=vp);errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.errs=errs
+    await pg.add_init_script('window.__kcLocal=1')  # offline game logic test: local account store
     await pg.goto(URL);await pg.wait_for_timeout(700)
     if await pg.evaluate("!!document.getElementById('ktTitle')"):
         await pg.click('#ktw');await pg.wait_for_timeout(1300)
     await pg.wait_for_timeout(200)
-    if await pg.evaluate("!$('#profile').hidden"):
-        await pg.fill('#pfName','سيف');await pg.fill('#pfUser','saif_1');await pg.wait_for_timeout(600);await pg.click('#pfSave');await pg.wait_for_timeout(400)
+    if await pg.is_visible('#auName'):
+        await pg.fill('#auName','سيف');await pg.fill('#auUser','saif_1');await pg.fill('#auPass','secret12');await pg.wait_for_timeout(600);await pg.click('#auGo');await pg.wait_for_timeout(900)
     return pg
 async def start(pg,fast=True):
     await pg.evaluate("ST.speed=.02;ST.confirmTap=false;ST.turnTime=30;ST.confirmAns=false;ST.opps=3")

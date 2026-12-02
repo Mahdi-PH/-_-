@@ -85,7 +85,7 @@ const GOV={n:0,slow:0,cool:0};
 function gfxSample(dt,gap){if(dt>400||AUTO_GFX>=3||ST.perf)return;if(GOV.cool>0){GOV.cool--;return;}GOV.n++;if(dt>gap*1.35+4)GOV.slow++;
  if(GOV.n>=50){if(GOV.slow>=30){AUTO_GFX++;try{localStorage.setItem('kc-autogfx',AUTO_GFX);}catch(e){}PERF.auto=AUTO_GFX;GOV.cool=40;if(G)G.motes=null;}GOV.n=GOV.slow=0;}}
 ['pointerdown','pointermove','wheel','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=performance.now();},{passive:true}));
-function modalOpen(){return['qmodal','setModal','helpModal','statsModal','endModal','tribeModal','roomModal','lbModal','akModal'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden;})||!!document.getElementById('layEd');}
+function modalOpen(){return['qmodal','setModal','helpModal','statsModal','endModal','tribeModal','roomModal','lbModal','akModal','acModal'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden;})||!!document.getElementById('layEd');}
 setInterval(()=>{document.documentElement.classList.toggle('lite',psOn()||modalOpen());},400);
 function frame(t){requestAnimationFrame(frame);if(!G||G.demo||document.hidden)return;
  if(modalOpen()){PERF.skipped++;return;}
