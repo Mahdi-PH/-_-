@@ -21,17 +21,23 @@ CHAT.stk=[['sk_crown','👑','👑'],['sk_fire','🔥🔥','🔥🔥'],['sk_thin
 const RW={s:null,busy:false,tab:'rw',sel:null,pend:{}};
 const rwOwned=()=>RW.s?RW.s.owned||[]:[];
 const rwEq=()=>RW.s&&RW.s.equipped||{};
-const FRAME_CLS={frame_bronze:'fr-bronze',frame_silver:'fr-silver',frame_silver_anim:'fr-silver fr-anim',frame_gold:'fr-gold',frame_gold_anim:'fr-gold fr-anim',frame_legend:'fr-legend fr-anim'};
+// levels 25-100: illustrated crowned frames (artwork, each with its own animated glow); level 10 keeps the bronze ring
+const FRAME_CLS={frame_bronze:'fr-bronze',frame_silver:'fr-img fr-blue',frame_silver_anim:'fr-img fr-green',frame_gold:'fr-img fr-purple',frame_gold_anim:'fr-img fr-red',frame_legend:'fr-img fr-white'};
+const FR_IMG={frame_silver:'__ASSET_rw_fr_blue__',frame_silver_anim:'__ASSET_rw_fr_green__',frame_gold:'__ASSET_rw_fr_purple__',frame_gold_anim:'__ASSET_rw_fr_red__',frame_legend:'__ASSET_rw_fr_white__'};
+const FR_URL={};(function(){const css=[];for(const it in FR_IMG){const u=FR_URL[it]=kcBlobUrl(FR_IMG[it]),c=FRAME_CLS[it].split(' ')[1];css.push('.av.'+c+'::before,.av.'+c+'::after{background-image:url("'+u+'")}');}
+ const st=document.createElement('style');st.id='frImgCss';st.textContent=css.join('\n');document.head.appendChild(st);})();
 const frameCls=it=>FRAME_CLS[it]||'';
-function rwApplyFrame(el,it){if(!el)return;el.classList.remove('fr-bronze','fr-silver','fr-gold','fr-legend','fr-anim');const c=frameCls(it);if(c)c.split(' ').forEach(x=>el.classList.add(x));}
+function rwApplyFrame(el,it){if(!el)return;el.classList.remove('fr-bronze','fr-silver','fr-gold','fr-legend','fr-anim','fr-img','fr-blue','fr-green','fr-purple','fr-red','fr-white');const c=frameCls(it);if(c)c.split(' ').forEach(x=>el.classList.add(x));}
 async function rwRefresh(){if(!Profile.exists())return null;try{await trInit();if(TR.off&&KC_ONLINE)throw 0;const b=TR.off?LocalBackend:NB;RW.s=await b.rewardsState();}catch(e){RW.s=null;}rwBadge();rwApplyFrame($('#mAv'),rwEq().frame);return RW.s;}
 const rwB=async()=>{await trInit();if(TR.off){const e=BErr('off');e.detail=TR.err;throw e;}return NB;};
 function rwAvail(){const s=RW.s;if(!s)return[];return PRG.REWARDS.filter(r=>PRG.rewardState(r,s.level,s.claimed)==='available');}
 function rwBadge(){const b=$('#mProfile');if(!b)return;let d=$('#mProfile .rwdot');if(!d){d=document.createElement('i');d.className='rwdot';d.hidden=true;d.title=t('rw_dot');b.appendChild(d);}d.hidden=!rwAvail().length;}
 // --- item previews ---
 // artwork icons for the late milestones (replace previews that duplicated free avatars: lion frames, crown, castle)
-const RW_IMG={frame_legend:'__ASSET_rw_medallion__',castle_throne:'__ASSET_rw_blue_gem__',frame_gold_anim:'__ASSET_rw_royal_scroll__',frame_gold:'__ASSET_rw_treasure_chest__'};
-function rwIcon(it,size){size=size||34;const k=PRG.ITEMS[it][0];if(RW_IMG[it])return'<img class="rwimg" src="'+RW_IMG[it]+'" width="'+size+'" height="'+size+'" alt="">';
+const RW_IMG={badge_100:'__ASSET_rw_medallion__',castle_throne:'__ASSET_rw_blue_gem__',entry_royal:'__ASSET_rw_royal_scroll__',badge_50:'__ASSET_rw_treasure_chest__'};
+function rwIcon(it,size){size=size||34;const k=PRG.ITEMS[it][0];
+ if(FR_URL[it])return'<span class="rwfri" style="--s:'+size+'px"><img src="'+FR_URL[it]+'" alt="">'+(it==='frame_legend'?'<img class="rwfin" src="'+RW_IMG.badge_100+'" alt="">':'')+'</span>';
+ if(RW_IMG[it])return'<img class="rwimg" src="'+RW_IMG[it]+'" width="'+size+'" height="'+size+'" alt="">';
  if(it==='castle_banner')return'<span class="rwic k-castle" style="--s:'+size+'px">🎌</span>';
  if(k==='avatar'){const ix=+Object.keys(PRG.AV_ITEM).find(i=>PRG.AV_ITEM[i]===it);return avOf(ix,size);}
  if(k==='frame')return'<span class="av '+frameCls(it)+'" style="--s:'+size+'px;--avbg:linear-gradient(135deg,#2a74e8,#0d3f9e)">'+AVATARS[0][0]+'</span>';

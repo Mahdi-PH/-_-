@@ -9,12 +9,12 @@ const PRG=(()=>{
  const titleOf=l=>{let r=TITLES[0];TITLES.forEach(x=>{if(l>=x[0])r=x;});return{ar:r[1],en:r[2]};};
  // level reward track (data-driven; mirrors the level_rewards table on the server). Titles stay automatic (TITLES).
  const ITEMS={av_tiger:['avatar','صورة «النمر»','Avatar “Tiger”'],frame_bronze:['frame','إطار برونزي','Bronze frame'],chat_pack1:['chat','عبارات دردشة جديدة','Quick-chat phrases pack'],
-  flag_royal:['flag','علم ملكي على أراضيك','Royal flag on your lands'],frame_silver:['frame','إطار فضي','Silver frame'],av_knight:['avatar','صورة «الفارس المدرّع»','Avatar “Armored Knight”'],
-  win_fireworks:['win','ألعاب نارية ذهبية عند الفوز','Golden victory fireworks'],frame_silver_anim:['frame','إطار فضي متحرك','Animated silver frame'],bg_palace:['bg','خلفية بطاقة «القصر»','Card background “Palace”'],
+  flag_royal:['flag','علم ملكي على أراضيك','Royal flag on your lands'],frame_silver:['frame','إطار «الياقوت الأزرق»','Sapphire frame'],av_knight:['avatar','صورة «الفارس المدرّع»','Avatar “Armored Knight”'],
+  win_fireworks:['win','ألعاب نارية ذهبية عند الفوز','Golden victory fireworks'],frame_silver_anim:['frame','إطار «الزمرّد»','Emerald frame'],bg_palace:['bg','خلفية بطاقة «القصر»','Card background “Palace”'],
   av_dragon:['avatar','صورة «التنين الذهبي»','Avatar “Golden Dragon”'],badge_50:['badge','شارة المستوى 50','Level 50 badge'],chat_stickers:['chat','ملصقات دردشة','Chat sticker pack'],
-  castle_banner:['castle','مظهر القلعة «الراية الملكية»','Castle skin “Royal Banner”'],frame_gold:['frame','إطار ذهبي','Gold frame'],cap_sparks:['cap','شرارات عند الاستيلاء','Capture sparks effect'],
-  bg_stars:['bg','خلفية بطاقة «سماء النجوم»','Card background “Starry Sky”'],av_phoenix:['avatar','صورة «العنقاء»','Avatar “Phoenix”'],frame_gold_anim:['frame','إطار ذهبي متحرك','Animated gold frame'],
-  castle_throne:['castle','مظهر القلعة «العرش الذهبي»','Castle skin “Golden Throne”'],entry_royal:['entry','دخول ملكي للمباراة','Royal match entry'],frame_legend:['frame','إطار «قلاع المعرفة» الأسطوري','Legendary “Qilaa” frame'],badge_100:['badge','شارة المستوى 100','Level 100 badge']};
+  castle_banner:['castle','مظهر القلعة «الراية الملكية»','Castle skin “Royal Banner”'],frame_gold:['frame','إطار «الجمشت الملكي»','Royal Amethyst frame'],cap_sparks:['cap','شرارات عند الاستيلاء','Capture sparks effect'],
+  bg_stars:['bg','خلفية بطاقة «سماء النجوم»','Card background “Starry Sky”'],av_phoenix:['avatar','صورة «العنقاء»','Avatar “Phoenix”'],frame_gold_anim:['frame','إطار «العرش القرمزي»','Crimson Throne frame'],
+  castle_throne:['castle','مظهر القلعة «العرش الذهبي»','Castle skin “Golden Throne”'],entry_royal:['entry','دخول ملكي للمباراة','Royal match entry'],frame_legend:['frame','إطار «الأسطورة المجنّح»','Winged Legend frame'],badge_100:['badge','شارة المستوى 100','Level 100 badge']};
  const TRACK=[[5,['av_tiger']],[10,['frame_bronze']],[15,['chat_pack1']],[20,['flag_royal']],[25,['frame_silver']],[30,['av_knight']],[35,['win_fireworks']],[40,['frame_silver_anim']],[45,['bg_palace']],[50,['av_dragon','badge_50']],
   [55,['chat_stickers']],[60,['castle_banner']],[65,['frame_gold']],[70,['cap_sparks']],[75,['bg_stars']],[80,['av_phoenix']],[85,['frame_gold_anim']],[90,['castle_throne']],[95,['entry_royal']],[100,['frame_legend','badge_100']]];
  const REWARDS=TRACK.map(([lv,items])=>{const ti=TITLES.find(x=>x[0]===lv);const nm=k=>items.map(i=>ITEMS[i][k]);
