@@ -36,7 +36,7 @@ jobs:
           psql "$DB" -tAc "select 'kc functions: '||count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where nspname='public' and proname like 'kc_%'"
       - name: Probe online features
         if: env.SKIP != '1'
-        run: sleep 5 && bash tests/online/api_probe.sh && bash tests/online/ranked_pair.sh
+        run: sleep 5 && bash tests/online/api_probe.sh && bash tests/online/ranked_pair.sh && bash tests/online/account_probe.sh
       - name: Remove test accounts
         if: always() && env.SKIP != '1'
         run: |

@@ -9,8 +9,10 @@ async def boot(b,name,user):
     try: await pg.click('#ktw',timeout=3000)
     except Exception: pass
     await pg.wait_for_timeout(1500)
-    await pg.fill('#pfName',name);await pg.fill('#pfUser',user);await pg.wait_for_timeout(1500)
-    await pg.select_option('#pfCountry','IQ');await pg.click('#pfSave');await pg.wait_for_timeout(5000)
+    # first launch now shows the create-account / log-in screen (username + password)
+    await pg.fill('#auName',name);await pg.fill('#auUser',user);await pg.fill('#auPass','Probe-pass-1');await pg.wait_for_timeout(1500)
+    await pg.select_option('#auCountry','IQ');await pg.click('#auGo');await pg.wait_for_timeout(6000)
+    print('create',user,'-> menu:',await pg.is_visible('#menu'),'| msg:',await pg.inner_text('#auMsg') if await pg.is_visible('#auMsg') else '')
     return pg,errs
 async def main():
     async with async_playwright() as p:
@@ -73,6 +75,33 @@ async def main():
         await A.evaluate("$('#qmodal').hidden=true;G.q=null;ask(pickQ(1),{mode:'claim'}).catch(()=>{});0");await A.wait_for_timeout(800)
         await A.click('#pFifty');await A.click('#pFifty');await A.wait_for_timeout(3000);print('fifty needs 2 (bal 0):',await st())
         print('server wallet:',await A.evaluate("NB.wallet().then(w=>JSON.stringify([w.balance,w.tools.fifty,w.tools.skip,w.daily.day]))"))
-        print('errors A',[e for e in ea if 'favicon' not in e][:8]);print('errors B',[e for e in eb if 'favicon' not in e][:8])
+        # ---- accounts: log in to A's account from a second "device" (fresh browser context) ----
+        a_uid=await A.evaluate("NB.uid()");a_user=await A.evaluate("Profile.data.user");a_xp=await A.evaluate("NB.me().then(m=>m.xp)")
+        print('A secured:',await A.evaluate("NB.accountState().then(s=>JSON.stringify(s))"),'kc-acct',await A.evaluate("localStorage.getItem('kc-acct')"))
+        ctx=await b.new_context(viewport={'width':844,'height':390});C=await ctx.new_page();ec=[];C.on('pageerror',lambda e:ec.append(str(e)))
+        await C.add_init_script('window.__kcNoAuto=1');await C.goto(URL);await C.wait_for_timeout(2500)
+        try: await C.click('#ktw',timeout=3000)
+        except Exception: pass
+        await C.wait_for_timeout(1500);await C.click('#auTLogin')
+        await C.fill('#auLU',a_user);await C.fill('#auLP','wrong-pass');await C.click('#auGo');await C.wait_for_timeout(3500)
+        print('C wrong password ->',await C.inner_text('#auMsg'))
+        await C.fill('#auLP','Probe-pass-1');await C.click('#auGo');await C.wait_for_timeout(9000)
+        print('C login -> menu:',await C.is_visible('#menu'),'| same uid:',await C.evaluate("NB.uid()")==a_uid,'| name:',await C.evaluate("Profile.data.name"),'| xp same:',await C.evaluate("NB.me().then(m=>m.xp)")==a_xp)
+        # change password on C, log out, log back in with the new one
+        await C.click('#mProfile');await C.wait_for_timeout(1500);await C.click('#pfEdT');await C.wait_for_timeout(800)
+        await C.evaluate("document.querySelector('.acdet').open=true");await C.fill('.acbox [data-ac=old]','Probe-pass-1');await C.fill('.acbox [data-ac=new]','Probe-pass-2')
+        await C.click('.acbox [data-ac=chg]');await C.wait_for_timeout(2500);print('C change password ->',await C.inner_text('.acbox [data-ac=msg]'))
+        await C.click('.acbox [data-ac=out]');await C.click('.acbox [data-ac=out]');await C.wait_for_timeout(5000)
+        print('C logged out -> account screen:',await C.is_visible('#auth'),'| profile cleared:',await C.evaluate("!localStorage.getItem('qk-profile')"))
+        await C.click('#auTLogin');await C.fill('#auLU',a_user);await C.fill('#auLP','Probe-pass-1');await C.click('#auGo');await C.wait_for_timeout(3500)
+        print('C old password after change ->',await C.inner_text('#auMsg'))
+        await C.fill('#auLP','Probe-pass-2');await C.click('#auGo');await C.wait_for_timeout(9000)
+        print('C login new password -> menu:',await C.is_visible('#menu'),'| same uid:',await C.evaluate("NB.uid()")==a_uid)
+        # username uniqueness from the server: B's name is taken for a new account
+        ctx2=await b.new_context(viewport={'width':844,'height':390});D=await ctx2.new_page();await D.add_init_script('window.__kcNoAuto=1');await D.goto(URL);await D.wait_for_timeout(2500)
+        try: await D.click('#ktw',timeout=3000)
+        except Exception: pass
+        await D.wait_for_timeout(1500);await D.fill('#auUser',await B.evaluate("Profile.data.user"));await D.wait_for_timeout(2500);print('D taken username ->',await D.inner_text('#auUserMsg'))
+        print('errors A',[e for e in ea if 'favicon' not in e][:8]);print('errors B',[e for e in eb if 'favicon' not in e][:8]);print('errors C',ec[:5])
         await b.close()
 asyncio.run(main())

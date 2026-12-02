@@ -466,3 +466,83 @@ begin
 end $$;
 grant execute on function kc_rewards_state(), kc_claim_level_reward(int,uuid), kc_equip(text,text), kc_cosmetics(uuid[]) to authenticated;
 revoke execute on function kc_owned(uuid) from public, authenticated;
+
+-- ===== Accounts (phase 7): username + password login =====
+-- A player starts as an anonymous Supabase user. Securing the account stores a bcrypt password on that SAME auth user,
+-- with the login address <username>@players.invalid (".invalid" is a reserved TLD: never routable, no mail is ever sent),
+-- so every bit of progress stays on the same uid. Logging in goes through Supabase Auth itself (rate-limited, issues the
+-- session) with that address + password. Project setting "Confirm email" can stay on: no email is involved.
+create extension if not exists pgcrypto with schema extensions;
+create or replace function kc_login_email(p_username text) returns text language sql immutable as $$ select lower(p_username)||'@players.invalid' $$;
+create or replace function kc_username_free(p_username text) returns boolean language sql stable security definer set search_path=public as $$
+  select lower(coalesce(p_username,'')) ~ '^[a-z][a-z0-9_]{2,15}$'
+     and not exists(select 1 from profiles where lower(username)=lower(p_username) and uid is distinct from auth.uid()) $$;
+create or replace function kc_is_secured(p_uid uuid) returns boolean language sql stable security definer set search_path=public as $$
+  select coalesce((select coalesce(encrypted_password,'')<>'' from auth.users where id=p_uid),false) $$;
+create or replace function kc_account_state() returns jsonb language plpgsql stable security definer set search_path=public as $$
+declare me uuid:=auth.uid();
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  return jsonb_build_object('secured',kc_is_secured(me),'login',(select username from profiles where uid=me));
+end $$;
+create or replace function kc_account_secure(p_password text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); un text; cur text;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if p_password is null or length(p_password)<6 or length(p_password)>72 then return jsonb_build_object('ok',false,'error','weak'); end if;
+  select username into un from profiles where uid=me;
+  if un is null then return jsonb_build_object('ok',false,'error','noprofile'); end if;
+  select encrypted_password into cur from auth.users where id=me for update;
+  if not found then return jsonb_build_object('ok',false,'error','noauth'); end if;
+  if coalesce(cur,'')<>'' then return jsonb_build_object('ok',false,'error','already','login',un); end if;
+  if exists(select 1 from auth.users where lower(email)=kc_login_email(un) and id<>me) then return jsonb_build_object('ok',false,'error','taken'); end if;
+  update auth.users set email=kc_login_email(un), encrypted_password=extensions.crypt(p_password, extensions.gen_salt('bf',10)),
+      email_confirmed_at=coalesce(email_confirmed_at,now()), is_anonymous=false,
+      confirmation_token=coalesce(confirmation_token,''), recovery_token=coalesce(recovery_token,''),
+      email_change_token_new=coalesce(email_change_token_new,''), email_change=coalesce(email_change,''),
+      raw_app_meta_data=coalesce(raw_app_meta_data,'{}'::jsonb)||'{"provider":"email","providers":["email"]}'::jsonb, updated_at=now()
+    where id=me;
+  return jsonb_build_object('ok',true,'login',un);
+end $$;
+create table if not exists account_pw_fails(uid uuid primary key references auth.users on delete cascade, n int not null default 0, since timestamptz not null default now());
+alter table account_pw_fails enable row level security;
+create or replace function kc_account_password(p_old text, p_new text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); cur text; f account_pw_fails;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if p_new is null or length(p_new)<6 or length(p_new)>72 then return jsonb_build_object('ok',false,'error','weak'); end if;
+  select encrypted_password into cur from auth.users where id=me for update;
+  if coalesce(cur,'')='' then return jsonb_build_object('ok',false,'error','notsecured'); end if;
+  select * into f from account_pw_fails where uid=me;
+  if f.n>=5 and f.since>now()-interval '15 minutes' then return jsonb_build_object('ok',false,'error','rate'); end if;
+  if extensions.crypt(coalesce(p_old,''),cur)<>cur then
+    insert into account_pw_fails(uid,n,since) values(me,1,now())
+      on conflict(uid) do update set n=case when account_pw_fails.since<now()-interval '15 minutes' then 1 else account_pw_fails.n+1 end,
+                                     since=case when account_pw_fails.since<now()-interval '15 minutes' then now() else account_pw_fails.since end;
+    return jsonb_build_object('ok',false,'error','wrong');
+  end if;
+  delete from account_pw_fails where uid=me;
+  update auth.users set encrypted_password=extensions.crypt(p_new, extensions.gen_salt('bf',10)), updated_at=now() where id=me;
+  return jsonb_build_object('ok',true);
+end $$;
+-- profile save: server-side username rules + uniqueness; a secured account's login follows its username
+create or replace function kc_save_profile(p_name text, p_username text, p_av int) returns profiles language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); r profiles; av int:=coalesce(p_av,0); un text:=lower(coalesce(p_username,''));
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if un !~ '^[a-z][a-z0-9_]{2,15}$' then raise exception 'bad_username' using errcode='22023'; end if;
+  if length(trim(coalesce(p_name,'')))<1 then raise exception 'bad_name' using errcode='22023'; end if;
+  if exists(select 1 from profiles where lower(username)=un and uid<>me) then raise exception 'duplicate username' using errcode='23505'; end if;
+  if av<0 or av>15 or (kc_av_item(av) is not null and not (kc_av_item(av)=any(kc_owned(me)))) then av:=0; end if;
+  insert into profiles(uid,name,username,av,seen,season_id) values(me,left(trim(p_name),14),un,av,now(),kc_season())
+  on conflict(uid) do update set name=excluded.name, username=excluded.username, av=excluded.av, seen=now()
+  returning * into r;
+  if kc_is_secured(me) then
+    if exists(select 1 from auth.users where lower(email)=kc_login_email(un) and id<>me) then raise exception 'duplicate login' using errcode='23505'; end if;
+    update auth.users set email=kc_login_email(un), updated_at=now() where id=me and email is distinct from kc_login_email(un);
+  end if;
+  return r;
+end $$;
+revoke execute on function kc_is_secured(uuid) from public, anon, authenticated;
+grant execute on function kc_account_state(), kc_account_secure(text), kc_account_password(text,text), kc_save_profile(text,text,int) to authenticated;
+grant execute on function kc_username_free(text) to anon, authenticated;
