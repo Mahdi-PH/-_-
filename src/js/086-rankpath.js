@@ -8,10 +8,10 @@ function rpRender(m){const B=$('#lbBody'),F=$('#lbMe');F.innerHTML='';const r=m.
  const segFill=i=>i<cur?100:i>cur?0:Math.round((r-T[i].min)/(T[i+1].min-T[i].min)*100);
  let path='<div class="rppath">';
  T.forEach((tr,i)=>{const st=!cal?'lock':i<cur?'done':i===cur?'cur':'lock';
-  path+='<div class="rpn '+st+'"><div class="rpe">'+emblemSVG(i,i===cur&&cal?I.rt.div:0,46)+(st==='done'?'<i class="rpok">✓</i>':'')+'</div><b>'+esc(LANG==='en'?tr.en:tr.ar)+'</b><small>'+esc(t('rp_from',tr.min))+'</small></div>';
+  path+='<div class="rpn '+st+'"><div class="rpe">'+emblemSVG(i,i===cur&&cal?I.rt.div:0,70)+(st==='done'?'<i class="rpok">✓</i>':'')+'</div><b>'+esc(LANG==='en'?tr.en:tr.ar)+'</b><small>'+esc(t('rp_from',tr.min))+'</small></div>';
   if(i<T.length-1)path+='<div class="rpl"><span style="width:'+(cal?segFill(i):0)+'%"></span></div>';});
  path+='</div>';
- const card='<div class="rpcard">'+emblemSVG(cur,cal?I.rt.div:0,64)+'<div class="rpmid"><small>'+esc(t('rp_now'))+'</small><b><bdi>'+esc(PRG.rankName(I.rt,LANG))+'</bdi> <em>'+r+'</em></b>'+
+ const card='<div class="rpcard">'+emblemSVG(cur,cal?I.rt.div:0,88)+'<div class="rpmid"><small>'+esc(t('rp_now'))+'</small><b><bdi>'+esc(PRG.rankName(I.rt,LANG))+'</bdi> <em>'+r+'</em></b>'+
   (I.hi==null?'<span class="rpneed top">'+esc(t('rp_top'))+'</span>':'<div class="rpbar"><span style="width:'+I.pct+'%"></span><i>'+I.lo+'</i><i>'+I.hi+'</i></div><span class="rpneed">'+t('rp_need',I.need,'<bdi>'+esc(PRG.rankName(I.next,LANG))+'</bdi>')+'</span>')+
   (cal?'':'<small class="rpwarn">'+esc(t('rp_uncal',n,PRG.CAL))+'</small>')+'</div></div>';
  B.innerHTML=card+path+'<p class="tdemo">'+esc(t('rp_divs'))+' · '+esc(t('rp_reward'))+'</p>';

@@ -859,7 +859,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 @media (prefers-reduced-motion:reduce){.drc.now,.akdot,.aktag.on{animation:none}}
 
 /* ===== rank progression path ===== */
-.rpcard{display:flex;align-items:center;gap:12px;margin:0 14px 8px;padding:8px 12px;border-radius:14px;border:2px solid var(--g3,#d4a017);background:linear-gradient(#173f75,#0b2552)}
+.rpcard{display:flex;align-items:center;gap:12px;margin:0 14px 8px;padding:4px 12px;border-radius:14px;border:2px solid var(--g3,#d4a017);background:linear-gradient(#173f75,#0b2552)}
 .rpmid{display:grid;gap:3px;min-width:0;flex:1}.rpmid small{opacity:.75;font-size:.7rem}.rpmid b{font-size:1rem}.rpmid em{font-style:normal;color:#ffe28a}
 .rpbar{position:relative;height:12px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);overflow:hidden}
 .rpbar span{position:absolute;top:0;bottom:0;inset-inline-start:0;background:linear-gradient(90deg,#d99a1e,#ffe28a);border-radius:999px;transition:width .6s ease}
@@ -869,7 +869,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 .rppath{display:flex;align-items:center;gap:0;padding:6px 14px 4px;overflow-x:auto;scrollbar-width:thin}
 .rpn{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:clamp(70px,13vw,96px);text-align:center}
 .rpn b{font-size:.74rem}.rpn small{font-size:.62rem;opacity:.7}
-.rpe{position:relative;display:grid;place-items:center;width:56px;height:56px;border-radius:50%}
+.rpe{position:relative;display:grid;place-items:center;width:78px;height:80px;border-radius:50%}
 .rpn.lock .rpe{filter:grayscale(1) brightness(.6);opacity:.65}.rpn.lock b{opacity:.6}
 .rpn.done .rpe{background:radial-gradient(circle,rgba(255,215,90,.28),transparent 70%)}
 .rpn.cur .rpe{background:radial-gradient(circle,rgba(255,226,138,.5),transparent 70%);animation:rpGlow 2s ease-in-out infinite}
@@ -878,7 +878,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 .rpl{flex:1 0 18px;min-width:18px;height:6px;margin-bottom:28px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden}
 .rpl span{display:block;height:100%;background:linear-gradient(90deg,#d99a1e,#ffe28a)}
 @keyframes rpGlow{50%{box-shadow:0 0 22px rgba(255,215,90,.7)}}
-@media (max-height:340px){.rpn small,.rpwarn{display:none}.rppath{padding-top:0}.rpmid{gap:1px}.rpcard{padding:4px 10px;margin-bottom:4px}.rpcard svg{width:44px;height:44px}.rpe{width:44px;height:44px}.rpe svg{width:38px;height:38px}#lbBody .tdemo{display:none}}
+@media (max-height:340px){.rpn small,.rpwarn{display:none}.rppath{padding-top:0}.rpmid{gap:1px}.rpcard{padding:4px 10px;margin-bottom:4px}.rpe{width:60px;height:62px}.rpe .emblem.rkb{zoom:.8}.rpcard .emblem.rkb{zoom:.75}#lbBody .tdemo{display:none}}
 @media (prefers-reduced-motion:reduce){.rpn.cur .rpe{animation:none}}
 /* quick-chat panel: stay vertically centred (translate is separate from the open animation's transform) */
 .chatPanel{top:50%!important;bottom:auto!important;transform:none;translate:0 -50%;max-height:calc(100vh - 24px)!important;transform-origin:center right}
@@ -1043,6 +1043,19 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 .pn .pav .av.fr-img{--fk:.72}
 .pn .pav:has(.fr-img){margin-inline-end:calc(var(--s,34px)*.5)}
 .pn .pav:has(.fr-img) .emb{z-index:4}
+
+/* ---- rank badges (artwork + live localized name on the label plate) ---- */
+.emblem.rkb{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-start;width:var(--s);height:var(--h);flex:none;overflow:visible;vertical-align:middle}
+.rkbi{position:relative;display:block;width:var(--iw);height:var(--ih);flex:none}
+.rkbi img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.rkbn{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:900;line-height:1;white-space:nowrap;color:#fff;letter-spacing:0;
+ text-shadow:0 1px 0 rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.7),0 0 1px rgba(0,0,0,.9);pointer-events:none;overflow:hidden}
+.rkbn[lang=en]{letter-spacing:.02em}
+.rkbn>span{display:inline-block;transform-origin:center}
+.rkb0 .rkbn{color:#ffe7c7}.rkb1 .rkbn{color:#f4f7ff}.rkb2 .rkbn{color:#fff3b8}.rkb3 .rkbn{color:#f3e6ff}.rkb4 .rkbn{color:#e8fbff}.rkb5 .rkbn{color:#fff0c2}
+.rkpips{display:flex;gap:calc(var(--s)*.06);margin-top:calc(var(--h)*.02)}
+.rkpips i{width:calc(var(--s)*.085);height:calc(var(--s)*.085);transform:rotate(45deg);background:rgba(255,255,255,.25);border:1px solid rgba(0,0,0,.45)}
+.rkpips i.on{background:linear-gradient(135deg,#fff6c8,#e0b030)}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>

@@ -4,26 +4,20 @@ Object.assign(I18N.en,{mode_rk:'Ranked',rk_find:'Find match',rk_cancel:'Cancel s
 // ---------- six original rank emblems (inline SVG; one shield family, ornament grows with rank) ----------
 let _eb=0;
 const EBM=[['#f0b27a','#8a4a1c','#5b2f10'],['#fafbff','#96a1b5','#59647a'],['#fff0a0','#d4a017','#8a5a00'],['#effcff','#6ec3de','#2f6f8f'],['#d6f4ff','#4f93e8','#2446a8'],['#fff3b0','#e0b030','#b3261e']];
-function emblemSVG(tier,div,size){tier=Math.max(0,Math.min(5,tier|0));const s=size||48,id='eb'+(++_eb),m=EBM[tier],S='M50 16 L88 28 V64 C88 88 69 104 50 114 C31 104 12 88 12 64 V28 Z';
- const g=(n,a,b,v)=>'<linearGradient id="'+id+n+'" x1="0" y1="0" x2="'+(v?0:1)+'" y2="'+(v?1:1)+'"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>';
- let defs=g('m',m[0],m[1],1)+g('d',m[1],m[2],1)+'<linearGradient id="'+id+'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17407f"/><stop offset="1" stop-color="#071a3d"/></linearGradient>';
- const M='url(#'+id+'m)',D='url(#'+id+'d)',N='url(#'+id+'n)';let back='',front='';
- const wing=(k)=>'<g transform="'+(k?'translate(100 0) scale(-1 1)':'')+'"><path d="M13 36 C-4 28 -12 52 -4 76 C2 62 8 56 14 58Z" fill="'+M+'" stroke="'+m[2]+'" stroke-width="1.5"/><path d="M12 46 C2 44 -2 56 2 68 C5 60 9 56 12 56Z" fill="'+D+'"/>'+(tier>=3?'<path d="M14 30 C0 18 -14 34 -12 58 C-8 46 -2 40 8 40Z" fill="'+M+'" stroke="'+m[2]+'" stroke-width="1.5"/>':'')+'</g>';
- const crown='<path d="M33 26 L35 7 L43 15 L50 3 L57 15 L65 7 L67 26 Z" fill="'+M+'" stroke="'+m[2]+'" stroke-width="2" stroke-linejoin="round"/><rect x="33" y="22" width="34" height="5" rx="1.5" fill="'+D+'"/>'+(tier>=3?'<circle cx="50" cy="15" r="3.6" fill="'+(tier>=4?'#7fe3ff':'#4aa8ff')+'" stroke="#fff" stroke-width=".8"/>':'<circle cx="50" cy="15" r="2" fill="#fff6c8"/>');
- const spikes=[[26,30,30,6,36,26],[44,22,50,0,56,22],[64,26,70,6,74,30]].map(p=>'<path d="M'+p[0]+' '+p[1]+' L'+p[2]+' '+p[3]+' L'+p[4]+' '+p[5]+'Z" fill="'+M+'" stroke="'+m[2]+'" stroke-width="1.5" stroke-linejoin="round"/>').join('');
- const castle='<path d="M32 84 V58 h7 v5 h5 v-5 h12 v5 h5 v-5 h7 v26 Z" fill="'+M+'" stroke="'+m[2]+'" stroke-width="1.6" stroke-linejoin="round"/><path d="M46 84 v-9 a4 4 0 0 1 8 0 v9Z" fill="'+m[2]+'"/>';
- const crystal='<g class="eb-anim eb-glow"><polygon points="50,44 68,62 50,96 32,62" fill="url(#'+id+'m)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><polygon points="50,44 59,62 50,96 41,62" fill="#ffffff" opacity=".35"/><path d="M32 62 H68 M41 62 L50 44 L59 62" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8"/></g>';
- const book='<path d="M34 90 Q42 86 50 90 Q58 86 66 90 V97 Q58 93 50 97 Q42 93 34 97Z" fill="#fff6dc" stroke="'+m[2]+'" stroke-width="1.2"/>';
- let laurel='';if(tier===5){for(let i=0;i<8;i++){const a=i/7,y=100-a*64,x=14-Math.sin(a*1.6)*10-(a>.85?0:0),r=-20-a*60;laurel+='<ellipse cx="'+(x)+'" cy="'+y+'" rx="3.2" ry="8" transform="rotate('+(r)+' '+x+' '+y+')" fill="'+M+'" stroke="'+m[2]+'" stroke-width=".8"/><ellipse cx="'+(100-x)+'" cy="'+y+'" rx="3.2" ry="8" transform="rotate('+(-r)+' '+(100-x)+' '+y+')" fill="'+M+'" stroke="'+m[2]+'" stroke-width=".8"/>';}}
- if(tier===5)back+='<circle cx="50" cy="66" r="52" fill="#ffd24a" opacity=".16" class="eb-anim eb-glow"/>'+laurel;
- if(tier===4)back+='<circle cx="50" cy="66" r="48" fill="#6fd6ff" opacity=".18" class="eb-anim eb-glow"/>';
- if(tier>=1&&tier<=3)back+=wing(0)+wing(1);
- if(tier===4)back+='<path d="M10 40 L-6 56 L8 62Z M90 40 L106 56 L92 62Z M8 70 L-4 86 L12 82Z M92 70 L104 86 L88 82Z" fill="'+M+'" stroke="'+m[2]+'" stroke-width="1.4" stroke-linejoin="round"/>';
- if(tier===2||tier===3||tier===5)front+=crown;if(tier===4)front+=spikes;
- const body='<path d="'+S+'" fill="'+M+'" stroke="'+m[2]+'" stroke-width="2.5" stroke-linejoin="round"/><path d="'+S+'" transform="translate(50 66) scale(.8) translate(-50 -66)" fill="'+N+'"/>'+(tier>=3?'<circle cx="19" cy="40" r="3" fill="#7fe3ff" stroke="#fff" stroke-width=".7"/><circle cx="81" cy="40" r="3" fill="#7fe3ff" stroke="#fff" stroke-width=".7"/>':'')+(tier===4?crystal:castle)+(tier===5?book:'');
- let sp='';if(tier===5)sp=[[16,22],[84,26],[8,70],[92,74],[50,6]].map((p,i)=>'<circle class="eb-anim eb-spark" style="animation-delay:'+(i*.45)+'s" cx="'+p[0]+'" cy="'+p[1]+'" r="1.8" fill="#fff6b0"/>').join('');
- let pips='';if(div>0&&s>=30){for(let i=0;i<3;i++)pips+='<path d="M'+(38+i*12)+' 122 l4 4 l-4 4 l-4 -4Z" fill="'+(i<4-div?m[0]:'rgba(255,255,255,.25)')+'" stroke="'+m[2]+'" stroke-width=".8"/>';}
- return'<svg class="emblem" viewBox="-14 0 128 134" width="'+s+'" height="'+Math.round(s*134/128)+'" role="img" aria-label="'+TIERS_AR[tier]+'"><defs>'+defs+'</defs>'+back+body+front+sp+pips+'</svg>';}
+// rank badges: illustrated artwork (bronze, silver, gold, platinum, diamond, legendary). The rank name is live, localized text
+// laid over each badge's label plate (never part of the image). The box keeps the old emblem footprint: width = size,
+// height = size*134/128, so every screen keeps its layout; division pips (I-III) sit under the badge as before.
+const RK_IMG=['__ASSET_rw_rk_bronze__','__ASSET_rw_rk_silver__','__ASSET_rw_rk_gold__','__ASSET_rw_rk_platinum__','__ASSET_rw_rk_diamond__','__ASSET_rw_rk_legend__'],RK_URL=RK_IMG.map(kcBlobUrl);
+const RK_PLATE=[[9.47, 92.42, 53.81, 72.59, 0.67], [9.41, 91.37, 56.02, 73.46, 0.6267], [10.15, 90.98, 57.76, 73.99, 0.6333], [10.04, 91.51, 57.24, 74.58, 0.6167], [10.5, 90.5, 57.8, 75.0, 0.65], [14.53, 89.62, 60.34, 76.97, 0.6167]];   // label plate box (percent of the badge image): left, right, top, bottom; then image aspect w/h
+const RK_LABEL={ar:['برونز','فضة','ذهب','بلاتين','ماسي','أسطوري'],en:['Bronze','Silver','Gold','Platinum','Diamond','Legendary']};
+const rkLabel=t=>(RK_LABEL[LANG]||RK_LABEL.ar)[t];
+function emblemSVG(tier,div,size){tier=Math.max(0,Math.min(5,tier|0));const s=size||48,h=Math.round(s*134/128),P=RK_PLATE[tier],pip=div>0&&s>=30,ih=Math.round(pip?h*.86:h),iw=Math.round(ih*P[4]),ph=ih*(P[3]-P[2])/100,
+  nm=rkLabel(tier),en=LANG==='en',pw=iw*(P[1]-P[0])/100*.86,fh=ph*.6,est=fh*(nm.length*(en?.66:.6)+.3),k=pw/est,sx=k<1?Math.max(.7,k):1,fs=fh*Math.min(1,k/sx);
+ let pips='';if(pip){for(let i=0;i<3;i++)pips+='<i class="'+(i<4-div?'on':'')+'"></i>';pips='<span class="rkpips">'+pips+'</span>';}
+ return'<span class="emblem rkb rkb'+tier+'" style="--s:'+s+'px;--h:'+h+'px;--ih:'+ih+'px;--iw:'+iw+'px" role="img" aria-label="'+esc(nm)+'" title="'+esc(nm)+'">'+
+  '<span class="rkbi"><img src="'+RK_URL[tier]+'" alt="" draggable="false">'+
+  (fs>=5?'<b class="rkbn" lang="'+(en?'en':'ar')+'" dir="'+(en?'ltr':'rtl')+'" style="left:'+P[0]+'%;width:'+(P[1]-P[0]).toFixed(2)+'%;top:'+P[2]+'%;height:'+(P[3]-P[2]).toFixed(2)+'%;font-size:'+fs.toFixed(1)+'px"><span'+(sx<1?' style="transform:scaleX('+sx.toFixed(2)+')"':'')+'>'+esc(nm)+'</span></b>':'')+
+  '</span>'+pips+'</span>';}
 const TIERS_AR=['برونز','فضة','ذهب','بلاتين','ماسي','أسطوري'];
 const rkName=rt=>PRG.rankName(rt,LANG);
 // ---------- state ----------
