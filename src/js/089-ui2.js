@@ -30,3 +30,20 @@ const kcCrown=(cls)=>'<img class="kcrown'+(cls?' '+cls:'')+'" src="'+KC_CROWN_UR
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>scan(false));
  setTimeout(()=>{watch();scan(false);},300);
 })();
+// ---- main menu top bar: wide profile card in a gold frame, with the trophy and ARKAN right under it ----
+const KC_TROPHY='<svg class="ktrophy" viewBox="0 0 48 48" aria-hidden="true"><defs>'+
+ '<linearGradient id="ktg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7cf"/><stop offset=".35" stop-color="#ffd45c"/><stop offset=".75" stop-color="#e9a225"/><stop offset="1" stop-color="#a8650e"/></linearGradient>'+
+ '<linearGradient id="ktb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe9ff"/><stop offset=".5" stop-color="#3a9bff"/><stop offset="1" stop-color="#1446a8"/></linearGradient></defs>'+
+ '<path d="M13 11H7.5a1.5 1.5 0 0 0-1.5 1.6c.4 6 3.6 9.6 8.6 10.4M35 11h5.5a1.5 1.5 0 0 1 1.5 1.6c-.4 6-3.6 9.6-8.6 10.4" fill="none" stroke="#7a4606" stroke-width="5" stroke-linecap="round"/>'+
+ '<path d="M13 11H7.5a1.5 1.5 0 0 0-1.5 1.6c.4 6 3.6 9.6 8.6 10.4M35 11h5.5a1.5 1.5 0 0 1 1.5 1.6c-.4 6-3.6 9.6-8.6 10.4" fill="none" stroke="url(#ktg)" stroke-width="2.6" stroke-linecap="round"/>'+
+ '<path d="M12 6h24v9c0 8.3-5.2 14-12 14S12 23.3 12 15z" fill="url(#ktg)" stroke="#7a4606" stroke-width="1.6" stroke-linejoin="round"/>'+
+ '<path d="M15.5 8.5h3v7c0 4.6 1.7 8 4 9.6-4.4-.8-7-4.6-7-9.6z" fill="#fff" opacity=".45"/>'+
+ '<path d="M24 11.5l4.2 4.6L24 20.7l-4.2-4.6z" fill="url(#ktb)" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/>'+
+ '<path d="M21 28.5h6l1 6h-8z" fill="url(#ktg)" stroke="#7a4606" stroke-width="1.4" stroke-linejoin="round"/>'+
+ '<path d="M15 34.5h18l2 6.5H13z" fill="url(#ktg)" stroke="#7a4606" stroke-width="1.6" stroke-linejoin="round"/>'+
+ '<rect x="17.5" y="36.6" width="13" height="2.4" rx="1" fill="#7a4606" opacity=".55"/></svg>';
+function kcTopbar(){const m=$('#menu .mtop'),p=$('#mProfile');if(!m||!p)return;let r=$('#mRight');
+ if(!r){r=document.createElement('div');r.id='mRight';m.insertBefore(r,p);r.appendChild(p);const s=document.createElement('div');s.id='mSub';r.appendChild(s);}
+ const s=$('#mSub'),lb=$('#mLb'),ak=$('#mArk');if(lb&&lb.parentNode!==s)s.appendChild(lb);if(ak&&ak.parentNode!==s)s.appendChild(ak);
+ if(lb&&!lb.__kt){lb.__kt=1;lb.innerHTML=KC_TROPHY;}}
+(function(){const _rm=renderMenu;renderMenu=function(){const r=_rm.apply(this,arguments);kcTopbar();return r;};setTimeout(kcTopbar,0);})();

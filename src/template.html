@@ -1191,10 +1191,37 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app #menu .menubtns .mbtn{min-height:clamp(28px,9.2vh,35px)!important;font-size:clamp(.68rem,3.35vh,.82rem)!important}
 #app #menu .menubtns .mbtn>svg{width:14px;height:14px;padding:5px}
 #app #menu #mPlay{font-size:clamp(1rem,5.4vh,1.32rem)!important}
+
+/* ---- main menu top bar v2 ---- */
+#app #menu .mtop{align-items:flex-start}
+#app #mRight{display:flex;flex-direction:column;gap:6px;width:clamp(210px,30vw,258px);flex:none}
+#app #menu #mProfile.profchip{transform:none!important;width:100%;max-width:none;height:clamp(54px,16.5vh,66px);margin:0;padding:4px 12px 4px 8px;gap:10px;align-items:center;border-radius:18px;
+ border:2.5px solid transparent;background:linear-gradient(180deg,#1d58b8 0%,#103a84 45%,#0a2556 100%) padding-box,linear-gradient(180deg,#fff1b0,#e0a428 45%,#8a5208) border-box;
+ box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 6px 14px rgba(0,0,0,.42),inset 0 0 0 1.5px rgba(255,230,150,.22),inset 0 2px 0 rgba(255,255,255,.18)}
+#app #menu #mProfile .av{--s:clamp(38px,12vh,46px);box-shadow:0 0 0 2px #ffe08a,0 0 0 3.5px #7a4606,0 3px 6px rgba(0,0,0,.4)}
+#app #menu #mProfile .av.fr-img{box-shadow:0 0 0 2px rgba(0,0,0,.55)!important;margin-inline-end:calc(var(--s)*.42)}
+#app #menu #mProfile .pcol{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm best" "us us" "lv lv";align-items:center;column-gap:6px;row-gap:1px;line-height:1.15}
+#app #menu #mProfile #mName{grid-area:nm;font-size:clamp(.8rem,4.1vh,.98rem);font-weight:900;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+#app #menu #mProfile #mUser{grid-area:us;font-size:clamp(.6rem,2.9vh,.7rem);color:#c9d6f2;line-height:1.3}
+#app #menu #mProfile #mBest{grid-area:best;justify-self:end;align-self:center;font-size:clamp(.68rem,3.3vh,.8rem);padding:1px 7px;border-radius:999px;background:rgba(3,14,38,.55);box-shadow:inset 0 0 0 1px rgba(255,212,92,.45);color:#ffd45c}
+#app #menu #mProfile .lvrow{grid-area:lv;display:flex;align-items:center;gap:5px;width:100%;margin-top:2px}
+#app #menu #mProfile .lvrow .xpb{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.16);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+#app #menu #mProfile .lvrow .xpb i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#d99a1e,#ffe28a)}
+#app #mSub{display:flex;gap:8px;align-items:center;width:100%;justify-content:flex-start}
+#app #menu #mSub #mLb{flex:none;margin:0;width:clamp(38px,11.5vh,46px);height:clamp(38px,11.5vh,46px);min-width:0;min-height:0;padding:0;border-radius:13px;display:grid;place-items:center}
+#app #menu #mSub #mLb .ktrophy{width:78%;height:78%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+#app #menu #mSub #mArk{flex:none;margin:0;border:2.5px solid transparent;
+ background:linear-gradient(180deg,#1d58b8,#0a2556) padding-box,linear-gradient(180deg,#fff1b0,#e0a428 45%,#8a5208) border-box;box-shadow:0 4px 0 #061a45,0 6px 12px rgba(0,0,0,.38)}
+#app #menu .mtop #mSound{margin-inline-start:auto}
+/* settings icon: complete round gear */
+#app #mSetTop svg,#app #gearBtn svg{width:58%;height:58%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+
+#app[dir=rtl] #menu #mProfile #mUser{text-align:right}
+#app[dir=ltr] #menu #mProfile #mUser{text-align:left}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>
-<div id="hudTop" class="hud top" hidden><div id="cards" class="cards"></div><button id="gearBtn" class="ibtn rb" data-ia="settings"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.2 5.2-1.7-.4a6.8 6.8 0 0 0-.7-1.7l.9-1.5-2-2-1.5.9a6.8 6.8 0 0 0-1.7-.7L13.1 4h-2.8l-.4 1.7a6.8 6.8 0 0 0-1.7.7l-1.5-.9-2 2 .9 1.5c-.3.5-.5 1.1-.7 1.7l-1.7.4v2.8l1.7.4c.2.6.4 1.2.7 1.7l-.9 1.5 2 2 1.5-.9c.5.3 1.1.5 1.7.7l.4 1.7h2.8l.4-1.7c.6-.2 1.2-.4 1.7-.7l1.5.9 2-2-.9-1.5c.3-.5.5-1.1.7-1.7l1.7-.4z"/></svg></button></div>
+<div id="hudTop" class="hud top" hidden><div id="cards" class="cards"></div><button id="gearBtn" class="ibtn rb" data-ia="settings"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9.58 4.17 L10.21 1.55 L13.79 1.55 L14.42 4.17 L15.83 4.75 L18.12 3.34 L20.66 5.88 L19.25 8.17 L19.83 9.58 L22.45 10.21 L22.45 13.79 L19.83 14.42 L19.25 15.83 L20.66 18.12 L18.12 20.66 L15.83 19.25 L14.42 19.83 L13.79 22.45 L10.21 22.45 L9.58 19.83 L8.17 19.25 L5.88 20.66 L3.34 18.12 L4.75 15.83 L4.17 14.42 L1.55 13.79 L1.55 10.21 L4.17 9.58 L4.75 8.17 L3.34 5.88 L5.88 3.34 L8.17 4.75Z M12 8.6a3.4 3.4 0 1 1 0 6.8a3.4 3.4 0 1 1 0-6.8Z" fill="currentColor"/></svg></button></div>
 <div id="zoomBtns" class="zoom" hidden><button id="zIn" class="ibtn rb" data-ia="zin"><svg viewBox="0 0 24 24"><path d="M10.5 4h3v6.5H20v3h-6.5V20h-3v-6.5H4v-3h6.5z"/></svg></button><button id="zOut" class="ibtn rb" data-ia="zout"><svg viewBox="0 0 24 24"><path d="M4 10.5h16v3H4z"/></svg></button><button id="zFit" class="ibtn rb gold" data-ia="zfit"><svg viewBox="0 0 24 24"><path d="M12 2l1.3 2.7 3 .4-2.2 2.1.5 3L12 8.800 9.400 10.200l.5-3L7.700 5.100l3-.4z" opacity=".0"/><path d="M3 21V10l2.5 1.700V7l2.500 1.700V5l2 1.500L12 4l2 2.500L16 5v3.700L18.500 7v4.700L21 10v11h-5v-5a4 4 0 0 0-8 0v5z"/></svg></button></div>
 <div id="hudBot" class="hud bot" hidden>
 <div class="status" id="status"><i class="sti"><svg viewBox="0 0 24 24"><path d="M12 3 9.500 8 4 9l4 4-1 5.500 5-2.700 5 2.700L16 13l4-4-5.500-1z"/></svg></i><i class="tdot"></i><span id="statusTx"></span><b id="turnClock"></b></div>
