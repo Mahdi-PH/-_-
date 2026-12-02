@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Checks the project's auth settings and the guest -> username/password -> second-device login flow.
+# Guest account -> password set server-side (bcrypt, synthetic login id) -> password login from a "second device".
 set -u
 U=$(grep -o "https://[a-z0-9]*\.supabase\.co" src/js/079-config.js | head -1)
 K=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" src/js/079-config.js | head -1)
 H=(-H "apikey: $K" -H "Content-Type: application/json")
-echo "== settings"; curl -s "$U/auth/v1/settings" "${H[@]}" | python3 -c "import json,sys;d=json.load(sys.stdin);print({k:d.get(k) for k in ['mailer_autoconfirm','phone_autoconfirm','disable_signup']},'anon:',d['external'].get('anonymous_users'),'email:',d['external'].get('email'))"
 R=$RANDOM$RANDOM
-for dom in players.qalaa.app kc.invalid gmail.com; do
-  echo "== guest -> secure with @$dom"
-  T=$(curl -s -X POST "$U/auth/v1/signup" "${H[@]}" -d '{}' | python3 -c "import json,sys;d=json.load(sys.stdin);print(d.get('access_token',''))")
-  [ -z "$T" ] && { echo "anon signup failed"; continue; }
-  E="probeauth${R}x${dom%%.*}@$dom"
-  curl -s -X PUT "$U/auth/v1/user" "${H[@]}" -H "Authorization: Bearer $T" -d "{\"email\":\"$E\",\"password\":\"Kc-test-9931\"}" | python3 -c "import json,sys;d=json.load(sys.stdin);print('update:',{k:d.get(k) for k in ['email','new_email','email_confirmed_at','is_anonymous','code','error_code','msg','message']})"
-  curl -s -X POST "$U/auth/v1/token?grant_type=password" "${H[@]}" -d "{\"email\":\"$E\",\"password\":\"Kc-test-9931\"}" | python3 -c "import json,sys;d=json.load(sys.stdin);print('login:', 'OK uid='+d['user']['id'][:8] if d.get('access_token') else d)"
+for dom in players.invalid players.qalaa.app; do
+  echo "== domain $dom"
+  J=$(curl -s -X POST "$U/auth/v1/signup" "${H[@]}" -d '{}'); ID=$(echo "$J" | python3 -c "import json,sys;print(json.load(sys.stdin)['user']['id'])")
+  E="probeauth${R}${dom%%.*}@$dom"
+  psql "$DB" -qtAc "update auth.users set email='$E', encrypted_password=extensions.crypt('Kc-test-9931', extensions.gen_salt('bf',10)), email_confirmed_at=coalesce(email_confirmed_at,now()), is_anonymous=false, confirmation_token=coalesce(confirmation_token,''), recovery_token=coalesce(recovery_token,''), email_change_token_new=coalesce(email_change_token_new,''), email_change=coalesce(email_change,'') where id='$ID'" && echo "server-side password set"
+  L=$(curl -s -X POST "$U/auth/v1/token?grant_type=password" "${H[@]}" -d "{\"email\":\"$E\",\"password\":\"Kc-test-9931\"}")
+  echo "$L" | python3 -c "import json,sys;d=json.load(sys.stdin);print('login:', ('OK same uid=' + str(d['user']['id']=='$ID') + ' anon=' + str(d['user'].get('is_anonymous'))) if d.get('access_token') else d)"
+  RT=$(echo "$L" | python3 -c "import json,sys;print(json.load(sys.stdin).get('refresh_token',''))")
+  [ -n "$RT" ] && curl -s -X POST "$U/auth/v1/token?grant_type=refresh_token" "${H[@]}" -d "{\"refresh_token\":\"$RT\"}" | python3 -c "import json,sys;d=json.load(sys.stdin);print('refresh:', 'OK' if d.get('access_token') else d)"
+  curl -s -X POST "$U/auth/v1/token?grant_type=password" "${H[@]}" -d "{\"email\":\"$E\",\"password\":\"wrong-pass\"}" | python3 -c "import json,sys;d=json.load(sys.stdin);print('wrong password:', d.get('error_code') or 'UNEXPECTED SUCCESS')"
 done
-echo "== direct signup with password"
-curl -s -X POST "$U/auth/v1/signup" "${H[@]}" -d "{\"email\":\"probeauth${R}d@players.qalaa.app\",\"password\":\"Kc-test-9931\"}" | python3 -c "import json,sys;d=json.load(sys.stdin);print('signup:', 'session' if d.get('access_token') else {k:d.get(k) for k in ['id','email','confirmation_sent_at','code','error_code','msg']})"
