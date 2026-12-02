@@ -1,0 +1,14 @@
+name: Database report (usernames)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/db-report.yml']
+concurrency: { group: supabase-probes, cancel-in-progress: false }
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env: { DB_PASS: '${{ secrets.SUPABASE_DB_PASSWORD }}' }
+    steps:
+      - run: |
+          P=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['DB_PASS'],safe=''))")
+          psql "postgresql://postgres.ersrlbvtlwnhluquxxzr:$P@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require" -c "select count(*) as players, count(*) filter (where username !~ '^[a-z][a-z0-9_]{2,15}\$') as nonstandard_usernames, count(*) - count(distinct lower(username)) as case_duplicates, count(*) filter (where exists(select 1 from auth.users u where u.id=uid and coalesce(u.encrypted_password,'')<>'')) as secured from profiles"

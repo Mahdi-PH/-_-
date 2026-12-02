@@ -527,10 +527,12 @@ begin
 end $$;
 -- profile save: server-side username rules + uniqueness; a secured account's login follows its username
 create or replace function kc_save_profile(p_name text, p_username text, p_av int) returns profiles language plpgsql security definer set search_path=public as $$
-declare me uuid:=auth.uid(); r profiles; av int:=coalesce(p_av,0); un text:=lower(coalesce(p_username,''));
+declare me uuid:=auth.uid(); r profiles; av int:=coalesce(p_av,0); un text:=lower(coalesce(p_username,'')); cur text;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
-  if un !~ '^[a-z][a-z0-9_]{2,15}$' then raise exception 'bad_username' using errcode='22023'; end if;
+  select username into cur from profiles where uid=me;
+  if cur is not null and lower(cur)=un then un:=cur;                       -- unchanged: older usernames keep working as they are
+  elsif un !~ '^[a-z][a-z0-9_]{2,15}$' then raise exception 'bad_username' using errcode='22023'; end if;
   if length(trim(coalesce(p_name,'')))<1 then raise exception 'bad_name' using errcode='22023'; end if;
   if exists(select 1 from profiles where lower(username)=un and uid<>me) then raise exception 'duplicate username' using errcode='23505'; end if;
   if av<0 or av>15 or (kc_av_item(av) is not null and not (kc_av_item(av)=any(kc_owned(me)))) then av:=0; end if;
