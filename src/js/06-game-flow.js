@@ -74,7 +74,7 @@ async function humanPick(tg){G.mode='pick';G.selectable=new Set(tg);G.selected=n
 function ask(q,o){return new Promise((resolve,reject)=>{
  const me=G.players[0],m=$('#qmodal');let cur=q,total=CFG('timer'),left=total,elapsed=0,done=false,last=performance.now(),lastTick=99,sel=null;const gone=new Set();
  G.mode='q';m.hidden=false;$('#qres').hidden=true;$('#qNext').hidden=true;$('#qConfirm').hidden=true;$('#pows').hidden=!ST.showHints;
- $('#qmode').textContent=o.mode==='attack'?t('mode_attack',o.def.name):o.mode==='defend'?t('mode_def',o.att.name):o.mode==='challenge'?t('mode_chal',o.step,o.of):t('mode_claim');
+ $('#qmode').textContent=o.mode==='attack'?t('mode_attack',o.def.name):o.mode==='defend'?t('mode_def',o.att.name):o.mode==='challenge'?t('mode_chal',o.step,o.of):t('mode_claim');if(o.mode==='challenge')$('#qmode').insertAdjacentHTML('afterbegin',kcCrown()+' ');
  const iv=setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;if(G.paused||done||(G.q&&G.q.hold))return;left-=dt;elapsed+=dt;
   $('#qbar').style.width=clamp(left/total*100,0,100)+'%';$('#qbar').className=left<=5?'low':'';$('#qtime').textContent=Math.max(0,Math.ceil(left))+' '+t('sec');
   if(left<=5&&Math.ceil(left)!==lastTick){lastTick=Math.ceil(left);SND.play('tick');}
@@ -136,8 +136,8 @@ function commit(a){const p=G.players[a.p],tt=a.tile!=null?G.map.tiles[a.tile]:nu
  G.hist.push({turnNo:a.turnNo,p:a.p,kind:a.kind,tile:a.tile,ok:a.ok});}
 function announce(a,p,tt){const def=a.prevOwner>=0?G.players[a.prevOwner]:null,me=G.players[0];
  if(a.kind==='skip'){toast(t('n_skip',p.name),1300);return;}
- if(a.ok){burst(tt,p.color,a.kind==='challenge'?64:28);buzz(60);Voice.capture(p,def);floatText(tt,a.kind==='challenge'?'👑':'+10','#ffd24a');
-  if(a.kind==='challenge'){G.crown={i:a.tile,col:p.color,t0:performance.now()};SND.play('win');toast(t('n_chal_ok',p.name),2800);}
+ if(a.ok){burst(tt,p.color,a.kind==='challenge'?64:28);buzz(60);Voice.capture(p,def);if(a.kind!=='challenge')floatText(tt,'+10','#ffd24a');
+  if(a.kind==='challenge'){G.crown={i:a.tile,col:p.color,t0:performance.now()};SND.play('win');toast(t('n_chal_ok',p.name),2800);$('#toast').insertAdjacentHTML('afterbegin',kcCrown()+' ');}
   else if(a.kind==='attack')toast(p===me?t('n_win_atk'):def===me?t('n_lost',p.name):t('n_atk_ok',p.name,def.name),2200);
   else toast(p===me?t('r_new'):t('n_claim_ok',p.name),1800);}
  else{SND.play('wrong');floatText(tt,'✗','#ff6a5a');

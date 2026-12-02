@@ -1,4 +1,13 @@
 // ---- UI v2 behaviour: pressed feel (+ light vibration when enabled), sliding gold pill in tab bars, menu entrance ----
+// the game's official crown (cut from the logo artwork) replaces the old drawn crown everywhere
+const KC_CROWN_URL=kcBlobUrl('__ASSET_rw_crown__'),KC_CROWN_IMG=new Image();KC_CROWN_IMG.src=KC_CROWN_URL;
+const kcCrown=(cls)=>'<img class="kcrown'+(cls?' '+cls:'')+'" src="'+KC_CROWN_URL+'" alt="" draggable="false">';
+(function(){const st=document.createElement('style');st.id='kcCrownCss';st.textContent=
+ '#app .shead h2::before,#app .plaque span::before,#app .sheet.pad>h2.kc-crowned::before{-webkit-mask:none!important;mask:none!important;background:url("'+KC_CROWN_URL+'") center/contain no-repeat!important;width:1.55em!important;height:1em!important;vertical-align:-.14em!important;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.55))}'+
+ '.kcrown{display:inline-block;height:1.05em;width:auto;vertical-align:-.16em;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}';
+ document.head.appendChild(st);
+ // drawn SVG crowns on the title plaques -> official crown image (same box, so positions stay)
+ document.querySelectorAll('svg.crown,svg.pcrown').forEach(v=>{const i=document.createElement('img');i.className=v.getAttribute('class');i.src=KC_CROWN_URL;i.alt='';i.setAttribute('aria-hidden','true');v.replaceWith(i);});})();
 (function(){
  const PRESS='.mbtn,.gbtn,.fbtn,.opt,.shead>.ibtn,.ibtn.rb';
  const up=()=>document.querySelectorAll('.kdown').forEach(b=>b.classList.remove('kdown'));

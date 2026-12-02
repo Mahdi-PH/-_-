@@ -5,13 +5,13 @@ Object.assign(I18N.ar,{pf_tab_rw:'المكافآت',pf_tab_ed:'تعديل',rw_cl
  st2_matches:'مباريات',st2_wr:'نسبة الفوز',st2_acc:'دقة الإجابة',st2_best:'أعلى نتيجة',st2_days:'أيام متتالية',rw_xp:'{0} / {1} خبرة',rw_max:'أعلى مستوى',rw_err:'تعذّر الاتصال بالخادم',rw_locked_err:'لم تصل إلى هذا المستوى بعد',
  rwd_avatar:'تظهر ضمن صورك في تبويب «تعديل».',rwd_frame:'يحيط بصورتك في القائمة والمباريات، ويراه خصومك في الأونلاين.',rwd_chat:'يضيف تبويبًا جديدًا في الدردشة السريعة أثناء اللعب.',rwd_flag:'يظهر على أعلام أراضيك في الخريطة.',
  rwd_castle:'يزيّن قلعتك الرئيسية على الخريطة.',rwd_win:'يظهر عند فوزك بالمباراة، ويراه الجميع.',rwd_cap:'يظهر عند استيلائك على أي أرض.',rwd_entry:'يظهر لكل اللاعبين عند بداية المباراة.',rwd_bg:'خلفية لبطاقة ملفك الشخصي.',rwd_badge:'شارة تظهر على بطاقة ملفك.',
- rwd_title:'يُمنح تلقائيًا عند الوصول للمستوى.',ch_pack:'عبارات خاصة',ch_stk:'ملصقات',entry_msg:'👑 {0} يدخل الساحة!'});
+ rwd_title:'يُمنح تلقائيًا عند الوصول للمستوى.',ch_pack:'عبارات خاصة',ch_stk:'ملصقات',entry_msg:'{0} يدخل الساحة!'});
 Object.assign(I18N.en,{pf_tab_rw:'Rewards',pf_tab_ed:'Edit',rw_claim:'Claim',rw_equip:'Equip',rw_unequip:'Unequip',rw_equipped:'Equipped',rw_claimed:'Claimed',rw_lock:'Unlocks at level {0}',rw_lv:'L{0}',
  rw_next:'Next reward: L{0}',rw_togo:'{0} levels to go',rw_all:'All level rewards claimed!',rw_got:'🎁 Unlocked: {0}',rw_av_lock:'Unlocks at level {0}',rw_dot:'Rewards waiting',rw_title:'Title',rw_milestone:'Milestone',
  st2_matches:'Matches',st2_wr:'Win rate',st2_acc:'Accuracy',st2_best:'Best score',st2_days:'Day streak',rw_xp:'{0} / {1} XP',rw_max:'Max level',rw_err:'Could not reach the server',rw_locked_err:'You have not reached this level yet',
  rwd_avatar:'Appears in your avatars in the Edit tab.',rwd_frame:'Surrounds your avatar in the menu and matches; online opponents see it.',rwd_chat:'Adds a new quick-chat tab during matches.',rwd_flag:'Shown on the flags of your lands.',
  rwd_castle:'Decorates your main castle on the map.',rwd_win:'Plays when you win a match; everyone sees it.',rwd_cap:'Plays when you capture a land.',rwd_entry:'Shown to all players when the match starts.',rwd_bg:'Background for your profile card.',rwd_badge:'A badge on your profile card.',
- rwd_title:'Granted automatically at this level.',ch_pack:'Special',ch_stk:'Stickers',entry_msg:'👑 {0} enters the arena!'});
+ rwd_title:'Granted automatically at this level.',ch_pack:'Special',ch_stk:'Stickers',entry_msg:'{0} enters the arena!'});
 // --- new level-locked avatars (indices 12..15; 0..11 stay free) ---
 (function(){const zwj=(()=>{try{const c=document.createElement('canvas').getContext('2d');c.font='32px sans-serif';return c.measureText('🐦‍🔥').width<c.measureText('🐦').width*1.5;}catch(e){return false;}})();
  AVATARS.push(['🐯','#f5a623','#9a4a00'],['🤺','#9fb3cf','#2c3e57'],['🐲','#ffd34d','#a8740a'],[zwj?'🐦‍🔥':'🦅','#ff7a3d','#7a1a00']);})();
@@ -106,7 +106,7 @@ async function rwMatchCos(){if(!G||G.demo)return;const g=G;g.cos={0:Object.assig
  if(ONLINE&&ONLINE.uids&&NB.cosmetics)for(let i=0;i<3&&G===g;i++){try{const m=await NB.cosmetics(ONLINE.uids)||{};g.players.forEach((p,j)=>{const u=ONLINE.uids[(ONLINE.k+j)%ONLINE.n];if(j&&m[u])g.cos[j]=m[u];});break;}catch(e){await sleep(1500*(i+1));}}
  if(G===g){updateHud();rwEntry();}}
 function rwEntry(){if(!G||!G.cos)return;const list=G.players.filter(p=>G.cos[p.id]&&G.cos[p.id].entry);if(!list.length)return;
- list.forEach((p,i)=>setTimeout(()=>{const o=document.createElement('div');o.className='rwentry';o.style.setProperty('--c',p.color);o.innerHTML='<span>'+esc(t('entry_msg',p.name))+'</span>';document.body.appendChild(o);if(!reduced())rwSparks(o,18);setTimeout(()=>o.remove(),2600);},600+i*1400));}
+ list.forEach((p,i)=>setTimeout(()=>{const o=document.createElement('div');o.className='rwentry';o.style.setProperty('--c',p.color);o.innerHTML='<span>'+kcCrown()+' '+esc(t('entry_msg',p.name))+'</span>';document.body.appendChild(o);if(!reduced())rwSparks(o,18);setTimeout(()=>o.remove(),2600);},600+i*1400));}
 const _sg2=startGame;startGame=function(){const r=_sg2.apply(this,arguments);rwMatchCos();return r;};
 // HUD avatar frames (own + online opponents)
 const _ph=panelHTML;panelHTML=function(p){let h=_ph(p);const it=G&&G.cos&&G.cos[p.id]&&G.cos[p.id].frame;if(it)h=h.replace('<span class="av"','<span class="av '+frameCls(it)+'"');return h;};
