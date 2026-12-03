@@ -18,8 +18,10 @@ function makeDemo(){return newState({id:++GID,demo:true,players:[]});}
 function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(GX().dpr,window.devicePixelRatio||1);const w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}}
 function isLand(){return window.matchMedia&&matchMedia('(orientation:landscape) and (max-height:560px)').matches;}
 function fitView(snap,start){if(!G||G.demo)return;resize();const B=G.map.core,ww=B.maxX-B.minX,hh=B.maxY-B.minY,land=isLand(),wide=W>=700;
- const a=$('#hudTop'),b=$('#hudBot'),pt=land?6:(a.hidden?0:a.offsetHeight+10),pb=b.hidden?0:b.offsetHeight+10,pl=land?170:(wide&&ST.zoomBtns?70:0),pr=(land||wide)?96:78;
- const z=Math.min((W-pl-pr)/ww,(H-pt-pb)/hh);cam.fit=z;cam.min=z*.9;cam.max=Math.max(z*7,1.8);let zz=z,cx0=(B.minX+B.maxX)/2,cy0=(B.minY+B.maxY)/2;const sy=pt+(H-pt-pb)/2;
+ const a=$('#hudTop'),b=$('#hudBot');let pt=land?6:(a.hidden?0:a.offsetHeight+10),pb=b.hidden?0:b.offsetHeight+10,pl=land?170:(wide&&ST.zoomBtns?70:0),pr=(land||wide)?96:78;
+ // big screens (tablets, desktop): the HUD is an overlay with the player cards in a top corner, so keep the map clear of the cards instead of reserving the whole HUD height
+ if(!land&&!a.hidden&&a.offsetHeight>H*.4){pt=6;const c=$('#cards');if(c&&c.offsetWidth){const r=c.getBoundingClientRect();if(r.left<W/2)pl=Math.max(pl,r.right+12);else pr=Math.max(pr,W-r.left+12);}}
+ let z=Math.min((W-pl-pr)/ww,(H-pt-pb)/hh);if(!(z>0))z=Math.min(W/ww,H/hh)*.9;cam.fit=z;cam.min=z*.9;cam.max=Math.max(z*7,1.8);let zz=z,cx0=(B.minX+B.maxX)/2,cy0=(B.minY+B.maxY)/2;const sy=pt+(H-pt-pb)/2;
  if(start&&W<H){zz=Math.max(z,Math.min((H-pt-pb)/hh,z*3.2));const c0=G.map.tiles[G.map.caps[0]];if(c0){cx0=c0.x;cy0=c0.y;}}
  cam.tz=zz;cam.tx=cx0-((pl-pr)/2)/zz;cam.ty=cy0-(sy-H/2)/zz;if(snap){cam.x=cam.tx;cam.y=cam.ty;cam.z=cam.tz;}}
 function zoomAt(f,sx,sy){f=Math.pow(f,ST.zoomSens/100);const nz=clamp(cam.tz*f,cam.min,cam.max),wx=cam.tx+(sx-W/2)/cam.tz,wy=cam.ty+(sy-H/2)/cam.tz;cam.tz=nz;cam.tx=wx-(sx-W/2)/nz;cam.ty=wy-(sy-H/2)/nz;}

@@ -150,7 +150,7 @@ const TEAMS=[{c0:'#7cc4ff',c1:'#2f8cf0',c2:'#0c3b94',e:'<path d="M3 18 2 7l5 4 5
  {c0:'#ffe28a',c1:'#e8a91c',c2:'#7a4d06',e:'<path d="M12 2l2.9 6.2 6.6.7-5 4.5 1.5 6.6L12 16.6 6 20l1.5-6.6-5-4.5 6.6-.7z"/>'}];
 const AI_AV=['🤴','🧔','👸','🧙'],LAND_SVG='<svg viewBox="0 0 24 24"><path d="M3 21V9l3 2V6l3 2V4l3 3 3-3v4l3-2v5l3-2v12z"/></svg>';
 const PSC={};
-function panelHTML(p){const T=TEAMS[p.id%4];
+function panelHTML(p){const T=TEAMS[seatOf(p.id)%4];   // the seat decides the colour (same as the castle and the board), not the local list order
  const av=p.human?(()=>{const d=Profile.data||{},a=AVATARS[d.av==null?0:d.av]||AVATARS[0];return'<span class="av" style="'+(d.img?'':'--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')')+'">'+(d.img?'<img alt="" src="'+d.img+'">':a[0])+'</span>';})()
   :'<span class="av" style="--avbg:linear-gradient(135deg,'+T.c1+','+T.c2+')">'+AI_AV[p.id%4]+'</span>';
  const n=terrCount(p),sc0=scoreOf(p),was=(PSC[p.id]),bump=was!==undefined&&was!==sc0;PSC[p.id]=sc0;
