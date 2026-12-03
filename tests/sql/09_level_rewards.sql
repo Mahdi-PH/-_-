@@ -21,6 +21,7 @@ insert into out select 'claim 15 (L12 locked)',kc_claim_level_reward(15,'3333333
 insert into out select 'claim 7 (not a reward)',kc_claim_level_reward(7,'33333333-0000-0000-0000-000000000005');
 insert into out select 'equip owned frame',kc_equip('frame','frame_bronze');
 insert into out select 'equip not owned',kc_equip('frame','frame_gold');
+insert into out select 'equip free frame',kc_equip('frame','frame_royal');
 insert into out select 'equip wrong slot',kc_equip('bg','frame_bronze');
 insert into out select 'save unlocked avatar 12',jsonb_build_object('av',(kc_save_profile('م','lv_test',12)).av);
 update profiles set equipped='{"frame":"frame_legend"}' where uid=auth.uid();

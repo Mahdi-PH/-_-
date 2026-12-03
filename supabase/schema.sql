@@ -548,3 +548,9 @@ end $$;
 revoke execute on function kc_is_secured(uuid) from public, anon, authenticated;
 grant execute on function kc_account_state(), kc_account_secure(text), kc_account_password(text,text), kc_save_profile(text,text,int) to authenticated;
 grant execute on function kc_username_free(text) to anon, authenticated;
+
+-- ===== free frames (phase 8): owned by every player from the start =====
+create or replace function kc_free_items() returns text[] language sql immutable as $$ select array['frame_classic','frame_moon','frame_royal'] $$;
+create or replace function kc_owned(p_uid uuid) returns text[] language sql stable security definer set search_path=public as $$
+  select kc_free_items() || coalesce((select array_agg(i) from reward_claims c join level_rewards r on r.lv=c.lv, unnest(r.items) i where c.uid=p_uid),'{}') $$;
+revoke execute on function kc_owned(uuid) from public, authenticated;
