@@ -34,9 +34,19 @@ public class MainActivity extends BridgeActivity {
             getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
             // Live game is loaded from GitHub Pages; if it cannot load (offline / not published) fall back to the bundled copy.
             getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
-                private void fallback(WebView v) {
+                private int tries = 0;
+                private void fallback(final WebView v) {
                     String u = v.getUrl();
-                    if (u == null || !u.startsWith("file:///android_asset")) v.loadUrl("file:///android_asset/public/index.html");
+                    if (u != null && u.startsWith("file:///android_asset")) return;
+                    // a short network blip should not drop the player into the bundled copy: retry the live game twice first
+                    if (tries < 2) { tries++; v.postDelayed(new Runnable() { public void run() { v.loadUrl("https://mahdi-ph.github.io/-_-/"); } }, 1500); return; }
+                    tries = 0;
+                    v.loadUrl("file:///android_asset/public/index.html");
+                }
+                @Override
+                public void onPageFinished(WebView v, String url) {
+                    super.onPageFinished(v, url);
+                    if (url != null && url.startsWith("https://mahdi-ph.github.io")) tries = 0;
                 }
                 @Override
                 public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
