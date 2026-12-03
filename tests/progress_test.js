@@ -57,5 +57,5 @@ rr=P.resolveRanked({players:pl,reports:{a:['a','b','c']},forfeits:['b','c'],time
  ok(P.REWARDS.filter(r=>r.title).map(r=>r.lv).join()==='10,25,45,65,85','titles at existing levels');
  ok(P.rewardState(P.REWARDS[0],4,[])==='locked'&&P.rewardState(P.REWARDS[0],5,[])==='available'&&P.rewardState(P.REWARDS[0],9,[5])==='claimed','reward states');
  ok(P.ownedOf([5,50]).join()==='av_tiger,av_dragon,badge_50','owned items');
- ok(Object.values(P.AV_ITEM).every(i=>P.ITEMS[i]&&P.ITEMS[i][0]==='avatar'),'avatar lock map');}
+ ok(Object.values(P.AV_ITEM).every(i=>P.ITEMS[i]&&P.REWARDS.some(r=>r.items.includes(i))),'avatar lock map');}
 console.log(f.length?'FAILS '+JSON.stringify(f):'progress tests OK');process.exit(f.length?1:0);

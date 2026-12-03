@@ -38,7 +38,7 @@ async def main():
         await A.click('#mProfile');await A.wait_for_timeout(3000);await A.screenshot(path='shots/profile.png')
         print('profile card:',(await A.inner_text('#pfCard')).replace('\n',' | ')[:160])
         await A.click('.rwn[data-lv="10"]');await A.wait_for_timeout(300);await A.click('#rwClaim');await A.wait_for_timeout(3500)
-        await A.click('[data-eq=frame_bronze]');await A.wait_for_timeout(2500)
+        await A.click('[data-eq=frame_royal]');await A.wait_for_timeout(2500)
         print('A rewards state:',await A.evaluate("JSON.stringify([RW.s.level,RW.s.claimed,RW.s.equipped])"))
         await A.click('#pfBack');await A.wait_for_timeout(500)
         for nm,pg in(('A',A),('B',B)):
@@ -60,7 +60,7 @@ async def main():
             if s:break
         await A.screenshot(path='shots/rk_game.png')
         print('B direct kc_cosmetics:',await B.evaluate("NB.cosmetics(ONLINE.uids).then(JSON.stringify).catch(e=>'ERR '+(e.detail||e.message))"),'| uids',await B.evaluate('JSON.stringify(ONLINE.uids)'))
-        print('B sees opponent cosmetics:',await B.evaluate("JSON.stringify(G&&G.cos)"),'| HUD frame on B:',await B.evaluate("!!document.querySelector('#cards .av.fr-bronze')"))
+        print('B sees opponent cosmetics:',await B.evaluate("JSON.stringify(G&&G.cos)"),'| HUD frame on B:',await B.evaluate("!!document.querySelector('#cards .av.fr-royal')"))
         print('ranked game started:',await A.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)&&[ONLINE.code,G.players.map(p=>p.name).join('/')].join(' ')"),'| B:',await B.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)"))
         for nm,pg in(('A',A),('B',B)):
             l=await pg.evaluate('__pl');print(nm,'poll log (%d):'%len(l));[print('   ',x) for x in (l[:3]+['...']+l[-6:] if len(l)>10 else l)]

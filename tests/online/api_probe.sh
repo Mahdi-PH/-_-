@@ -37,9 +37,9 @@ call rw_claim5_replay POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":5,\"p_r
 call rw_claim5_again POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":5,\"p_ref\":\"$(cat /proc/sys/kernel/random/uuid)\"}"
 call rw_claim10 POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":10,\"p_ref\":\"$(cat /proc/sys/kernel/random/uuid)\"}"
 call rw_claim15_locked POST /rest/v1/rpc/kc_claim_level_reward "{\"p_lv\":15,\"p_ref\":\"$(cat /proc/sys/kernel/random/uuid)\"}"
-call rw_equip_owned POST /rest/v1/rpc/kc_equip '{"p_slot":"frame","p_item":"frame_bronze"}'
+call rw_equip_owned POST /rest/v1/rpc/kc_equip '{"p_slot":"frame","p_item":"frame_royal"}'
 call rw_equip_not_owned POST /rest/v1/rpc/kc_equip '{"p_slot":"frame","p_item":"frame_gold"}'
-call rw_equip_free POST /rest/v1/rpc/kc_equip '{"p_slot":"frame","p_item":"frame_royal"}'
+call rw_equip_free POST /rest/v1/rpc/kc_equip '{"p_slot":"frame","p_item":"frame_moon"}'
 call rw_forge_equipped PATCH "/rest/v1/profiles?uid=eq.$UID_" '{"equipped":{"frame":"frame_legend"}}'
 call rw_cosmetics POST /rest/v1/rpc/kc_cosmetics "{\"p_uids\":[\"$UID_\"]}"
 TRK=$(curl -s -X POST "$URL/rest/v1/rpc/kc_rewards_state" "${H[@]}" -H "Authorization: Bearer $TOK" -d '{}' | jq -c '[.track[]|[.lv,.items]]')

@@ -3,7 +3,7 @@ Object.assign(I18N.ar,{fr_title:'الإطار',fr_sub:'يظهر حول صورت�
  fr_claim_t:'وصلت للمستوى {0}! استلم الإطار من مسار المكافآت',fr_on:'تم تجهيز الإطار ✓',fr_off:'تمت إزالة الإطار',fr_lvsec:'إطارات المستويات',fr_freesec:'متاحة الآن',av_lvsec:'صور تُفتح بالمستوى',fr_lv:'م{0}'});
 Object.assign(I18N.en,{fr_title:'Frame',fr_sub:'Shown around your avatar in the menu and in matches',fr_none:'None',fr_free:'Free',fr_lock:'Unlocks at level {0}',fr_claim:'Claim',
  fr_claim_t:'You reached level {0}! Claim this frame from the reward track',fr_on:'Frame equipped ✓',fr_off:'Frame removed',fr_lvsec:'Level frames',fr_freesec:'Available now',av_lvsec:'Level avatars',fr_lv:'L{0}'});
-const FR_FREE=['','frame_classic','frame_moon','frame_royal'];
+const FR_FREE=[''].concat(PRG.FREE);
 const FR_LEVEL=PRG.REWARDS.flatMap(r=>r.items.filter(i=>PRG.ITEMS[i][0]==='frame').map(i=>({it:i,lv:r.lv})));   // track order = unlock order
 const FR_LOCK='<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z" fill="currentColor"/></svg>';
 function frLevelNow(){const s=RW.s;return s?s.level:(PGS&&PGS.me?PRG.level(PGS.me.xp||0).level:1);}

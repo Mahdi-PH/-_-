@@ -399,7 +399,7 @@ grant execute on function kc_use_tool(text,uuid,uuid,int) to authenticated;
 -- Titles stay automatic by level (kc_level / PRG.titleOf); the track only presents them.
 create table if not exists level_rewards(lv int primary key, items text[] not null);
 insert into level_rewards(lv,items) values
- (5,'{av_tiger}'),(10,'{frame_bronze}'),(15,'{chat_pack1}'),(20,'{flag_royal}'),(25,'{frame_silver}'),(30,'{av_knight}'),(35,'{win_fireworks}'),
+ (5,'{av_tiger}'),(10,'{frame_royal}'),(15,'{chat_pack1}'),(20,'{flag_royal}'),(25,'{frame_silver}'),(30,'{av_knight}'),(35,'{win_fireworks}'),
  (40,'{frame_silver_anim}'),(45,'{bg_palace}'),(50,'{av_dragon,badge_50}'),(55,'{chat_stickers}'),(60,'{castle_banner}'),(65,'{frame_gold}'),
  (70,'{cap_sparks}'),(75,'{bg_stars}'),(80,'{av_phoenix}'),(85,'{frame_gold_anim}'),(90,'{castle_throne}'),(95,'{entry_royal}'),(100,'{frame_legend,badge_100}')
 on conflict (lv) do update set items=excluded.items;
@@ -412,7 +412,8 @@ create or replace function kc_owned(p_uid uuid) returns text[] language sql stab
   select coalesce(array_agg(i),'{}') from reward_claims c join level_rewards r on r.lv=c.lv, unnest(r.items) i where c.uid=p_uid $$;
 -- avatar picker index -> item (indices 0..11 are free)
 create or replace function kc_av_item(p_av int) returns text language sql immutable as $$
-  select case p_av when 12 then 'av_tiger' when 13 then 'av_knight' when 14 then 'av_dragon' when 15 then 'av_phoenix' else null end $$;
+  select case p_av when 12 then 'av_tiger' when 13 then 'av_knight' when 14 then 'av_dragon' when 15 then 'av_phoenix'
+    when 16 then 'badge_50' when 17 then 'castle_throne' when 18 then 'entry_royal' when 19 then 'badge_100' else null end $$;
 create or replace function kc_rewards_state() returns jsonb language plpgsql security definer set search_path=public as $$
 declare me uuid:=auth.uid(); p profiles;
 begin
@@ -458,7 +459,7 @@ create or replace function kc_save_profile(p_name text, p_username text, p_av in
 declare me uuid:=auth.uid(); r profiles; av int:=coalesce(p_av,0);
 begin
   if me is null then raise exception 'not_authenticated'; end if;
-  if av<0 or av>15 or (kc_av_item(av) is not null and not (kc_av_item(av)=any(kc_owned(me)))) then av:=0; end if;
+  if av<0 or av>19 or (kc_av_item(av) is not null and not (kc_av_item(av)=any(kc_owned(me)))) then av:=0; end if;
   insert into profiles(uid,name,username,av,seen,season_id) values(me,left(p_name,14),left(p_username,16),av,now(),kc_season())
   on conflict(uid) do update set name=excluded.name, username=excluded.username, av=excluded.av, seen=now()
   returning * into r;
@@ -535,7 +536,7 @@ begin
   elsif un !~ '^[a-z][a-z0-9_]{2,15}$' then raise exception 'bad_username' using errcode='22023'; end if;
   if length(trim(coalesce(p_name,'')))<1 then raise exception 'bad_name' using errcode='22023'; end if;
   if exists(select 1 from profiles where lower(username)=un and uid<>me) then raise exception 'duplicate username' using errcode='23505'; end if;
-  if av<0 or av>15 or (kc_av_item(av) is not null and not (kc_av_item(av)=any(kc_owned(me)))) then av:=0; end if;
+  if av<0 or av>19 or (kc_av_item(av) is not null and not (kc_av_item(av)=any(kc_owned(me)))) then av:=0; end if;
   insert into profiles(uid,name,username,av,seen,season_id) values(me,left(trim(p_name),14),un,av,now(),kc_season())
   on conflict(uid) do update set name=excluded.name, username=excluded.username, av=excluded.av, seen=now()
   returning * into r;
@@ -550,7 +551,7 @@ grant execute on function kc_account_state(), kc_account_secure(text), kc_accoun
 grant execute on function kc_username_free(text) to anon, authenticated;
 
 -- ===== free frames (phase 8): owned by every player from the start =====
-create or replace function kc_free_items() returns text[] language sql immutable as $$ select array['frame_classic','frame_moon','frame_royal'] $$;
+create or replace function kc_free_items() returns text[] language sql immutable as $$ select array['frame_classic','frame_moon'] $$;
 create or replace function kc_owned(p_uid uuid) returns text[] language sql stable security definer set search_path=public as $$
   select kc_free_items() || coalesce((select array_agg(i) from reward_claims c join level_rewards r on r.lv=c.lv, unnest(r.items) i where c.uid=p_uid),'{}') $$;
 revoke execute on function kc_owned(uuid) from public, authenticated;
