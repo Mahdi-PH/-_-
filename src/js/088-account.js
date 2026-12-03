@@ -113,10 +113,16 @@ async function acLogout(btn){if(!btn.dataset.arm){btn.dataset.arm='1';btn.textCo
  btn.disabled=true;try{await auB().logout();}catch(e){}auClearAccountData(true);try{sessionStorage.setItem('kc-title','1');sessionStorage.removeItem('kc-acp');}catch(e){}location.reload();}
 function acRender(){const ed=$('#pfEd');if(!ed)return;let a=$('#pfAcc');if(!a){a=document.createElement('div');a.id='pfAcc';ed.appendChild(a);}a.innerHTML=Profile.exists()?acBox():'';}
 // the rewards/edit tabs become: reward track by default + an "Edit profile" drop-down; the save button only shows while editing
-function acTabsUi(){const tabs=$('#pfTabs');if(!tabs)return;tabs.hidden=true;let tg=$('#pfEdT');
- if(!tg){tg=document.createElement('button');tg.type='button';tg.id='pfEdT';tg.className='pfedt';tabs.insertAdjacentElement('afterend',tg);}
- const has=Profile.exists(),open=RW.tab==='ed';tg.hidden=!has;tg.setAttribute('aria-expanded',open);tg.classList.toggle('open',open);
- tg.innerHTML='<span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8zM19.7 7.6a1 1 0 0 0 0-1.4l-1.9-1.9a1 1 0 0 0-1.4 0l-1.5 1.5 2.8 2.8z" fill="currentColor"/></svg>'+esc(t('ac_edit'))+(AU.sec===false?' <i class="acdot"></i>':'')+'</span><b aria-hidden="true">▾</b>';
+// the edit button lives on the profile card (top corner); while editing, the right column shows the edit form under its own header
+const PF_PEN='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8zM19.7 7.6a1 1 0 0 0 0-1.4l-1.9-1.9a1 1 0 0 0-1.4 0l-1.5 1.5 2.8 2.8z" fill="currentColor"/></svg>';
+function acTabsUi(){const tabs=$('#pfTabs');if(!tabs)return;tabs.hidden=true;const old=$('.pfmain>#pfEdT');if(old)old.remove();
+ const has=Profile.exists(),open=RW.tab==='ed',C=$('#pfCard');let tg=$('#pfEdT');
+ if(C&&has&&(!tg||tg.parentNode!==C)){if(tg)tg.remove();tg=document.createElement('button');tg.type='button';tg.id='pfEdT';tg.className='pfedt';C.appendChild(tg);}
+ if(tg){tg.hidden=!has;tg.setAttribute('aria-expanded',open);tg.classList.toggle('open',open);
+  tg.innerHTML=PF_PEN+'<span>'+esc(t('ac_edit_s'))+'</span>'+(AU.sec===false?'<i class="acdot"></i>':'');tg.setAttribute('aria-label',t('ac_edit'));}
+ let hd=$('#pfEdHead');const ed=$('#pfEd');
+ if(ed&&!hd){hd=document.createElement('div');hd.id='pfEdHead';hd.className='pfedhead';ed.insertBefore(hd,ed.firstChild);}
+ if(hd){hd.hidden=!has;hd.innerHTML='<h3>'+PF_PEN+'<span>'+esc(t('ac_edit'))+'</span></h3><button type="button" class="pfedx" id="pfEdX">'+esc(t('ac_close_ed'))+' ✕</button>';}
  const sv=$('#pfSave');if(sv){sv.hidden=has&&!open;const sp=sv.querySelector('span');if(sp)sp.textContent=t(has?'ac_save_ed':'pf_save');}
  if(open){acRender();if(typeof pfCountryInit==='function')pfCountryInit();}}
 function acPaint(){const m=$('#mProfile');if(m)m.classList.toggle('needsec',AU.sec===false&&Profile.exists());if($('#pfEdT')&&!$('#profile').hidden)acTabsUi();}
@@ -132,7 +138,7 @@ document.addEventListener('click',e=>{const x=e.target;
  const av=x.closest('#auGrid [data-av]');if(av){AU.draft.av=+av.dataset.av;SND.play('avatar');auGrid();return;}
  const eye=x.closest('.aueye');if(eye){const i=eye.parentNode.querySelector('input');if(i){i.type=i.type==='password'?'text':'password';eye.setAttribute('aria-pressed',i.type==='text');}return;}
  if(x.closest('#auRetry')){auGo();return;}if(x.closest('#auOffline')){auOffline();return;}
- if(x.closest('#pfEdT')){RW.tab=RW.tab==='ed'?'rw':'ed';SND.play('click');rwTabs();const m=$('#profile .setBody');if(m)m.scrollTop=0;return;}
+ if(x.closest('#pfEdT')||x.closest('#pfEdX')){RW.tab=RW.tab==='ed'?'rw':'ed';SND.play('click');rwTabs();const m=$('#profile .setBody');if(m)m.scrollTop=0;return;}
  const box=x.closest('.acbox');if(box){const b=x.closest('[data-ac]');if(b&&b.tagName==='BUTTON'){const k=b.dataset.ac;if(k==='sec')acSecure(box,b);else if(k==='chg')acChange(box,b);else if(k==='out')acLogout(b);}return;}
  if(x.closest('#acX')||x.closest('#acLater')){show('#acModal',0);return;}
  if(x.closest('#akX'))setTimeout(acPrompt,600);});   // show the secure-account prompt after the daily-reward window closes
@@ -150,3 +156,6 @@ const _acRenderMenu=renderMenu;renderMenu=function(){_acRenderMenu.apply(this,ar
 if(Profile.exists())setTimeout(acRefresh,1500);
 // bootFlow() ran earlier (07-ui) with the old profile form; without an account the right first screen is the account screen
 if(!document.getElementById('ktTitle')&&!Profile.exists())auOpen();
+
+const _acRwCard=rwCard;rwCard=function(){const r=_acRwCard.apply(this,arguments);acTabsUi();return r;};
+Object.assign(I18N.ar,{ac_edit_s:'تعديل',ac_editing:'يتم التعديل',ac_close_ed:'إغلاق'});Object.assign(I18N.en,{ac_edit_s:'Edit',ac_editing:'Editing',ac_close_ed:'Close'});

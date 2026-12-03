@@ -1218,6 +1218,116 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 
 #app[dir=rtl] #menu #mProfile #mUser{text-align:right}
 #app[dir=ltr] #menu #mProfile #mUser{text-align:left}
+
+/* ================= tribe screen v2 ================= */
+#app #tribeModal .tbody{display:flex;flex-direction:column;gap:9px}
+#app #tribeModal .tbody>*{flex-shrink:0}
+#app .thero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"emb id" "xp xp";column-gap:14px;row-gap:9px;align-items:center;padding:12px 14px 11px;border-radius:18px;
+ border:2px solid transparent;background:radial-gradient(120% 140% at 100% 0%,rgba(255,212,92,.16),transparent 55%) padding-box,linear-gradient(180deg,#1d58b8,#0c2e70 55%,#0a2556) padding-box,linear-gradient(180deg,#fff1b0,#e0a428 45%,#8a5208) border-box;
+ box-shadow:0 6px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+#app[dir=ltr] .thero{background:radial-gradient(120% 140% at 0% 0%,rgba(255,212,92,.16),transparent 55%) padding-box,linear-gradient(180deg,#1d58b8,#0c2e70 55%,#0a2556) padding-box,linear-gradient(180deg,#fff1b0,#e0a428 45%,#8a5208) border-box}
+#app .themb{grid-area:emb;position:relative;align-self:start}
+#app .themb .av.emb{--s:64px!important;width:64px;height:64px;font-size:34px;box-shadow:0 0 0 3px #ffd45c,0 0 0 5px #7a4606,0 0 18px rgba(255,212,92,.35),0 6px 12px rgba(0,0,0,.45)}
+#app .tlv{position:absolute;bottom:-6px;inset-inline-start:50%;transform:translateX(50%);min-width:26px;height:22px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font:900 .8rem/1 inherit;color:#2a1700;
+ background:linear-gradient(180deg,#fff6cf,#ffd45c 45%,#e9a225);box-shadow:0 0 0 2px #7a4606,0 2px 4px rgba(0,0,0,.4)}
+#app[dir=ltr] .tlv{transform:translateX(-50%)}
+#app .tid{grid-area:id;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+#app .tnm{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding-inline-end:84px}
+#app .tnm h3{margin:0;font-family:var(--fd);font-weight:400;font-size:1.55rem;line-height:1.15;color:#ffd45c;text-shadow:0 2px 0 #4a2a00;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#app .tpriv{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:800;line-height:1.4}
+#app .tpriv.open{color:#bff5cf;background:rgba(46,204,113,.16);box-shadow:inset 0 0 0 1px rgba(46,204,113,.5)}
+#app .tpriv.lock{color:#ffe2b0;background:rgba(255,170,60,.14);box-shadow:inset 0 0 0 1px rgba(255,170,60,.5)}
+#app .tidchip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px 0 4px;border-radius:10px;cursor:pointer;font:inherit;color:#fff;border:1.5px dashed rgba(255,212,92,.7);background:rgba(3,14,38,.6);transition:background .2s,border-color .2s}
+#app .tidchip span{padding:2px 6px;border-radius:7px;font-size:.62rem;font-weight:900;letter-spacing:.08em;color:#2a1700;background:linear-gradient(#ffe9a0,#e0a428)}
+#app .tidchip b{font-size:.95rem;font-weight:900;letter-spacing:.22em;font-variant-numeric:tabular-nums}
+#app .tidchip svg{color:#ffd45c;opacity:.85}
+#app .tidchip.done{border-color:#7be28a;border-style:solid;background:rgba(46,204,113,.18)}
+#app .tdesc{margin:0;max-width:62ch;font-size:.82rem;line-height:1.55;color:#e4ecff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#app .tdesc.empty{color:#9fb1d6;font-style:italic}
+#app .tedit{position:absolute;top:10px;inset-inline-end:12px;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:999px;cursor:pointer;font:800 .78rem inherit;color:#2a1700;border:0;
+ background:linear-gradient(180deg,#fff6cf,#ffd45c 45%,#e9a225);box-shadow:0 3px 0 #7a4606,0 5px 10px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s}
+#app .tedit:active{transform:translateY(2px);box-shadow:0 1px 0 #7a4606}
+#app .txp{grid-area:xp;display:flex;align-items:center;gap:9px;font-size:.74rem;font-weight:800;color:#c9d6f2}
+#app .txp b{color:#ffd45c}
+#app .txp .xpb{flex:1;height:7px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+#app .txp .xpb i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#d99a1e,#ffe28a);box-shadow:0 0 8px rgba(255,212,92,.6)}
+#app .txp small{font-size:.7rem;font-variant-numeric:tabular-nums}
+#app .tstrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:14px;overflow:hidden;background:rgba(3,14,38,.55);box-shadow:inset 0 0 0 1.5px rgba(255,212,92,.35)}
+#app .tsi{display:grid;grid-template-columns:auto auto;grid-template-areas:"ic n" "lb lb";justify-content:center;align-items:center;column-gap:6px;padding:7px 4px 6px;text-align:center;border-inline-start:1px solid rgba(255,212,92,.18)}
+#app .tsi:first-child{border:0}
+#app .tsi i{grid-area:ic;width:16px;height:16px;color:#ffd45c;display:grid}
+#app .tsi i svg{width:100%;height:100%}
+#app .tsi b{grid-area:n;font-size:1.02rem;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2}
+#app .tsi b small{font-size:.62rem;color:#9fb1d6;font-weight:800}
+#app .tsi span{grid-area:lb;font-size:.64rem;font-weight:700;color:#9fb1d6;line-height:1.2}
+#app .tmh{display:flex;align-items:center;gap:8px;padding:0 4px;font-size:.86rem}
+#app .tmh b{font-weight:900;color:#ffd45c}
+#app .tmh .tcnt{font-size:.72rem;color:#9fb1d6;font-weight:800;font-variant-numeric:tabular-nums}
+#app .tmh .ton{margin-inline-start:auto;display:inline-flex;align-items:center;gap:5px;font-size:.72rem;color:#bff5cf;font-weight:800}
+#app .tmh .ton i{width:8px;height:8px;border-radius:50%;background:#2ecc71;box-shadow:0 0 6px #2ecc71}
+#app #tribeModal .tmem{display:flex;flex-direction:column;gap:6px}
+#app #tribeModal .tmem .mrow{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(28,70,150,.45),rgba(10,30,76,.45));box-shadow:inset 0 0 0 1.5px rgba(255,212,92,.22)}
+#app #tribeModal .tmem .mrow.lead{background:linear-gradient(90deg,rgba(255,212,92,.14),rgba(28,70,150,.4) 55%);box-shadow:inset 0 0 0 1.5px rgba(255,212,92,.6)}
+#app[dir=ltr] #tribeModal .tmem .mrow.lead{background:linear-gradient(270deg,rgba(255,212,92,.14),rgba(28,70,150,.4) 55%)}
+#app #tribeModal .tmem .mrow.me .mi b bdi{color:#ffe9a0}
+#app .mav{position:relative;flex:none;line-height:0}
+#app .mav .od{position:absolute;bottom:0;inset-inline-end:-1px;width:11px;height:11px;border-radius:50%;background:#7b8499;box-shadow:0 0 0 2px #0a2252}
+#app .mav .od.on{background:#2ecc71}
+#app #tribeModal .mi{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#app #tribeModal .mi b{font-size:.92rem;font-weight:900;color:#fff;display:flex;align-items:center;gap:6px;min-width:0}
+#app #tribeModal .mi b bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app #tribeModal .mi em{flex:none;font-style:normal;font-size:.72rem;color:#ffd45c;display:inline-flex;align-items:center;gap:3px}
+#app #tribeModal .mi small{font-size:.72rem;color:#9fb1d6}
+#app #tribeModal [dir=ltr]{text-align:start}
+#app .mlv{flex:none;min-width:30px;height:30px;padding:0 6px;display:grid;place-items:center;border-radius:9px;font-weight:900;font-size:.82rem;color:#2a1700;background:linear-gradient(180deg,#fff6cf,#ffd45c 45%,#e9a225);box-shadow:0 2px 0 #7a4606;clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%)}
+#app .mxp{flex:none;min-width:52px;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+#app .mxp b{font-size:.92rem;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+#app .mxp small{font-size:.62rem;color:#9fb1d6}
+#app #tribeModal .macts{display:flex;gap:6px;flex:none}
+#app #tribeModal .mini{min-height:30px;padding:0 10px;font-size:.74rem}
+/* tribe edit window */
+#app .tedform{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+#app .tedprev{padding:10px;border-radius:50%;background:radial-gradient(rgba(255,212,92,.22),transparent 70%)}
+#app .tedprev .av.emb{box-shadow:0 0 0 3px #ffd45c,0 0 0 5px #7a4606,0 0 16px rgba(255,212,92,.35)}
+#app .tedf{display:flex;flex-direction:column;gap:8px;min-width:0}
+#app .tedta{position:relative;display:block}
+#app .tedta textarea{width:100%;min-height:62px;resize:none;padding:8px 12px 18px;border-radius:14px;font:inherit;font-size:16px!important;line-height:1.45;color:var(--ivory);background:linear-gradient(#05213C,#0B2540);border:2.5px solid var(--g3);box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+#app .tedta textarea:focus{outline:none;border-color:var(--g2);box-shadow:0 0 0 3px rgba(255,212,92,.35)}
+#app .tedta small{position:absolute;bottom:5px;inset-inline-end:12px;font-size:.66rem;color:#9fb1d6;font-variant-numeric:tabular-nums}
+@media (max-width:540px){#app .tstrip{grid-template-columns:repeat(3,minmax(0,1fr))}#app .tsi:nth-child(4){border:0}}@media (max-width:700px){#app .tedform{grid-template-columns:1fr}#app .tedprev{justify-self:center}}
+@media (max-height:420px){#app .thero{padding:9px 12px;row-gap:7px}#app .themb .av.emb{--s:54px!important;width:54px;height:54px;font-size:29px}#app .tnm h3{font-size:1.32rem}#app #tribeModal .tmem .mrow{min-height:46px;padding:4px 10px}}
+/* ================= profile card v2: horizontal header + edit button on the card ================= */
+#app #pfCard{grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:8px;padding:12px 12px 10px}
+#app #pfCard>.pcav{grid-column:1;grid-row:1;justify-self:start;align-self:center}
+#app #pfCard>.pcid{grid-column:2;grid-row:1;text-align:start;justify-items:start;align-self:center;padding-inline-end:76px;line-height:1.3}
+#app #pfCard>.pcid b{font-size:1.12rem}
+#app #pfCard>.pcid small{display:block;font-size:.72rem}
+#app #pfCard>:not(.pcav):not(.pcid):not(#pfEdT){grid-column:1/-1}
+#app #pfCard .pcav .av{--s:clamp(54px,16vh,66px)!important}
+#app #pfEdT.pfedt{position:absolute;top:10px;inset-inline-end:10px;width:auto;min-height:0;height:30px;padding:0 12px;gap:5px;border-radius:999px;justify-content:center;font-size:.78rem;font-weight:800;color:#2a1700;border:0;
+ background:linear-gradient(180deg,#fff6cf,#ffd45c 45%,#e9a225);box-shadow:0 3px 0 #7a4606,0 5px 10px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s;z-index:3}
+#app #pfEdT.pfedt svg{color:#2a1700;width:15px;height:15px}
+#app #pfEdT.pfedt:active{transform:translateY(2px);box-shadow:0 1px 0 #7a4606}
+#app #pfEdT.pfedt.open{color:#fff3c4;background:linear-gradient(180deg,#2f6fe0,#1446a8);box-shadow:0 3px 0 #061a45,0 0 0 2px #ffd45c}
+#app #pfEdT.pfedt.open svg{color:#ffd45c}
+#app #pfEdT .acdot{position:absolute;top:-3px;inset-inline-end:-3px}
+#app .pfedhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 8px;margin-bottom:6px;border-bottom:1.5px solid rgba(255,212,92,.35)}
+#app .pfedhead h3{margin:0;display:flex;align-items:center;gap:7px;font-family:var(--fd);font-weight:400;font-size:1.3rem;color:#ffd45c;text-shadow:0 2px 0 #4a2a00}
+#app .pfedhead h3 svg{width:18px;height:18px}
+#app .pfedx{flex:none;height:30px;padding:0 12px;border-radius:999px;cursor:pointer;font:800 .76rem inherit;color:#e4ecff;border:1.5px solid rgba(255,212,92,.55);background:rgba(3,14,38,.5)}
+#app .pfedx:active{transform:translateY(1px)}
+
+#app #profile .pfwrap{width:100%;align-self:stretch}
+#app #pfEd>.avbig,#app #pfEd>.set,#app #pfEd>#pfAcc{width:100%}
+/* tribe hero, tighter: name + privacy + ID on one line, description under it */
+#app .tnm{flex-wrap:wrap;row-gap:5px}
+#app .tid{gap:4px}
+#app .thero{padding:10px 14px 10px;row-gap:7px}
+#app .tsi{padding:5px 4px 4px}
+#app #tribeModal .tmem .mrow{min-height:46px;padding:4px 12px}
+#app #tribeModal .mav .av{--s:30px!important}
+
+#app #pfEd .avgrid{grid-template-columns:repeat(auto-fill,minmax(40px,44px));justify-content:start;gap:8px 10px}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>
@@ -2591,7 +2701,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async tribeMembers(id){const d=db(),t=d.tribes[id];if(!t)return[];const now=Date.now();return Object.values(d.users).filter(u=>u.tribeId===id).map(u=>({uid:u.uid,name:u.name,username:u.username,av:u.av,xp:u.xp||0,role:u.uid===t.leader?'leader':'member',online:now-(u.seen||0)<20000})).sort((a,b)=>(a.role==='leader'?-1:b.role==='leader'?1:b.xp-a.xp));},
   async tribeKick(target){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');const x=d.users[target];if(x&&x.tribeId===t.id&&target!==uid){x.tribeId=null;x.role=null;put(d);emit('tribe:'+t.id,0);}},
   async tribeTransfer(target){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');if(d.users[target]&&d.users[target].tribeId===t.id){t.leader=target;put(d);emit('tribe:'+t.id,0);}},
-  async tribeUpdate({name,privacy}){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');if(name!=null){name=name.trim();if(name.length<3||name.length>20)throw BErr('invalid');if(Object.values(d.tribes).some(x=>x.id!==t.id&&x.name.toLowerCase()===name.toLowerCase()))throw BErr('exists');t.name=name;}if(privacy)t.privacy=privacy==='code'?'code':'open';put(d);emit('tribe:'+t.id,0);return tview(d,t);},
+  async tribeUpdate({name,privacy,desc,emblem}){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');if(desc!=null)t.desc=String(desc).trim().slice(0,80);if(emblem!=null)t.emblem=Math.max(0,Math.min(EMBLEMS.length-1,emblem|0));if(name!=null){name=name.trim();if(name.length<3||name.length>20)throw BErr('invalid');if(Object.values(d.tribes).some(x=>x.id!==t.id&&x.name.toLowerCase()===name.toLowerCase()))throw BErr('exists');t.name=name;}if(privacy)t.privacy=privacy==='code'?'code':'open';put(d);emit('tribe:'+t.id,0);return tview(d,t);},
   async msgList(tid){const d=db();return(d.msgs[tid]||[]).slice(-60);},
   async msgSend(tid,m){const d=db(),u=d.users[uid];if(!u||u.tribeId!==tid)throw BErr('forbidden');const list=d.msgs[tid]=d.msgs[tid]||[];const msg={id:Date.now()+'-'+rcode(4),uid,name:u.name,av:u.av,type:m.type||'text',text:String(m.text||'').slice(0,300),data:m.data||null,t:Date.now()};list.push(msg);if(list.length>200)list.splice(0,list.length-200);put(d);emit('msg:'+tid,msg);return msg;},
   msgSub:(tid,f)=>sub('msg:'+tid,f),tribeSub:(tid,f)=>sub('tribe:'+tid,f),
@@ -2716,7 +2826,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async tribeMembers(id){const t=await this.tribeGet(id);const l=await Q(sb.from('profiles').select('uid,name,username,av,xp,seen').eq('tribe_id',id));const now=Date.now();return l.map(u=>({uid:u.uid,name:u.name,username:u.username,av:u.av,xp:u.xp||0,role:t&&u.uid===t.leader?'leader':'member',online:now-Date.parse(u.seen||0)<20000})).sort((a,b)=>(a.role==='leader'?-1:b.role==='leader'?1:b.xp-a.xp));},
   async tribeKick(target){const m=await this.me();await Q(sb.rpc('kc_kick',{target}));},
   async tribeTransfer(target){await Q(sb.rpc('kc_transfer',{target}));},
-  async tribeUpdate({name,privacy}){const m=await this.me(),u={};if(name!=null){name=name.trim();if(name.length<3||name.length>20)throw BErr('invalid');u.name=name;}if(privacy)u.privacy=privacy==='code'?'code':'open';const t=await Q(sb.from('tribes').update(u).eq('id',m.tribeId).select().single());return tv(Object.assign(t,{desc:t.descr}));},
+  async tribeUpdate({name,privacy,desc,emblem}){const m=await this.me(),u={};if(desc!=null)u.descr=String(desc).trim().slice(0,80);if(emblem!=null)u.emblem=Math.max(0,Math.min(EMBLEMS.length-1,emblem|0));if(name!=null){name=name.trim();if(name.length<3||name.length>20)throw BErr('invalid');u.name=name;}if(privacy)u.privacy=privacy==='code'?'code':'open';const t=await Q(sb.from('tribes').update(u).eq('id',m.tribeId).select().single());return tv(Object.assign(t,{desc:t.descr}));},
   async msgList(tid){const l=await Q(sb.from('messages').select('*').eq('tribe_id',tid).order('created_at',{ascending:false}).limit(60));return l.reverse().map(x=>({id:x.id,uid:x.uid,name:x.name,av:x.av,type:x.type,text:x.text,data:x.data,t:Date.parse(x.created_at)}));},
   async msgSend(tid,m){const p=await this.me();return Q(sb.from('messages').insert({tribe_id:tid,uid,name:p.name,av:p.av,type:m.type||'text',text:String(m.text||'').slice(0,300),data:m.data||null}));},
   msgSub(tid,f){const c=chan('msg'+tid+rcode(3)).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'tribe_id=eq.'+tid},e=>{const x=e.new;f({id:x.id,uid:x.uid,name:x.name,av:x.av,type:x.type,text:x.text,data:x.data,t:Date.parse(x.created_at)});}).subscribe();return un(c);},
@@ -2762,6 +2872,16 @@ Object.assign(I18N.ar,{tr_btn:'القبائل',tr_title:'القبائل',tr_crea
 Object.assign(I18N.en,{tr_btn:'Tribes',tr_title:'Tribes',tr_create:'Create tribe',tr_code:'Join by code',tr_link:'Join by link',tr_search:'Find a tribe',tr_name:'Tribe name',tr_desc:'Short description (optional)',tr_emblem:'Emblem',tr_priv:'Privacy',tr_open:'Open',tr_pcode:'Code only',tr_do_create:'Create tribe',tr_code_ph:'Tribe code',tr_join:'Join',tr_paste:'Paste the invite link here',tr_members:'Members',tr_xp:'XP',tr_matches:'Matches',tr_wins:'Wins',tr_level:'Level',tr_leave:'Leave',tr_leave_q:'Leave the tribe?',tr_invite:'Copy invite',tr_copied:'Copied',tr_mkroom:'Create room',tr_chat:'Chat',tr_demo:'Local demo mode: works between two windows on this device. Connect Supabase for real online play.',tr_back:'Back',tr_leader:'Leader',tr_kick:'Kick',tr_kick_q:'Remove this member?',tr_xfer:'Make leader',tr_xfer_q:'Transfer leadership to this member?',tr_rename:'Edit',tr_none:'No results',tr_nrooms:'Open tribe rooms',tr_noroom:'No open rooms right now',tr_joined:'Joined the tribe',tr_link_ask:'Join the tribe from this invite?',e_notfound:'Not found',e_full:'Full',e_member:'You are already in a tribe',e_exists:'Name already used',e_invalid:'Invalid name (3–20 chars)',e_forbidden:'Not allowed',e_net:'Cannot reach the server',e_started:'Match already started',e_few:'At least two players needed',e_notready:'Not everyone is ready',rm_title:'Room',rm_ready:'Ready',rm_unready:'Not ready',rm_start:'Start match',rm_send:'Send to chat',rm_leave:'Leave room',rm_cfg:'Room settings',rm_do:'Create room',rm_players:'Players',rm_wait:'Waiting for players…',rm_host:'Host',mode_ai:'Vs AI',mode_fr:'With friends',mode_t:'Match type',fr_enter:'Room code',fr_join:'Join room',fr_need:'Join a tribe to play with friends',fr_open:'Open tribes',chat_ph:'Type a message…',chat_send:'Send',chat_empty:'No messages yet',chat_room:'Room invite',chat_in:'Join',s_join:'joined the tribe',xp_gain:'+%1 XP',e_cheat:'An invalid move was ignored'});
 const TR={ready:false,off:false,me:null,tribe:null,view:'home',unread:0,room:null,msgs:[],unsubs:[],chatOpen:false,roomUn:[],q:'',cfg:null};
 const avOf=(i,s)=>{const a=AVATARS[i==null?0:i]||AVATARS[0];return'<span class="av" style="--s:'+(s||28)+'px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span>';};
+// small line icons for the tribe screen
+const TR_PEN='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8zM19.7 7.6a1 1 0 0 0 0-1.4l-1.9-1.9a1 1 0 0 0-1.4 0l-1.5 1.5 2.8 2.8z" fill="currentColor"/></svg>',
+ TR_COPY='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h9A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H16M5.5 8h9A1.5 1.5 0 0 1 16 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 18.5v-9A1.5 1.5 0 0 1 5.5 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+ TR_LOCK='<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z" fill="currentColor"/></svg>',
+ TR_GLOBE='<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm6.9 8h-3a14 14 0 0 0-1.3-5.4A7 7 0 0 1 18.9 11zM12 5c.9 1.2 1.7 3.3 1.9 6h-3.8c.2-2.7 1-4.8 1.9-6zM9.4 5.6A14 14 0 0 0 8.1 11h-3a7 7 0 0 1 4.3-5.4zM5.1 13h3a14 14 0 0 0 1.3 5.4A7 7 0 0 1 5.1 13zm6.9 6c-.9-1.2-1.7-3.3-1.9-6h3.8c-.2 2.7-1 4.8-1.9 6zm2.6-.6a14 14 0 0 0 1.3-5.4h3a7 7 0 0 1-4.3 5.4z" fill="currentColor"/></svg>',
+ TR_I={mem:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7.5 0a3 3 0 1 0 0-6M2 20c0-3.3 3.1-6 7-6s7 2.7 7 6zm15.5-5.6c2.5.4 4.5 2.4 4.5 5.6h-4" fill="currentColor"/></svg>',
+  xp:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/></svg>',
+  match:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l7 7-2 2-1.5-1.5L4 15V4zm16 0v11l-3.5-3.5L15 13l-2-2zM5.5 17.5 8 15l1 1-2.5 2.5L8 20H4v-4zm13 0L20 16v4h-4l1.5-1.5L15 16l1-1z" fill="currentColor"/></svg>',
+  win:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v2a3 3 0 0 0 3 3M19 5h2v2a3 3 0 0 1-3 3M10 13.5h4l.5 3.5h-5zM8 18h8v2.5H8z" fill="currentColor"/></svg>',
+  rate:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z" fill="currentColor"/><path d="M14 2.2V10h7.8A9 9 0 0 0 14 2.2z" fill="currentColor" opacity=".55"/></svg>'};
 const emOf=(i,s)=>{const a=EMBLEMS[i|0]||EMBLEMS[0];return'<span class="av emb" style="--s:'+(s||30)+'px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span>';};
 const trErr=e=>{const m=t(e&&e.code&&I18N[LANG]['e_'+e.code]?'e_'+e.code:'e_net'),d=e&&(e.detail||(e.code&&!I18N[LANG]['e_'+e.code]?e.code:''));console.warn('online error',e);toast(d?m+' — '+d:m,d?6000:2200);};
 const baseUrl=()=>(/^https?:$/.test(location.protocol)&&!/localhost|127\.0|claudeusercontent|claude\.ai/.test(location.host))?location.origin+location.pathname:'https://mahdi-ph.github.io/-_-/';
@@ -2803,11 +2923,34 @@ async function trView(v){TR.view=v;const B=$('#tBody'),F=$('#tFoot'),T=$('#tTitl
  else if(v==='code'){T.textContent=t('tr_code');B.innerHTML='<div class="tform one"><input id="tfCode" maxlength="8" placeholder="'+t('tr_code_ph')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.25em"></div>';F.innerHTML='<button class="gbtn" id="tfJoin">'+t('tr_join')+'</button>';}
  else if(v==='link'){T.textContent=t('tr_link');B.innerHTML='<div class="tform one"><input id="tfLink" placeholder="'+t('tr_paste')+'" autocomplete="off" dir="ltr"></div>';F.innerHTML='<button class="gbtn" id="tfJoinL">'+t('tr_join')+'</button>';}
  else if(v==='search'){T.textContent=t('tr_search');B.innerHTML='<div class="tform one"><input id="tfQ" placeholder="'+t('tr_search')+'" autocomplete="off" value="'+esc(TR.q)+'"></div><div id="tfRes" class="tlist"></div>';trSearch();}
- else if(v==='tribe'&&TR.tribe){const tb=TR.tribe,mem=await NB.tribeMembers(tb.id),me=TR.me,lead=tb.leader===me.uid;T.textContent=tb.name;
-  B.innerHTML='<div class="tstats">'+[[t('tr_members'),tb.members],[t('tr_xp'),tb.xp],[t('tr_matches'),tb.matches||0],[t('tr_wins'),tb.wins||0],[t('tr_level'),XPL.level(tb.xp)]].map(x=>'<div class="ts"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('')+'</div>'+
-  '<div class="tinfo">'+emOf(tb.emblem,26)+'<span class="tcode" dir="ltr">'+tb.code+'</span>'+(lead?'<button class="mini" data-a="edit" type="button">'+t('tr_rename')+'</button>':'')+'<span class="grow"></span><span class="pill2">'+(tb.privacy==='code'?t('tr_pcode'):t('tr_open'))+'</span></div>'+
-  '<div class="tlist tmem">'+mem.map(m=>'<div class="mrow">'+avOf(m.av,30)+'<div class="mi"><b>'+esc(m.name)+(m.role==='leader'?' <em>'+kcCrown()+' '+t('tr_leader')+'</em>':'')+'</b><small dir="ltr">@'+esc(m.username||'')+'</small></div><div class="mx"><b>'+XPL.level(m.xp)+'</b><small>'+t('tr_level')+'</small></div><div class="mx"><b>'+m.xp+'</b><small>'+t('tr_xp')+'</small></div><i class="od '+(m.online?'on':'')+'"></i>'+(lead&&m.uid!==me.uid?'<span class="macts"><button class="mini" data-a="xfer" data-u="'+m.uid+'" type="button">'+t('tr_xfer')+'</button><button class="mini bad" data-a="kick" data-u="'+m.uid+'" type="button">'+t('tr_kick')+'</button></span>':'')+'</div>').join('')+'</div>';
-  F.innerHTML='<button class="gbtn" data-a="room">'+t('tr_mkroom')+'</button><button class="gbtn ghost" data-a="inv">'+t('tr_invite')+'</button><button class="gbtn ghost" data-a="chat">'+t('tr_chat')+'</button><button class="gbtn ghost bad" data-a="leave">'+t('tr_leave')+'</button>';}}
+ else if(v==='tribe'&&TR.tribe){const tb=TR.tribe,mem=await NB.tribeMembers(tb.id),me=TR.me,lead=tb.leader===me.uid,L=PRG.level(tb.xp||0),
+   wr=tb.matches?Math.round((tb.wins||0)/tb.matches*100)+'%':'—',on=mem.filter(m=>m.online).length,cnt=mem.length||tb.members||0;
+  T.textContent=t('tr_mine');
+  mem.sort((x,y)=>(y.role==='leader')-(x.role==='leader')||(y.online?1:0)-(x.online?1:0)||(y.xp||0)-(x.xp||0));
+  B.innerHTML='<section class="thero">'+
+    '<div class="themb">'+emOf(tb.emblem,64)+'<b class="tlv" title="'+esc(t('tr_level'))+'">'+L.level+'</b></div>'+
+    '<div class="tid"><div class="tnm"><h3><bdi>'+esc(tb.name)+'</bdi></h3><span class="tpriv '+(tb.privacy==='code'?'lock':'open')+'">'+(tb.privacy==='code'?TR_LOCK:TR_GLOBE)+esc(tb.privacy==='code'?t('tr_pcode'):t('tr_open'))+'</span>'+
+     '<button type="button" class="tidchip" data-a="copyid" aria-label="'+esc(t('tr_copyid'))+'"><span>ID</span><b dir="ltr">'+esc(tb.code)+'</b>'+TR_COPY+'</button></div>'+
+     '<p class="tdesc'+(tb.desc?'':' empty')+'">'+(tb.desc?esc(tb.desc):esc(t(lead?'tr_desc_add':'tr_desc_none')))+'</p></div>'+
+    (lead?'<button type="button" class="tedit" data-a="edit">'+TR_PEN+'<span>'+esc(t('tr_rename'))+'</span></button>':'')+
+    '<div class="txp"><span>'+esc(t('tr_level'))+' <b>'+L.level+'</b></span><div class="xpb"><i style="width:'+(L.max?100:L.pct)+'%"></i></div><small dir="ltr">'+(L.max?'MAX':L.into+' / '+L.need)+'</small></div>'+
+   '</section>'+
+   '<div class="tstrip">'+[[TR_I.mem,cnt+'<small>/50</small>',t('tr_members')],[TR_I.xp,tb.xp||0,t('tr_xp')],[TR_I.match,tb.matches||0,t('tr_matches')],[TR_I.win,tb.wins||0,t('tr_wins')],[TR_I.rate,wr,t('tr_wr')]]
+    .map(x=>'<div class="tsi"><i>'+x[0]+'</i><b>'+x[1]+'</b><span>'+esc(x[2])+'</span></div>').join('')+'</div>'+
+   '<div class="tmh"><b>'+esc(t('tr_members'))+'</b><span class="tcnt">'+cnt+'/50</span><span class="ton"><i></i>'+esc(t('tr_online',on))+'</span></div>'+
+   '<div class="tlist tmem">'+mem.map(m=>{const lv=XPL.level(m.xp);return'<div class="mrow'+(m.role==='leader'?' lead':'')+(m.uid===me.uid?' me':'')+'">'+
+    '<span class="mav">'+avOf(m.av,34)+'<i class="od '+(m.online?'on':'')+'"></i></span>'+
+    '<div class="mi"><b><bdi>'+esc(m.name)+'</bdi>'+(m.role==='leader'?' <em>'+kcCrown()+' '+t('tr_leader')+'</em>':'')+'</b><small dir="ltr">@'+esc(m.username||'')+'</small></div>'+
+    '<span class="mlv" title="'+esc(t('tr_level'))+'">'+lv+'</span><span class="mxp"><b>'+(m.xp||0)+'</b><small>'+esc(t('tr_xp'))+'</small></span>'+
+    (lead&&m.uid!==me.uid?'<span class="macts"><button class="mini" data-a="xfer" data-u="'+m.uid+'" type="button">'+t('tr_xfer')+'</button><button class="mini bad" data-a="kick" data-u="'+m.uid+'" type="button">'+t('tr_kick')+'</button></span>':'')+'</div>';}).join('')+'</div>';
+  F.innerHTML='<button class="gbtn" data-a="room">'+t('tr_mkroom')+'</button><button class="gbtn ghost" data-a="inv">'+t('tr_invite')+'</button><button class="gbtn ghost" data-a="chat">'+t('tr_chat')+'</button><button class="gbtn ghost bad" data-a="leave">'+t('tr_leave')+'</button>';}
+ else if(v==='tedit'&&TR.tribe){const tb=TR.tribe;$('#tBack').hidden=false;T.textContent=t('tr_edit_t');TR.cfg={emblem:tb.emblem|0,privacy:tb.privacy==='code'?'code':'open'};
+  B.innerHTML='<div class="tform tedform"><div class="tedprev">'+emOf(TR.cfg.emblem,56)+'</div><div class="tedf">'+
+   '<label>'+t('tr_name')+'<input id="teName" maxlength="20" autocomplete="off" value="'+esc(tb.name)+'"></label>'+
+   '<label>'+t('tr_desc_l')+'<span class="tedta"><textarea id="teDesc" maxlength="80" rows="2" placeholder="'+esc(t('tr_desc_ph'))+'">'+esc(tb.desc||'')+'</textarea><small id="teCnt" dir="ltr">'+(tb.desc||'').length+'/80</small></span></label>'+
+   '<div class="tfl">'+t('tr_emblem')+'<div class="emrow" id="tfEm">'+EMBLEMS.map((e,i)=>'<button type="button" data-e="'+i+'" aria-checked="'+(TR.cfg.emblem===i)+'">'+emOf(i,34)+'</button>').join('')+'</div></div>'+
+   '<div class="tfl">'+t('tr_priv')+'<div class="seg" id="tfPr"><button type="button" data-p="open" aria-checked="'+(TR.cfg.privacy==='open')+'">'+t('tr_open')+'</button><button type="button" data-p="code" aria-checked="'+(TR.cfg.privacy==='code')+'">'+t('tr_pcode')+'</button></div></div></div></div>';
+  F.innerHTML='<button class="gbtn" id="teSave" type="button">'+t('tr_save')+'</button><button class="gbtn ghost" id="teCancel" type="button">'+t('tr_cancel')+'</button>';}}
 async function trSearch(){const q=($('#tfQ')||{}).value||'';TR.q=q;let l=[];try{l=await NB.tribeSearch(q);}catch(e){}const R=$('#tfRes');if(!R)return;R.innerHTML=l.length?l.map(x=>'<div class="mrow">'+emOf(x.emblem,30)+'<div class="mi"><b>'+esc(x.name)+'</b><small>'+x.members+' · '+t('tr_level')+' '+XPL.level(x.xp)+(x.privacy==='code'?' · 🔒':'')+'</small></div>'+(x.privacy==='code'?'':'<button class="mini" data-a="jid" data-id="'+x.id+'" type="button">'+t('tr_join')+'</button>')+'</div>').join(''):'<p class="tdemo">'+t('tr_none')+'</p>';}
 async function trDoJoin(args){try{await NB.tribeJoin(args);TR.me=await NB.me();await trLoadTribe();trPaint();toast(t('tr_joined'));trView('tribe');}catch(e){trErr(e);}}
 document.addEventListener('click',async e=>{const x=e.target;
@@ -2820,7 +2963,9 @@ document.addEventListener('click',async e=>{const x=e.target;
  if(!$('#tribeModal'))return;
  const T=x.closest('#tribeModal');if(T){
   const card=x.closest('.tcard');if(card){trView(card.dataset.v);return;}
-  const em=x.closest('#tfEm button');if(em){TR.cfg.emblem=+em.dataset.e;document.querySelectorAll('#tfEm button').forEach(b=>b.setAttribute('aria-checked',b===em));return;}
+  const em=x.closest('#tfEm button');if(em){TR.cfg.emblem=+em.dataset.e;document.querySelectorAll('#tfEm button').forEach(b=>b.setAttribute('aria-checked',b===em));const pv=$('.tedprev');if(pv)pv.innerHTML=emOf(TR.cfg.emblem,56);return;}
+  if(x.closest('#teCancel')){trView('tribe');return;}
+  if(x.closest('#teSave')){const b=x.closest('#teSave');if(b.disabled)return;b.disabled=true;try{TR.tribe=await NB.tribeUpdate({name:$('#teName').value,desc:$('#teDesc').value,emblem:TR.cfg.emblem,privacy:TR.cfg.privacy});trPaint();SND.play('claim');toast(t('tr_saved'));trView('tribe');}catch(er){trErr(er);}finally{b.disabled=false;}return;}
   const pr=x.closest('#tfPr button');if(pr){TR.cfg.privacy=pr.dataset.p;document.querySelectorAll('#tfPr button').forEach(b=>b.setAttribute('aria-checked',b===pr));return;}
   if(x.closest('#tfGo')){try{await NB.tribeCreate({name:$('#tfName').value,desc:$('#tfDesc').value,emblem:TR.cfg.emblem,privacy:TR.cfg.privacy});TR.me=await NB.me();await trLoadTribe();trPaint();toast(t('tr_joined'));trView('tribe');}catch(er){trErr(er);}return;}
   if(x.closest('#tfJoin')){const c=($('#tfCode').value||'').trim();if(c)trDoJoin({code:c});return;}
@@ -2833,7 +2978,8 @@ document.addEventListener('click',async e=>{const x=e.target;
    else if(k==='leave'){if(await confirmDlg(t('tr_leave_q'))){await NB.tribeLeave();TR.me=await NB.me();await trLoadTribe();trPaint();trView('home');}}
    else if(k==='kick'){if(await confirmDlg(t('tr_kick_q'))){try{await NB.tribeKick(a.dataset.u);trView('tribe');}catch(er){trErr(er);}}}
    else if(k==='xfer'){if(await confirmDlg(t('tr_xfer_q'))){try{await NB.tribeTransfer(a.dataset.u);TR.tribe=await NB.tribeGet(TR.tribe.id);trView('tribe');}catch(er){trErr(er);}}}
-   else if(k==='edit'){const n=await promptName();if(n)try{TR.tribe=await NB.tribeUpdate({name:n});trPaint();trView('tribe');}catch(er){trErr(er);}}
+   else if(k==='edit')trView('tedit');
+   else if(k==='copyid'){const c=TR.tribe.code;let ok=false;try{await navigator.clipboard.writeText(c);ok=true;}catch(er){}a.classList.add('done');setTimeout(()=>a.classList.remove('done'),1200);toast((ok?t('tr_copied'):'ID')+' · '+c);}
    return;}}
  const ra=x.closest('#roomModal [data-r]');if(ra){roomAct(ra.dataset.r,ra.dataset.u);return;}
  const rj=x.closest('[data-rjoin]');if(rj){const c=rj.dataset.rjoin;if(!$('#tchat').hidden)tcClose();roomJoin(c);return;}
@@ -2908,6 +3054,9 @@ Object.assign(I18N.en,{net_fail:'Could not connect to the online server',net_ret
 function netErrBox(){return'<div class="neterr"><p class="tdemo">'+t('net_fail')+'</p>'+(TR.err?'<small>'+t('net_detail')+'</small><code dir="ltr">'+esc(TR.err)+'</code>':'')+'<button class="gbtn" type="button" data-netretry>'+t('net_retry')+'</button></div>';}
 async function netRetry(){TR.ready=false;TR.initP=null;TR.off=false;TR.err='';if(typeof pgBackend!=='undefined')pgBackend.l=false;await trInit();try{await pgRefresh();}catch(e){}if(!$('#tribeModal').hidden)trView('home');if($('#lbModal')&&!$('#lbModal').hidden)lbLoad();if($('#frPane')&&document.querySelector('#setup.rk,.rk #frPane'))try{rkPaint();}catch(e){}toast(TR.off?t('net_fail'):'✓',2000);}
 document.addEventListener('click',e=>{if(e.target.closest('[data-netretry]'))netRetry();});
+
+Object.assign(I18N.ar,{tr_mine:'قبيلتي',tr_copyid:'نسخ رقم القبيلة',tr_desc_add:'أضف وصفًا لقبيلتك ليعرف الآخرون من أنتم.',tr_desc_none:'لا يوجد وصف بعد.',tr_wr:'نسبة الفوز',tr_online:'{0} متصل',tr_edit_t:'تعديل القبيلة',tr_desc_l:'الوصف',tr_desc_ph:'مثال: نجمع أذكى اللاعبين للفوز بكل التحديات',tr_save:'حفظ التعديلات',tr_cancel:'إلغاء',tr_saved:'تم حفظ التعديلات ✓'});Object.assign(I18N.en,{tr_mine:'My tribe',tr_copyid:'Copy tribe ID',tr_desc_add:'Add a description so others know who you are.',tr_desc_none:'No description yet.',tr_wr:'Win rate',tr_online:'{0} online',tr_edit_t:'Edit tribe',tr_desc_l:'Description',tr_desc_ph:'e.g. The sharpest minds, winning every challenge',tr_save:'Save changes',tr_cancel:'Cancel',tr_saved:'Changes saved ✓'});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='teDesc'){const c=$('#teCnt');if(c)c.textContent=e.target.value.length+'/80';}});
 
 // ---- Progress UI: level badge + XP bar (menu chip, end-of-match), reward/level-up moment ----
 Object.assign(I18N.ar,{lv:'المستوى',lv_max:'أقصى مستوى',xp_gain:'+{0} خبرة',xp_l_complete:'إكمال المباراة',xp_l_correct:'إجابات صحيحة',xp_l_tiles:'أراضٍ',xp_l_place:'المركز',xp_l_firstWin:'أول فوز اليوم',xp_l_streak:'أيام متتالية',xp_mult:'مضاعف الطور ×{0}',xp_cap:'بلغت سقف الخبرة اليومي',xp_zero:'لا خبرة إضافية الآن',lv_up:'ارتقيت إلى المستوى {0}!',lv_reward:'مكافأة جديدة',xp_into:'{0} / {1}',tt_ai:'ضد الذكاء الاصطناعي',tt_friends:'مع الأصدقاء',tt_ranked:'مصنف'});
@@ -3375,10 +3524,16 @@ async function acLogout(btn){if(!btn.dataset.arm){btn.dataset.arm='1';btn.textCo
  btn.disabled=true;try{await auB().logout();}catch(e){}auClearAccountData(true);try{sessionStorage.setItem('kc-title','1');sessionStorage.removeItem('kc-acp');}catch(e){}location.reload();}
 function acRender(){const ed=$('#pfEd');if(!ed)return;let a=$('#pfAcc');if(!a){a=document.createElement('div');a.id='pfAcc';ed.appendChild(a);}a.innerHTML=Profile.exists()?acBox():'';}
 // the rewards/edit tabs become: reward track by default + an "Edit profile" drop-down; the save button only shows while editing
-function acTabsUi(){const tabs=$('#pfTabs');if(!tabs)return;tabs.hidden=true;let tg=$('#pfEdT');
- if(!tg){tg=document.createElement('button');tg.type='button';tg.id='pfEdT';tg.className='pfedt';tabs.insertAdjacentElement('afterend',tg);}
- const has=Profile.exists(),open=RW.tab==='ed';tg.hidden=!has;tg.setAttribute('aria-expanded',open);tg.classList.toggle('open',open);
- tg.innerHTML='<span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8zM19.7 7.6a1 1 0 0 0 0-1.4l-1.9-1.9a1 1 0 0 0-1.4 0l-1.5 1.5 2.8 2.8z" fill="currentColor"/></svg>'+esc(t('ac_edit'))+(AU.sec===false?' <i class="acdot"></i>':'')+'</span><b aria-hidden="true">▾</b>';
+// the edit button lives on the profile card (top corner); while editing, the right column shows the edit form under its own header
+const PF_PEN='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8zM19.7 7.6a1 1 0 0 0 0-1.4l-1.9-1.9a1 1 0 0 0-1.4 0l-1.5 1.5 2.8 2.8z" fill="currentColor"/></svg>';
+function acTabsUi(){const tabs=$('#pfTabs');if(!tabs)return;tabs.hidden=true;const old=$('.pfmain>#pfEdT');if(old)old.remove();
+ const has=Profile.exists(),open=RW.tab==='ed',C=$('#pfCard');let tg=$('#pfEdT');
+ if(C&&has&&(!tg||tg.parentNode!==C)){if(tg)tg.remove();tg=document.createElement('button');tg.type='button';tg.id='pfEdT';tg.className='pfedt';C.appendChild(tg);}
+ if(tg){tg.hidden=!has;tg.setAttribute('aria-expanded',open);tg.classList.toggle('open',open);
+  tg.innerHTML=PF_PEN+'<span>'+esc(t('ac_edit_s'))+'</span>'+(AU.sec===false?'<i class="acdot"></i>':'');tg.setAttribute('aria-label',t('ac_edit'));}
+ let hd=$('#pfEdHead');const ed=$('#pfEd');
+ if(ed&&!hd){hd=document.createElement('div');hd.id='pfEdHead';hd.className='pfedhead';ed.insertBefore(hd,ed.firstChild);}
+ if(hd){hd.hidden=!has;hd.innerHTML='<h3>'+PF_PEN+'<span>'+esc(t('ac_edit'))+'</span></h3><button type="button" class="pfedx" id="pfEdX">'+esc(t('ac_close_ed'))+' ✕</button>';}
  const sv=$('#pfSave');if(sv){sv.hidden=has&&!open;const sp=sv.querySelector('span');if(sp)sp.textContent=t(has?'ac_save_ed':'pf_save');}
  if(open){acRender();if(typeof pfCountryInit==='function')pfCountryInit();}}
 function acPaint(){const m=$('#mProfile');if(m)m.classList.toggle('needsec',AU.sec===false&&Profile.exists());if($('#pfEdT')&&!$('#profile').hidden)acTabsUi();}
@@ -3394,7 +3549,7 @@ document.addEventListener('click',e=>{const x=e.target;
  const av=x.closest('#auGrid [data-av]');if(av){AU.draft.av=+av.dataset.av;SND.play('avatar');auGrid();return;}
  const eye=x.closest('.aueye');if(eye){const i=eye.parentNode.querySelector('input');if(i){i.type=i.type==='password'?'text':'password';eye.setAttribute('aria-pressed',i.type==='text');}return;}
  if(x.closest('#auRetry')){auGo();return;}if(x.closest('#auOffline')){auOffline();return;}
- if(x.closest('#pfEdT')){RW.tab=RW.tab==='ed'?'rw':'ed';SND.play('click');rwTabs();const m=$('#profile .setBody');if(m)m.scrollTop=0;return;}
+ if(x.closest('#pfEdT')||x.closest('#pfEdX')){RW.tab=RW.tab==='ed'?'rw':'ed';SND.play('click');rwTabs();const m=$('#profile .setBody');if(m)m.scrollTop=0;return;}
  const box=x.closest('.acbox');if(box){const b=x.closest('[data-ac]');if(b&&b.tagName==='BUTTON'){const k=b.dataset.ac;if(k==='sec')acSecure(box,b);else if(k==='chg')acChange(box,b);else if(k==='out')acLogout(b);}return;}
  if(x.closest('#acX')||x.closest('#acLater')){show('#acModal',0);return;}
  if(x.closest('#akX'))setTimeout(acPrompt,600);});   // show the secure-account prompt after the daily-reward window closes
@@ -3412,6 +3567,9 @@ const _acRenderMenu=renderMenu;renderMenu=function(){_acRenderMenu.apply(this,ar
 if(Profile.exists())setTimeout(acRefresh,1500);
 // bootFlow() ran earlier (07-ui) with the old profile form; without an account the right first screen is the account screen
 if(!document.getElementById('ktTitle')&&!Profile.exists())auOpen();
+
+const _acRwCard=rwCard;rwCard=function(){const r=_acRwCard.apply(this,arguments);acTabsUi();return r;};
+Object.assign(I18N.ar,{ac_edit_s:'تعديل',ac_editing:'يتم التعديل',ac_close_ed:'إغلاق'});Object.assign(I18N.en,{ac_edit_s:'Edit',ac_editing:'Editing',ac_close_ed:'Close'});
 
 // ---- UI v2 behaviour: pressed feel (+ light vibration when enabled), sliding gold pill in tab bars, menu entrance ----
 // the game's official crown (cut from the logo artwork) replaces the old drawn crown everywhere
