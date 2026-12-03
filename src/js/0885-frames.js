@@ -18,13 +18,13 @@ function frRender(){frDom();const box=$('#pfFrames');if(!box)return;const own=rw
  $('#pfFrL').textContent=t('fr_title');
  const st=(it,lv)=>(it===eq)?'on':(!it||own.includes(it))?'own':(lv&&L>=lv&&!cl.includes(lv))?'claim':'locked';
  box.innerHTML=FR_FREE.map(it=>frTile(it,st(it,0),0)).join('')+FR_LEVEL.map(x=>frTile(x.it,st(x.it,x.lv),x.lv)).join('');
+ if(typeof PV!=='undefined'&&PV.fr){const pb=box.querySelector('[data-fr="'+PV.fr+'"]');if(pb)pb.classList.add('prev');}
  const d=PF&&PF.draft?PF.draft:Profile.data;box.querySelectorAll('.frt').forEach(b=>{const a=b.querySelector('.frav');Profile.paintAv(a,d);rwApplyFrame(a,b.dataset.fr);});
- rwApplyFrame($('#pfAv'),eq);}
+ rwApplyFrame($('#pfAv'),(typeof PV!=='undefined'&&PV.fr)||eq);if(typeof pvPaint==='function')pvPaint();}
 async function frPick(b){const it=b.dataset.fr,lv=+b.dataset.lv;
- if(b.classList.contains('locked')){SND.play('wrong');toast(t('fr_lock',lv),1800);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
- if(b.classList.contains('claim')){SND.play('click');toast(t('fr_claim_t',lv),2400);RW.tab='rw';RW.sel=lv;rwTabs();rwTrack();if(typeof rwDetail==='function')rwDetail();return;}
+ if(b.classList.contains('locked')||b.classList.contains('claim')){if(typeof pvFrame==='function')pvFrame(b,it,lv);return;}
  if(b.classList.contains('on'))return;
- SND.play('select');box_busy(true);await rwEquip('frame',it||null);box_busy(false);frRender();toast(t(it?'fr_on':'fr_off'),1400);}
+ if(typeof PV!=='undefined')PV.fr=null;SND.play('select');box_busy(true);await rwEquip('frame',it||null);box_busy(false);frRender();toast(t(it?'fr_on':'fr_off'),1400);}
 function box_busy(on){const b=$('#pfFrames');if(b)b.classList.toggle('busy',on);}
 // level avatars: own row under a small heading, in unlock order, with the same level chip as the frames
 function avSection(){const g=$('#pfGrid');if(!g)return;const lv=Object.keys(PRG.AV_ITEM).map(Number).sort((a,b)=>{const L=i=>PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[i])).lv;return L(a)-L(b);});
@@ -33,9 +33,6 @@ function avSection(){const g=$('#pfGrid');if(!g)return;const lv=Object.keys(PRG.
  const L=frLevelNow(),cl=RW.s?RW.s.claimed||[]:[];
  lv.forEach(i=>{const b=g.querySelector('[data-av="'+i+'"]');if(!b)return;const x=b.querySelector('.avlk'),r=PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[i])),can=b.classList.contains('avlock')&&L>=r.lv&&!cl.includes(r.lv);
   b.classList.toggle('avclaim',can);if(!x)return;x.classList.toggle('claim',can);x.innerHTML=can?esc(t('fr_claim')):FR_LOCK+r.lv;if(can)b.title=t('fr_claim_t',r.lv);});}
-// a reachable but unclaimed avatar opens the reward track at its level
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pfGrid .avclaim');if(!b)return;e.stopPropagation();e.preventDefault();
- const r=PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[b.dataset.av]));SND.play('click');toast(t('fr_claim_t',r.lv),2400);RW.tab='rw';RW.sel=r.lv;rwTabs();rwTrack();if(typeof rwDetail==='function')rwDetail();},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pfFrames .frt');if(b){frPick(b);}});
 (function(){const _g=pfGrid;pfGrid=function(){const r=_g.apply(this,arguments);avSection();if($('#pfFrames')&&RW.tab==='ed')frRender();return r;};
  const _a=rwAvGrid;rwAvGrid=function(){const r=_a.apply(this,arguments);avSection();return r;};

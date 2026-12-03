@@ -1404,6 +1404,19 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app .av>img.avsq{object-fit:cover}
 #app .av.fr-img>img.avsq{object-fit:contain}
 #app .rwimg.rwsq{border-radius:22%}
+/* try on locked rewards */
+#app #pfGrid button.avlock[aria-checked=true] .av{filter:none!important}
+#app #pfGrid button.avlock[aria-checked=true]{z-index:2}
+#app .frt.prev .frav{filter:none!important}
+#app .frt.prev{box-shadow:0 0 0 2px #8fd0ff,0 0 14px rgba(120,190,255,.45)!important}
+#app .pvwrap{position:relative;display:inline-flex;flex:none}
+#app .pvwrap .pvchip{bottom:-9px;z-index:6}
+#app .pvwrap.shake{animation:frShake .35s}
+#app .pcav .pvcardchip{bottom:auto;top:-8px;z-index:6}
+#app .pvbtn{position:relative;padding:0;border:0;background:none;cursor:pointer;line-height:0;border-radius:50%;flex:none}
+#app .pvbtn .pveye{position:absolute;inset-inline-end:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#0a1d44;background:linear-gradient(#fff6cf,#ffd45c);box-shadow:0 0 0 1.5px #7a4606;font-style:normal}
+#app .pvbtn.on{box-shadow:0 0 0 2.5px #8fd0ff,0 0 14px rgba(120,190,255,.6)}
+#app .pvbtn.on .pveye{background:linear-gradient(#e6f4ff,#8fd0ff)}
 #app #pfCard .pcav:has(.fr-img) .pclv{bottom:2px;inset-inline-start:2px}
 </style>
 <div id="app" dir="rtl">

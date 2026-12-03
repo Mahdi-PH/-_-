@@ -1404,6 +1404,19 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app .av>img.avsq{object-fit:cover}
 #app .av.fr-img>img.avsq{object-fit:contain}
 #app .rwimg.rwsq{border-radius:22%}
+/* try on locked rewards */
+#app #pfGrid button.avlock[aria-checked=true] .av{filter:none!important}
+#app #pfGrid button.avlock[aria-checked=true]{z-index:2}
+#app .frt.prev .frav{filter:none!important}
+#app .frt.prev{box-shadow:0 0 0 2px #8fd0ff,0 0 14px rgba(120,190,255,.45)!important}
+#app .pvwrap{position:relative;display:inline-flex;flex:none}
+#app .pvwrap .pvchip{bottom:-9px;z-index:6}
+#app .pvwrap.shake{animation:frShake .35s}
+#app .pcav .pvcardchip{bottom:auto;top:-8px;z-index:6}
+#app .pvbtn{position:relative;padding:0;border:0;background:none;cursor:pointer;line-height:0;border-radius:50%;flex:none}
+#app .pvbtn .pveye{position:absolute;inset-inline-end:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#0a1d44;background:linear-gradient(#fff6cf,#ffd45c);box-shadow:0 0 0 1.5px #7a4606;font-style:normal}
+#app .pvbtn.on{box-shadow:0 0 0 2.5px #8fd0ff,0 0 14px rgba(120,190,255,.6)}
+#app .pvbtn.on .pveye{background:linear-gradient(#e6f4ff,#8fd0ff)}
 #app #pfCard .pcav:has(.fr-img) .pclv{bottom:2px;inset-inline-start:2px}
 </style>
 <div id="app" dir="rtl">
@@ -3435,10 +3448,12 @@ function rwTrack(){const R=$('#pfRw');if(!R)return;const s=RW.s;
  R.innerHTML='<div class="rwpath">'+PRG.REWARDS.map((r,i)=>{const st=PRG.rewardState(r,s.level,s.claimed);
   return(i?'<i class="rwl'+(s.level>=r.lv?' on':'')+'"></i>':'')+'<button type="button" class="rwn '+st+(r.milestone?' ms':'')+(RW.sel===r.lv?' sel':'')+'" data-lv="'+r.lv+'"><span class="rwi">'+rwIcon(r.items[0],30)+(st==='locked'?'<i class="rwlock">🔒</i>':st==='claimed'?'<i class="rwok">✓</i>':'')+'</span><small>'+t('rw_lv',r.lv)+'</small></button>';}).join('')+'</div><div id="rwDet" class="rwdet"></div>';
  rwDetail();const sel=R.querySelector('.rwn.sel');kcCenterX(sel);}
+const PV_EYE='<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 5C6.5 5 2.7 9.3 1.5 12c1.2 2.7 5 7 10.5 7s9.3-4.3 10.5-7C21.3 9.3 17.5 5 12 5zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-2.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="currentColor"/></svg>';
 function rwDetail(){const D=$('#rwDet'),s=RW.s;if(!D||!s)return;const r=PRG.REWARDS.find(x=>x.lv===RW.sel);if(!r)return;const st=PRG.rewardState(r,s.level,s.claimed),eq=rwEq();
  const rows=r.items.map(it=>{const k=PRG.ITEMS[it][0],slot=['frame','bg','flag','castle','win','cap','entry','badge'].includes(k)?k:null,on=slot&&eq[slot]===it;
   const btn=st!=='claimed'||!slot?'':on?'<button class="mini on" data-uneq="'+slot+'" type="button">'+t('rw_equipped')+' ✓</button>':'<button class="mini" data-eq="'+it+'" type="button">'+t('rw_equip')+'</button>';
-  return'<div class="rwit">'+rwIcon(it,40)+'<div><b>'+esc(PRG.ITEMS[it][LANG==='en'?2:1])+(k==='frame'&&RW_IMG[it]?' <span class="av '+frameCls(it)+'" style="--s:20px;margin-inline-start:6px;--avbg:linear-gradient(135deg,#2a74e8,#0d3f9e)">'+AVATARS[0][0]+'</span>':'')+'</b></div>'+btn+'</div>';});
+  const pv=(k==='avatar'||k==='frame'||k==='bg')&&!rwOwned().concat(PRG.FREE).includes(it);
+  return'<div class="rwit'+(pv?' pvable':'')+'" data-it="'+it+'">'+(pv?'<button type="button" class="pvbtn" data-pv="'+it+'" aria-label="preview">'+rwIcon(it,40)+'<i class="pveye">'+PV_EYE+'</i></button>':rwIcon(it,40))+'<div><b>'+esc(PRG.ITEMS[it][LANG==='en'?2:1])+(k==='frame'&&RW_IMG[it]?' <span class="av '+frameCls(it)+'" style="--s:20px;margin-inline-start:6px;--avbg:linear-gradient(135deg,#2a74e8,#0d3f9e)">'+AVATARS[0][0]+'</span>':'')+'</b></div>'+btn+'</div>';});
  if(r.title)rows.unshift('<div class="rwit"><img class="rwimg" src="'+RW_ART_URL.title+'" width="40" height="40" alt=""><div><b>'+esc(t('rw_title'))+' «'+esc(LANG==='en'?r.title.en:r.title.ar)+'»</b></div></div>');
  D.innerHTML='<div class="rwhead"><b>'+t('rw_lv',r.lv)+(r.milestone?' · '+t('rw_milestone'):'')+'</b>'+(st==='available'?'<button class="gbtn rwclaim" id="rwClaim" type="button">🎁 '+t('rw_claim')+'</button>':st==='claimed'?'<span class="rwst ok">'+t('rw_claimed')+' ✓</span>':'<span class="rwst">🔒 '+t('rw_lock',r.lv)+'</span>')+'</div>'+rows.join('');}
 async function rwProfileOpen(){rwDom();RW.sel=null;RW.tab=Profile.exists()?'rw':'ed';const sb=$('#profile .setBody');if(sb)sb.scrollTop=0;rwTabs();rwCard();rwTrack();rwAvGrid();await Promise.all([rwRefresh(),typeof pgRefresh==='function'?pgRefresh():0,typeof akRefresh==='function'&&!AK.w?akRefresh():0]);rwTabs();rwCard();rwTrack();rwAvGrid();}
@@ -3684,13 +3699,13 @@ function frRender(){frDom();const box=$('#pfFrames');if(!box)return;const own=rw
  $('#pfFrL').textContent=t('fr_title');
  const st=(it,lv)=>(it===eq)?'on':(!it||own.includes(it))?'own':(lv&&L>=lv&&!cl.includes(lv))?'claim':'locked';
  box.innerHTML=FR_FREE.map(it=>frTile(it,st(it,0),0)).join('')+FR_LEVEL.map(x=>frTile(x.it,st(x.it,x.lv),x.lv)).join('');
+ if(typeof PV!=='undefined'&&PV.fr){const pb=box.querySelector('[data-fr="'+PV.fr+'"]');if(pb)pb.classList.add('prev');}
  const d=PF&&PF.draft?PF.draft:Profile.data;box.querySelectorAll('.frt').forEach(b=>{const a=b.querySelector('.frav');Profile.paintAv(a,d);rwApplyFrame(a,b.dataset.fr);});
- rwApplyFrame($('#pfAv'),eq);}
+ rwApplyFrame($('#pfAv'),(typeof PV!=='undefined'&&PV.fr)||eq);if(typeof pvPaint==='function')pvPaint();}
 async function frPick(b){const it=b.dataset.fr,lv=+b.dataset.lv;
- if(b.classList.contains('locked')){SND.play('wrong');toast(t('fr_lock',lv),1800);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
- if(b.classList.contains('claim')){SND.play('click');toast(t('fr_claim_t',lv),2400);RW.tab='rw';RW.sel=lv;rwTabs();rwTrack();if(typeof rwDetail==='function')rwDetail();return;}
+ if(b.classList.contains('locked')||b.classList.contains('claim')){if(typeof pvFrame==='function')pvFrame(b,it,lv);return;}
  if(b.classList.contains('on'))return;
- SND.play('select');box_busy(true);await rwEquip('frame',it||null);box_busy(false);frRender();toast(t(it?'fr_on':'fr_off'),1400);}
+ if(typeof PV!=='undefined')PV.fr=null;SND.play('select');box_busy(true);await rwEquip('frame',it||null);box_busy(false);frRender();toast(t(it?'fr_on':'fr_off'),1400);}
 function box_busy(on){const b=$('#pfFrames');if(b)b.classList.toggle('busy',on);}
 // level avatars: own row under a small heading, in unlock order, with the same level chip as the frames
 function avSection(){const g=$('#pfGrid');if(!g)return;const lv=Object.keys(PRG.AV_ITEM).map(Number).sort((a,b)=>{const L=i=>PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[i])).lv;return L(a)-L(b);});
@@ -3699,13 +3714,50 @@ function avSection(){const g=$('#pfGrid');if(!g)return;const lv=Object.keys(PRG.
  const L=frLevelNow(),cl=RW.s?RW.s.claimed||[]:[];
  lv.forEach(i=>{const b=g.querySelector('[data-av="'+i+'"]');if(!b)return;const x=b.querySelector('.avlk'),r=PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[i])),can=b.classList.contains('avlock')&&L>=r.lv&&!cl.includes(r.lv);
   b.classList.toggle('avclaim',can);if(!x)return;x.classList.toggle('claim',can);x.innerHTML=can?esc(t('fr_claim')):FR_LOCK+r.lv;if(can)b.title=t('fr_claim_t',r.lv);});}
-// a reachable but unclaimed avatar opens the reward track at its level
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pfGrid .avclaim');if(!b)return;e.stopPropagation();e.preventDefault();
- const r=PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[b.dataset.av]));SND.play('click');toast(t('fr_claim_t',r.lv),2400);RW.tab='rw';RW.sel=r.lv;rwTabs();rwTrack();if(typeof rwDetail==='function')rwDetail();},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pfFrames .frt');if(b){frPick(b);}});
 (function(){const _g=pfGrid;pfGrid=function(){const r=_g.apply(this,arguments);avSection();if($('#pfFrames')&&RW.tab==='ed')frRender();return r;};
  const _a=rwAvGrid;rwAvGrid=function(){const r=_a.apply(this,arguments);avSection();return r;};
  const _t=acTabsUi;acTabsUi=function(){const r=_t.apply(this,arguments);if(RW.tab==='ed'&&Profile.exists())frRender();else{const f=$('.frset');if(f&&!Profile.exists())f.hidden=true;}return r;};})();
+
+// ---- Try on locked rewards: shown in full colour on your picture and card, but never saved or equipped until the level is reached ----
+const PV={fr:null,card:null};
+function pvAvLv(i,img){const it=PRG.AV_ITEM[i];if(img||!it||rwOwned().includes(it))return 0;return PRG.REWARDS.find(r=>r.items.includes(it)).lv;}
+function pvFrLv(it){if(!it||PRG.FREE.includes(it)||rwOwned().includes(it))return 0;const x=FR_LEVEL.find(x=>x.it===it);return x?x.lv:0;}
+function pvLvOf(it){const r=PRG.REWARDS.find(r=>r.items.includes(it));return r?r.lv:0;}
+// lock chip under the editor's big picture while something locked is being tried on
+function pvChip(){const a=$('#pfAv');if(!a)return null;let w=a.parentElement;if(!w.classList.contains('pvwrap')){w=document.createElement('span');w.className='pvwrap';a.replaceWith(w);w.appendChild(a);}
+ let c=w.querySelector('.pvchip');if(!c){c=document.createElement('i');c.className='frchip lock pvchip';w.appendChild(c);}return{w,c};}
+function pvPaint(){const d=PF&&PF.draft;if(!d)return;const k=pvChip();if(!k)return;const lv=Math.max(pvAvLv(d.av,d.img),pvFrLv(PV.fr));
+ k.c.hidden=!lv;k.c.innerHTML=lv?FR_LOCK+lv:'';k.w.classList.toggle('pvon',!!lv);
+ const pc=$('#pcAv');if(pc&&RW.tab==='ed'&&Profile.exists()){Profile.paintAv(pc,d);rwApplyFrame(pc,PV.fr||rwEq().frame);}}
+function pvShake(el){if(!el)return;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');}
+// avatars: tap a locked one to try it on; a reachable-but-unclaimed one tapped again opens the reward track
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pfGrid [data-av]');if(!b||!b.classList.contains('avlock'))return;e.stopPropagation();e.preventDefault();
+ const i=+b.dataset.av,lv=pvLvOf(PRG.AV_ITEM[i]),claim=b.classList.contains('avclaim');
+ if(claim&&PF.draft.av===i&&!PF.draft.img){SND.play('click');toast(t('fr_claim_t',lv),2400);RW.tab='rw';RW.sel=lv;rwTabs();rwTrack();if(typeof rwDetail==='function')rwDetail();return;}
+ PF.draft.av=i;PF.draft.img=null;SND.play('avatar');pfGrid();pfAv();toast((claim?'':'🔒 ')+t(claim?'fr_claim_t':'fr_lock',lv),1800);},true);
+// frames: tap = try on, tap again = take off; reachable-but-unclaimed tapped again opens the reward track
+function pvFrame(b,it,lv){const claim=b.classList.contains('claim');
+ if(PV.fr===it){if(claim){SND.play('click');toast(t('fr_claim_t',lv),2400);PV.fr=null;RW.tab='rw';RW.sel=lv;rwTabs();rwTrack();if(typeof rwDetail==='function')rwDetail();return;}
+  PV.fr=null;SND.play('click');frRender();return;}
+ PV.fr=it;SND.play('select');frRender();toast((claim?'':'🔒 ')+t(claim?'fr_claim_t':'fr_lock',lv),1800);}
+(function(){const _pa=pfAv;pfAv=function(){const r=_pa.apply(this,arguments);rwApplyFrame($('#pfAv'),PV.fr||rwEq().frame);pvPaint();return r;};
+ // leaving the editor (or the profile) drops anything that was only being tried on
+ const _t=acTabsUi;acTabsUi=function(){if(RW.tab!=='ed'&&(PV.fr||(PF.draft&&pvAvLv(PF.draft.av,PF.draft.img)))){PV.fr=null;if(PF.draft&&Profile.data){PF.draft.av=Profile.data.av==null?0:Profile.data.av;PF.draft.img=Profile.data.img||null;}}return _t.apply(this,arguments);};
+ const _o=openProfile;openProfile=function(){PV.fr=null;PV.card=null;return _o.apply(this,arguments);};
+ // saving a locked picture is refused (the server would refuse it too)
+ const sv=$('#pfSave');if(sv){const prev=sv.onclick;sv.onclick=async function(e){const d=PF.draft;const lv=d?pvAvLv(d.av,d.img):0;
+  if(lv){SND.play('wrong');toast('🔒 '+t('fr_lock',lv),2000);pvShake($('#pfAv')&&$('#pfAv').parentElement);return;}return prev&&prev.apply(this,arguments);};}
+ // reward track: the eye on a locked picture / frame / card background tries it on the profile card; tap again to take it off
+ const _c=rwCard;rwCard=function(){const r=_c.apply(this,arguments);const C=$('#pfCard'),p=PV.card;if(C&&p&&RW.tab!=='ed'){const k=PRG.ITEMS[p][0],pc=$('#pcAv');
+  if(k==='avatar'&&pc){const i=+Object.keys(PRG.AV_ITEM).find(i=>PRG.AV_ITEM[i]===p);Profile.paintAv(pc,{av:i});rwApplyFrame(pc,rwEq().frame);}
+  if(k==='frame'&&pc)rwApplyFrame(pc,p);
+  if(k==='bg'){C.classList.remove('bg-palace','bg-stars');C.classList.add(p.replace('_','-'));}
+  C.classList.add('pvcard');const ch=document.createElement('i');ch.className='frchip lock pvchip pvcardchip';ch.innerHTML=FR_LOCK+pvLvOf(p);(C.querySelector('.pcav')||C).appendChild(ch);}
+  else if(C)C.classList.remove('pvcard');return r;};
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#rwDet [data-pv]');if(!b)return;const it=b.dataset.pv;PV.card=PV.card===it?null:it;SND.play(PV.card?'select':'click');rwCard();rwDetail();});
+ const _d=rwDetail;rwDetail=function(){const r=_d.apply(this,arguments);const b=PV.card&&document.querySelector('#rwDet [data-pv="'+PV.card+'"]');if(b)b.classList.add('on');return r;};
+ const _tb=rwTabs;rwTabs=function(){if(RW.tab==='ed')PV.card=null;return _tb.apply(this,arguments);};})();
 
 // ---- UI v2 behaviour: pressed feel (+ light vibration when enabled), sliding gold pill in tab bars, menu entrance ----
 // the game's official crown (cut from the logo artwork) replaces the old drawn crown everywhere
