@@ -36,7 +36,7 @@ function rwBadge(){const b=$('#mProfile');if(!b)return;let d=$('#mProfile .rwdot
 // artwork icons for the late milestones (replace previews that duplicated free avatars: lion frames, crown, castle)
 const RW_IMG={badge_100:'__ASSET_rw_medallion__',castle_throne:'__ASSET_rw_blue_gem__',entry_royal:'__ASSET_rw_royal_scroll__',badge_50:'__ASSET_rw_treasure_chest__'};
 // picture avatars 16..19 (treasure 50, gem 90, scroll 95, crown 100) — unlocked with those level rewards
-['badge_50','castle_throne','entry_royal','badge_100'].forEach(k=>{const u=kcBlobUrl(RW_IMG[k]);AVATARS.push(['<img alt="" src="'+u+'">','#1f5fd0','#0b2a6e',u]);});
+['badge_50','castle_throne','entry_royal','badge_100'].forEach(k=>{const u=kcBlobUrl(RW_IMG[k]);AVATARS.push(['<img class="avart" alt="" src="'+u+'">','#1f5fd0','#0b2a6e',u]);});
 function rwIcon(it,size){size=size||34;const k=PRG.ITEMS[it][0];
  if(FR_URL[it])return'<span class="rwfri" style="--s:'+size+'px"><img src="'+FR_URL[it]+'" alt="">'+(it==='frame_legend'?'<img class="rwfin" src="'+RW_IMG.badge_100+'" alt="">':'')+'</span>';
  if(RW_IMG[it])return'<img class="rwimg" src="'+RW_IMG[it]+'" width="'+size+'" height="'+size+'" alt="">';

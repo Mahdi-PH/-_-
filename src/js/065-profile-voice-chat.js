@@ -5,7 +5,7 @@ const Profile={key:'qk-profile',data:null,
  exists(){return !!(this.data&&this.data.name&&this.data.user);},
  paintAv(el,p){p=p||this.data||{};el.textContent='';el.style.removeProperty('--avbg');
   if(p.img){const i=new Image();i.alt='';i.src=p.img;el.appendChild(i);}
-  else{const a=AVATARS[p.av==null?0:p.av]||AVATARS[0];if(a[3]){const i=new Image();i.alt='';i.src=a[3];el.appendChild(i);}else el.textContent=a[0];el.style.setProperty('--avbg','linear-gradient(135deg,'+a[1]+','+a[2]+')');}},
+  else{const a=AVATARS[p.av==null?0:p.av]||AVATARS[0];if(a[3]){const i=new Image();i.alt='';i.className='avart';i.src=a[3];el.appendChild(i);}else el.textContent=a[0];el.style.setProperty('--avbg','linear-gradient(135deg,'+a[1]+','+a[2]+')');}},
  mini(){const p=this.data;if(!p)return'';const a=AVATARS[p.av==null?0:p.av]||AVATARS[0];
   return'<span class="av" style="--s:20px;'+(p.img?'':'--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')')+'">'+(p.img?'<img alt="" src="'+p.img+'">':a[0])+'</span> ';},
  paint(){const p=this.data;if(!p)return;this.paintAv($('#mAv'),p);$('#mName').textContent=p.name;$('#mUser').textContent='@'+p.user;}};
