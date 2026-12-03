@@ -65,7 +65,7 @@ function rwCard(){const C=$('#pfCard');if(!C||!Profile.exists())return;const p=P
  const r=m.rating==null?1000:m.rating,cal=(m.rankedMatches||0)>=PRG.CAL,rt=PRG.tierOf(r),title=PRG.titleOf(L.level),nx=PRG.REWARDS.find(x=>x.lv>L.level);
  const wr=m.matches?Math.round((m.wins||0)/m.matches*100)+'%':'—',acc=S.asked?Math.round(S.correct/S.asked*100)+'%':'—';
  C.className='pfcard'+(eq.bg?' '+eq.bg.replace('_','-'):'');
- C.innerHTML='<div class="pcav"><span class="av" id="pcAv" style="--s:clamp(52px,17vh,76px)"></span><b class="pclv">'+L.level+'</b>'+(eq.badge?'<span class="pcbadge">'+(eq.badge==='badge_100'?'100':'50')+'</span>':'')+'</div>'+
+ C.innerHTML='<div class="pcav"><span class="av" id="pcAv" style="--s:clamp(52px,17vh,76px)"></span><b class="pclv">'+L.level+'</b>'+(eq.badge?'<span class="pcbadge">'+(eq.badge==='badge_100'?'100':'80')+'</span>':'')+'</div>'+
   '<div class="pcid"><b><bdi>'+esc(p.name)+'</bdi> '+(m.country?flagOf(m.country):'')+'</b><small dir="ltr">@'+esc(p.user)+'</small><em>'+esc(LANG==='en'?title.en:title.ar)+'</em></div>'+
   '<div class="pcrow"><span class="pcrank">'+emblemSVG(rt.tier,cal?rt.div:0,26)+'<bdi>'+esc(cal?PRG.rankName(rt,LANG):t('rk_uncal',m.rankedMatches||0,PRG.CAL))+'</bdi> <b>'+r+'</b></span><span class="pcak">'+(typeof akCoin==='function'?akCoin(18):'')+'<b>'+(AK.w?AK.w.balance:'—')+'</b></span></div>'+
   '<div class="pcxp"><div class="xpb"><i style="width:'+(L.max?100:L.pct)+'%"></i></div><small>'+(L.max?t('rw_max'):t('lv')+' '+L.level+' → '+(L.level+1)+' · '+t('rw_xp',L.into,L.need))+'</small>'+

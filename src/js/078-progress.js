@@ -11,14 +11,14 @@ const PRG=(()=>{
  const ITEMS={frame_classic:['frame','إطار «الذهب الكلاسيكي»','Classic Gold frame'],frame_moon:['frame','إطار «الفضة القمرية»','Moon Silver frame'],frame_royal:['frame','إطار «الأزرق الملكي»','Royal Blue frame'],av_tiger:['avatar','صورة «النمر»','Avatar “Tiger”'],frame_bronze:['frame','إطار برونزي','Bronze frame'],chat_pack1:['chat','عبارات دردشة جديدة','Quick-chat phrases pack'],
   flag_royal:['flag','علم ملكي على أراضيك','Royal flag on your lands'],frame_silver:['frame','إطار «الياقوت الأزرق»','Sapphire frame'],av_knight:['avatar','صورة «الفارس المدرّع»','Avatar “Armored Knight”'],
   win_fireworks:['win','ألعاب نارية ذهبية عند الفوز','Golden victory fireworks'],frame_silver_anim:['frame','إطار «الزمرّد»','Emerald frame'],bg_palace:['bg','خلفية بطاقة «القصر»','Card background “Palace”'],
-  av_dragon:['avatar','صورة «التنين الذهبي»','Avatar “Golden Dragon”'],badge_50:['badge','شارة المستوى 50','Level 50 badge'],chat_stickers:['chat','ملصقات دردشة','Chat sticker pack'],
+  av_dragon:['avatar','صورة «التنين الذهبي»','Avatar “Golden Dragon”'],badge_50:['badge','شارة المستوى 80','Level 80 badge'],chat_stickers:['chat','ملصقات دردشة','Chat sticker pack'],
   castle_banner:['castle','مظهر القلعة «الراية الملكية»','Castle skin “Royal Banner”'],frame_gold:['frame','إطار «الجمشت الملكي»','Royal Amethyst frame'],cap_sparks:['cap','شرارات عند الاستيلاء','Capture sparks effect'],
   bg_stars:['bg','خلفية بطاقة «سماء النجوم»','Card background “Starry Sky”'],av_phoenix:['avatar','صورة «العنقاء»','Avatar “Phoenix”'],frame_gold_anim:['frame','إطار «العرش القرمزي»','Crimson Throne frame'],
   castle_throne:['castle','مظهر القلعة «العرش الذهبي»','Castle skin “Golden Throne”'],entry_royal:['entry','دخول ملكي للمباراة','Royal match entry'],frame_legend:['frame','إطار «الأسطورة المجنّح»','Winged Legend frame'],badge_100:['badge','شارة المستوى 100','Level 100 badge'],
   av_gem:['avatar','صورة «الجوهرة الملكية»','Avatar “Royal Gem”'],av_scroll:['avatar','صورة «المخطوطة الملكية»','Avatar “Royal Scroll”'],
   av_chest:['avatar','صورة «كنز الأركان»','Avatar “Arkan Treasure”'],av_crown:['avatar','صورة «تاج المعرفة»','Avatar “Crown of Knowledge”']};
- const TRACK=[[5,['av_tiger']],[10,['frame_royal']],[15,['chat_pack1']],[20,['flag_royal']],[25,['frame_silver']],[30,['av_knight']],[35,['win_fireworks']],[40,['frame_silver_anim']],[45,['bg_palace']],[50,['av_chest','badge_50']],
-  [55,['chat_stickers']],[60,['castle_banner']],[65,['frame_gold']],[70,['cap_sparks']],[75,['bg_stars']],[80,['av_phoenix']],[85,['frame_gold_anim']],[90,['av_gem']],[95,['av_scroll']],[100,['frame_legend','av_crown','badge_100']]];
+ const TRACK=[[5,['av_tiger']],[10,['frame_royal']],[15,['chat_pack1']],[20,['flag_royal']],[25,['frame_silver']],[30,['av_knight']],[35,['win_fireworks']],[40,['frame_silver_anim']],[45,['bg_palace']],[50,['av_phoenix']],
+  [55,['chat_stickers']],[60,['castle_banner']],[65,['frame_gold']],[70,['cap_sparks']],[75,['bg_stars']],[80,['av_chest','badge_50']],[85,['frame_gold_anim']],[90,['av_gem']],[95,['av_scroll']],[100,['frame_legend','av_crown','badge_100']]];
  const REWARDS=TRACK.map(([lv,items])=>{const ti=TITLES.find(x=>x[0]===lv);const nm=k=>items.map(i=>ITEMS[i][k]);
   return{lv,items,title:ti?{ar:ti[1],en:ti[2]}:null,milestone:lv===50||lv===100,ar:(ti?['لقب «'+ti[1]+'»']:[]).concat(nm(1)).join(' + '),en:(ti?['Title “'+ti[2]+'”']:[]).concat(nm(2)).join(' + ')};});
  const AV_HIDDEN=[14];   // retired picture (Golden Dragon): kept by index for old profiles, never offered
