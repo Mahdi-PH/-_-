@@ -63,6 +63,6 @@ renderHelp=function(){const T=k=>esc(t(k)),H=k=>t(k);
   '<div class="h2prog">'+H('hp_prog')+'</div>';
  const pg=[['hp_goal',p1],['hp_battle',p2],['hp_tools',p3],['hp_ctrl',p4],['hp_modes',p5]];HPAGE=Math.min(HPAGE,pg.length-1);
  const B=$('#helpBody');B.classList.add('h2');
- B.innerHTML='<div class="nav" id="helpNav" role="tablist">'+pg.map((x,i)=>'<button role="tab" data-hp="'+i+'" aria-selected="'+(i===HPAGE)+'">'+T(x[0])+'</button>').join('')+'</div>'+
+ B.innerHTML='<div class="nav" id="helpNav" role="tablist">'+pg.map((x,i)=>'<button role="tab" data-htab="'+i+'" aria-selected="'+(i===HPAGE)+'">'+T(x[0])+'</button>').join('')+'</div>'+
   pg.map((x,i)=>'<div class="hpage h2p" data-hpage="'+i+'"'+(i===HPAGE?'':' hidden')+'>'+x[1]+'</div>').join('');
  if(window.kcSlideScan)kcSlideScan(false);};

@@ -77,9 +77,9 @@ function renderHelp(){let p1='<div class="steps">';
  +'<div>'+t('f_shield')+'<span>'+SH+SH+SH+'</span></div>'
  +'<div>'+t('f_timer')+'<div class="timer" style="width:100%"><div style="height:100%;width:60%;background:linear-gradient(90deg,#4fd16b,#F6C443)"></div></div></div></div>';
  const pg=[['h_s1',p1,' ١'],['h_s1',p1b,' ٢'],['h_s2',p2,''],['h_s3',p3,'']];HPAGE=Math.min(HPAGE,3);
- $('#helpBody').innerHTML='<div class="nav" id="helpNav" role="tablist">'+pg.map((x,i)=>'<button role="tab" data-hp="'+i+'" aria-selected="'+(i===HPAGE)+'">'+t(x[0])+x[2]+'</button>').join('')+'</div>'+pg.map((x,i)=>'<div class="hpage" data-hpage="'+i+'"'+(i===HPAGE?'':' hidden')+'>'+x[1]+'</div>').join('');}
+ $('#helpBody').innerHTML='<div class="nav" id="helpNav" role="tablist">'+pg.map((x,i)=>'<button role="tab" data-htab="'+i+'" aria-selected="'+(i===HPAGE)+'">'+t(x[0])+x[2]+'</button>').join('')+'</div>'+pg.map((x,i)=>'<div class="hpage" data-hpage="'+i+'"'+(i===HPAGE?'':' hidden')+'>'+x[1]+'</div>').join('');}
 let HPAGE=0;
-$('#helpBody').addEventListener('click',e=>{const b=e.target.closest('[data-hp]');if(!b)return;HPAGE=+b.dataset.hp;$('#helpBody').querySelectorAll('[data-hp]').forEach(x=>x.setAttribute('aria-selected',String(+x.dataset.hp===HPAGE)));$('#helpBody').querySelectorAll('[data-hpage]').forEach(x=>x.hidden=+x.dataset.hpage!==HPAGE);});
+$('#helpBody').addEventListener('click',e=>{const b=e.target.closest('[data-htab]');if(!b)return;HPAGE=+b.dataset.htab;$('#helpBody').querySelectorAll('[data-htab]').forEach(x=>x.setAttribute('aria-selected',String(+x.dataset.htab===HPAGE)));$('#helpBody').querySelectorAll('[data-hpage]').forEach(x=>x.hidden=+x.dataset.hpage!==HPAGE);});
 function openHelp(){HPAGE=0;renderHelp();show('#helpModal',1);$('#helpBody').scrollTop=0;}
 // ---------- screens ----------
 function startGame(resume){const sv=resume===true?loadSave():null;if(!sv&&!ONLINE)clearSave();saveST();SND.init();SND.resume();SND.apply();SND.musicStart();SND.musicMood('game');G=newGame(sv);show('#menu',0);show('#setup',0);show('#endModal',0);show('#hudTop',1);show('#hudBot',1);$('#skipBtn').disabled=true;showCard(null);updateHud();setStatus(t('ready'));hudVis();fitView(true,true);toast(t('begin'),2000);gameLoop();}
