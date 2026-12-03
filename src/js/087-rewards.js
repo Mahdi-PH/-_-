@@ -22,12 +22,12 @@ const RW={s:null,busy:false,tab:'rw',sel:null,pend:{}};
 const rwOwned=()=>RW.s?RW.s.owned||[]:[];
 const rwEq=()=>RW.s&&RW.s.equipped||{};
 // levels 25-100: illustrated crowned frames (artwork, each with its own animated glow); level 10 keeps the bronze ring
-const FRAME_CLS={frame_bronze:'fr-bronze',frame_silver:'fr-img fr-blue',frame_silver_anim:'fr-img fr-green',frame_gold:'fr-img fr-purple',frame_gold_anim:'fr-img fr-red',frame_legend:'fr-img fr-white'};
+const FRAME_CLS={frame_classic:'fr-classic',frame_moon:'fr-moon',frame_royal:'fr-royal',frame_bronze:'fr-bronze',frame_silver:'fr-img fr-blue',frame_silver_anim:'fr-img fr-green',frame_gold:'fr-img fr-purple',frame_gold_anim:'fr-img fr-red',frame_legend:'fr-img fr-white'};
 const FR_IMG={frame_silver:'__ASSET_rw_fr_blue__',frame_silver_anim:'__ASSET_rw_fr_green__',frame_gold:'__ASSET_rw_fr_purple__',frame_gold_anim:'__ASSET_rw_fr_red__',frame_legend:'__ASSET_rw_fr_white__'};
 const FR_URL={};(function(){const css=[];for(const it in FR_IMG){const u=FR_URL[it]=kcBlobUrl(FR_IMG[it]),c=FRAME_CLS[it].split(' ')[1];css.push('.av.'+c+'::before,.av.'+c+'::after{background-image:url("'+u+'")}');}
  const st=document.createElement('style');st.id='frImgCss';st.textContent=css.join('\n');document.head.appendChild(st);})();
 const frameCls=it=>FRAME_CLS[it]||'';
-function rwApplyFrame(el,it){if(!el)return;el.classList.remove('fr-bronze','fr-silver','fr-gold','fr-legend','fr-anim','fr-img','fr-blue','fr-green','fr-purple','fr-red','fr-white');const c=frameCls(it);if(c)c.split(' ').forEach(x=>el.classList.add(x));}
+function rwApplyFrame(el,it){if(!el)return;el.classList.remove('fr-classic','fr-moon','fr-royal','fr-bronze','fr-silver','fr-gold','fr-legend','fr-anim','fr-img','fr-blue','fr-green','fr-purple','fr-red','fr-white');const c=frameCls(it);if(c)c.split(' ').forEach(x=>el.classList.add(x));}
 async function rwRefresh(){if(!Profile.exists())return null;try{await trInit();if(TR.off&&KC_ONLINE)throw 0;const b=TR.off?LocalBackend:NB;RW.s=await b.rewardsState();}catch(e){RW.s=null;}rwBadge();rwApplyFrame($('#mAv'),rwEq().frame);return RW.s;}
 const rwB=async()=>{await trInit();if(TR.off){const e=BErr('off');e.detail=TR.err;throw e;}return NB;};
 function rwAvail(){const s=RW.s;if(!s)return[];return PRG.REWARDS.filter(r=>PRG.rewardState(r,s.level,s.claimed)==='available');}
@@ -70,8 +70,8 @@ function rwTrack(){const R=$('#pfRw');if(!R)return;const s=RW.s;
 function rwDetail(){const D=$('#rwDet'),s=RW.s;if(!D||!s)return;const r=PRG.REWARDS.find(x=>x.lv===RW.sel);if(!r)return;const st=PRG.rewardState(r,s.level,s.claimed),eq=rwEq();
  const rows=r.items.map(it=>{const k=PRG.ITEMS[it][0],slot=['frame','bg','flag','castle','win','cap','entry','badge'].includes(k)?k:null,on=slot&&eq[slot]===it;
   const btn=st!=='claimed'||!slot?'':on?'<button class="mini on" data-uneq="'+slot+'" type="button">'+t('rw_equipped')+' ✓</button>':'<button class="mini" data-eq="'+it+'" type="button">'+t('rw_equip')+'</button>';
-  return'<div class="rwit">'+rwIcon(it,40)+'<div><b>'+esc(PRG.ITEMS[it][LANG==='en'?2:1])+(k==='frame'&&RW_IMG[it]?' <span class="av '+frameCls(it)+'" style="--s:20px;margin-inline-start:6px;--avbg:linear-gradient(135deg,#2a74e8,#0d3f9e)">'+AVATARS[0][0]+'</span>':'')+'</b><small>'+esc(t('rwd_'+k))+'</small></div>'+btn+'</div>';});
- if(r.title)rows.unshift('<div class="rwit"><span class="rwic k-title" style="--s:40px">🎖️</span><div><b>'+esc(t('rw_title'))+' «'+esc(LANG==='en'?r.title.en:r.title.ar)+'»</b><small>'+esc(t('rwd_title'))+'</small></div></div>');
+  return'<div class="rwit">'+rwIcon(it,40)+'<div><b>'+esc(PRG.ITEMS[it][LANG==='en'?2:1])+(k==='frame'&&RW_IMG[it]?' <span class="av '+frameCls(it)+'" style="--s:20px;margin-inline-start:6px;--avbg:linear-gradient(135deg,#2a74e8,#0d3f9e)">'+AVATARS[0][0]+'</span>':'')+'</b></div>'+btn+'</div>';});
+ if(r.title)rows.unshift('<div class="rwit"><span class="rwic k-title" style="--s:40px">🎖️</span><div><b>'+esc(t('rw_title'))+' «'+esc(LANG==='en'?r.title.en:r.title.ar)+'»</b></div></div>');
  D.innerHTML='<div class="rwhead"><b>'+t('rw_lv',r.lv)+(r.milestone?' · '+t('rw_milestone'):'')+'</b>'+(st==='available'?'<button class="gbtn rwclaim" id="rwClaim" type="button">🎁 '+t('rw_claim')+'</button>':st==='claimed'?'<span class="rwst ok">'+t('rw_claimed')+' ✓</span>':'<span class="rwst">🔒 '+t('rw_lock',r.lv)+'</span>')+'</div>'+rows.join('');}
 async function rwProfileOpen(){rwDom();RW.sel=null;RW.tab=Profile.exists()?'rw':'ed';const sb=$('#profile .setBody');if(sb)sb.scrollTop=0;rwTabs();rwCard();rwTrack();rwAvGrid();await Promise.all([rwRefresh(),typeof pgRefresh==='function'?pgRefresh():0,typeof akRefresh==='function'&&!AK.w?akRefresh():0]);rwTabs();rwCard();rwTrack();rwAvGrid();}
 // --- avatar picker: locked avatars dimmed with padlock + level ---

@@ -91,7 +91,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   // ---- leaderboards (local demo: real local users + clearly-marked demo players so the UI can be tested) ----
   // ---- level reward track (local mirror of kc_rewards_state / kc_claim_level_reward / kc_equip / kc_cosmetics) ----
   _rw(u){u.claims=u.claims||{};u.equipped=u.equipped||{};return u;},
-  _owned(u){return PRG.ownedOf(Object.keys(u.claims).map(Number));},
+  _owned(u){return PRG.ownedAll(Object.keys(u.claims).map(Number));},
   async rewardsState(){const d=db(),u=this._rw(need(d));put(d);return{level:PRG.level(u.xp||0).level,xp:u.xp||0,claimed:Object.keys(u.claims).map(Number).sort((a,b)=>a-b),owned:this._owned(u),equipped:u.equipped};},
   async claimLevelReward(lv,ref){const d=db(),u=this._rw(need(d)),r=PRG.REWARDS.find(x=>x.lv===lv);if(!r||!ref)return{error:'invalid'};
    const c=u.claims[lv];if(c)return c.ref===ref?{ok:true,replay:true,lv,items:r.items}:{error:'claimed',lv};

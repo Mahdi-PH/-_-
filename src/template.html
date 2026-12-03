@@ -1228,7 +1228,7 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app[dir=ltr] .thero{background:radial-gradient(120% 140% at 0% 0%,rgba(255,212,92,.16),transparent 55%) padding-box,linear-gradient(180deg,#1d58b8,#0c2e70 55%,#0a2556) padding-box,linear-gradient(180deg,#fff1b0,#e0a428 45%,#8a5208) border-box}
 #app .themb{grid-area:emb;position:relative;align-self:start}
 #app .themb .av.emb{--s:64px!important;width:64px;height:64px;font-size:34px;box-shadow:0 0 0 3px #ffd45c,0 0 0 5px #7a4606,0 0 18px rgba(255,212,92,.35),0 6px 12px rgba(0,0,0,.45)}
-#app .tlv{position:absolute;bottom:-6px;inset-inline-start:50%;transform:translateX(50%);min-width:26px;height:22px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font:900 .8rem/1 inherit;color:#2a1700;
+#app .tlv{position:absolute;bottom:-6px;inset-inline-start:50%;transform:translateX(50%);min-width:26px;height:22px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font-weight:900;font-size:.8rem;line-height:1;color:#2a1700;
  background:linear-gradient(180deg,#fff6cf,#ffd45c 45%,#e9a225);box-shadow:0 0 0 2px #7a4606,0 2px 4px rgba(0,0,0,.4)}
 #app[dir=ltr] .tlv{transform:translateX(-50%)}
 #app .tid{grid-area:id;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
@@ -1244,7 +1244,7 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app .tidchip.done{border-color:#7be28a;border-style:solid;background:rgba(46,204,113,.18)}
 #app .tdesc{margin:0;max-width:62ch;font-size:.82rem;line-height:1.55;color:#e4ecff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #app .tdesc.empty{color:#9fb1d6;font-style:italic}
-#app .tedit{position:absolute;top:10px;inset-inline-end:12px;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:999px;cursor:pointer;font:800 .78rem inherit;color:#2a1700;border:0;
+#app .tedit{position:absolute;top:10px;inset-inline-end:12px;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:999px;cursor:pointer;font-weight:800;font-size:.78rem;color:#2a1700;border:0;
  background:linear-gradient(180deg,#fff6cf,#ffd45c 45%,#e9a225);box-shadow:0 3px 0 #7a4606,0 5px 10px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s}
 #app .tedit:active{transform:translateY(2px);box-shadow:0 1px 0 #7a4606}
 #app .txp{grid-area:xp;display:flex;align-items:center;gap:9px;font-size:.74rem;font-weight:800;color:#c9d6f2}
@@ -1314,7 +1314,7 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app .pfedhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 8px;margin-bottom:6px;border-bottom:1.5px solid rgba(255,212,92,.35)}
 #app .pfedhead h3{margin:0;display:flex;align-items:center;gap:7px;font-family:var(--fd);font-weight:400;font-size:1.3rem;color:#ffd45c;text-shadow:0 2px 0 #4a2a00}
 #app .pfedhead h3 svg{width:18px;height:18px}
-#app .pfedx{flex:none;height:30px;padding:0 12px;border-radius:999px;cursor:pointer;font:800 .76rem inherit;color:#e4ecff;border:1.5px solid rgba(255,212,92,.55);background:rgba(3,14,38,.5)}
+#app .pfedx{flex:none;height:30px;padding:0 12px;border-radius:999px;cursor:pointer;font-weight:800;font-size:.76rem;color:#e4ecff;border:1.5px solid rgba(255,212,92,.55);background:rgba(3,14,38,.5)}
 #app .pfedx:active{transform:translateY(1px)}
 
 #app #profile .pfwrap{width:100%;align-self:stretch}
@@ -1328,6 +1328,54 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app #tribeModal .mav .av{--s:30px!important}
 
 #app #pfEd .avgrid{grid-template-columns:repeat(auto-fill,minmax(40px,44px));justify-content:start;gap:8px 10px}
+
+/* ---- free frames (rings drawn with layered shadows; no images) ---- */
+.av.fr-classic{box-shadow:0 0 0 1.5px #5a3200,0 0 0 3.5px #ffe08a,0 0 0 5px #c98a14,0 0 0 6.5px #5a3200,0 0 10px rgba(255,212,92,.45)!important}
+.av.fr-moon{box-shadow:0 0 0 1.5px #2b3446,0 0 0 3.5px #f4f7ff,0 0 0 5px #9aa7bd,0 0 0 6.5px #2b3446,0 0 10px rgba(220,235,255,.5)!important}
+.av.fr-royal{box-shadow:0 0 0 1.5px #ffe08a,0 0 0 4.5px #1a4fae,0 0 0 6px #ffd45c,0 0 0 7.5px #3a2200,0 0 12px rgba(58,130,255,.55)!important}
+/* ---- edit profile: frame picker ---- */
+#app .frset{gap:6px}
+#app .frhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#app .frhead label{margin:0}
+#app .frhead small{font-size:.7rem;color:#9fb1d6;font-weight:700}
+#app .frgrid{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:16px 6px 6px;margin:0 -6px;scrollbar-width:thin}
+#app .frgrid.busy{pointer-events:none;opacity:.7}
+#app .frsep{flex:none;width:1.5px;margin:6px 4px 22px;background:linear-gradient(transparent,rgba(255,212,92,.6),transparent)}
+#app .frt{flex:none;scroll-snap-align:start;width:76px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0 0 4px;border:0;background:none;cursor:pointer;font:inherit;color:#e4ecff;border-radius:14px}
+#app .frst{position:relative;width:76px;height:66px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(180deg,rgba(28,70,150,.55),rgba(10,30,76,.55));box-shadow:inset 0 0 0 1.5px rgba(255,212,92,.25);overflow:visible}
+#app .frt .frav{--s:34px!important;width:34px;height:34px;font-size:19px}
+#app .frt .frav.fr-img{--fk:.56}
+#app .frt small{max-width:100%;font-size:.62rem;font-weight:800;line-height:1.2;text-align:center;text-wrap:balance;color:#c9d6f2}
+#app .frt.on .frst{background:linear-gradient(180deg,rgba(255,212,92,.28),rgba(120,70,0,.3));box-shadow:inset 0 0 0 2px #ffd45c,0 0 12px rgba(255,212,92,.35)}
+#app .frt.on small{color:#ffd45c}
+#app .frt.on .frst::after{content:"✓";position:absolute;top:-7px;inset-inline-start:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:.72rem;line-height:1;color:#2a1700;background:linear-gradient(#fff6cf,#ffd45c 45%,#e9a225);box-shadow:0 0 0 2px #7a4606}
+#app .frt.locked .frav{filter:grayscale(.85) brightness(.55)}
+#app .frt.locked small{color:#7f8fb0}
+#app .frt:active .frst{transform:scale(.95)}
+#app .frchip{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:2px;height:17px;padding:0 6px;border-radius:999px;font-weight:900;font-size:.6rem;line-height:1;font-style:normal;white-space:nowrap;z-index:4}
+#app .frchip.lock{color:#ffe9a0;background:#0a1d44;box-shadow:inset 0 0 0 1.2px rgba(255,212,92,.7)}
+#app .frchip.lv,#app .frchip.free{color:#d8ffe4;background:#0e4a2c;box-shadow:inset 0 0 0 1.2px rgba(46,204,113,.7)}
+#app .frchip.claim{color:#2a1700;background:linear-gradient(#fff6cf,#ffd45c 45%,#e9a225);box-shadow:0 0 0 1.5px #7a4606;animation:frPulse 1.6s ease-in-out infinite}
+@keyframes frPulse{50%{box-shadow:0 0 0 1.5px #7a4606,0 0 10px rgba(255,212,92,.9)}}
+#app .frt.shake .frst{animation:frShake .35s}
+@keyframes frShake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+/* ---- edit profile: level avatars section, same chip as the frames ---- */
+#app #pfGrid .avsep{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:4px 0 2px;font-size:.7rem;font-weight:800;color:#ffd45c}
+#app #pfGrid .avsep::before,#app #pfGrid .avsep::after{content:"";flex:1;height:1.5px;background:linear-gradient(90deg,transparent,rgba(255,212,92,.55),transparent)}
+#app #pfGrid .avlk{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:2px;height:17px;padding:0 6px;border-radius:999px;font-weight:900;font-size:.6rem;line-height:1;font-style:normal;white-space:nowrap;color:#ffe9a0;background:#0a1d44;box-shadow:inset 0 0 0 1.2px rgba(255,212,92,.7)}
+/* edit header stays visible while the form scrolls */
+#app .pfedhead{position:sticky;top:-8px;z-index:5;background:linear-gradient(180deg,#0f3170 70%,rgba(15,49,112,0));padding-top:8px}
+@media (prefers-reduced-motion:reduce){#app .frchip.claim{animation:none}}
+
+#app #pfGrid .avlk{right:auto;inset-inline-start:auto;inset-inline-end:auto;left:50%;border:0;line-height:1}
+#app #pfGrid .avlk svg{flex:none}
+#app .frt{gap:11px}
+#app .frgrid{padding-top:12px;padding-bottom:4px}
+
+#app #pfCard{position:sticky;top:0;z-index:2;align-self:start}
+
+#app #pfGrid .avlk.claim{color:#2a1700;background:linear-gradient(#fff6cf,#ffd45c 45%,#e9a225);box-shadow:0 0 0 1.5px #7a4606;animation:frPulse 1.6s ease-in-out infinite}
+#app #pfGrid .avclaim .av{filter:grayscale(.35) brightness(.85)!important}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>
