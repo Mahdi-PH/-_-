@@ -60,7 +60,7 @@ async def main():
             if s:break
         await A.screenshot(path='shots/rk_game.png')
         print('B direct kc_cosmetics:',await B.evaluate("NB.cosmetics(ONLINE.uids).then(JSON.stringify).catch(e=>'ERR '+(e.detail||e.message))"),'| uids',await B.evaluate('JSON.stringify(ONLINE.uids)'))
-        print('B sees opponent cosmetics:',await B.evaluate("JSON.stringify(G&&G.cos)"),'| HUD frame on B:',await B.evaluate("!!document.querySelector('#cards .av.fr-royal')"))
+        print('B sees opponent cosmetics:',await B.evaluate("JSON.stringify(G&&G.cos)"),'| HUD frame on B:',await B.evaluate("!!document.querySelector('#cards .av.fr-croyal')"))
         print('ranked game started:',await A.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)&&[ONLINE.code,G.players.map(p=>p.name).join('/')].join(' ')"),'| B:',await B.evaluate("!!(typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.ranked)"))
         for nm,pg in(('A',A),('B',B)):
             l=await pg.evaluate('__pl');print(nm,'poll log (%d):'%len(l));[print('   ',x) for x in (l[:3]+['...']+l[-6:] if len(l)>10 else l)]
