@@ -1,4 +1,4 @@
-"""Run after `npx cap add android`: forces landscape-only, immersive full screen."""
+"""Run after `npx cap add android`: forces landscape-only, immersive full screen, and disables the phone Back button/gesture."""
 import re, pathlib
 root = pathlib.Path('android/app/src/main')
 mf = root / 'AndroidManifest.xml'
@@ -11,7 +11,9 @@ java.write_text('''package com.knowledgecastles.app;
 
 import android.os.Build;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
+import androidx.activity.OnBackPressedCallback;
 import android.view.WindowManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -30,6 +32,11 @@ public class MainActivity extends BridgeActivity {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         hideBars();
+        // The phone Back button / back gesture does nothing in the game (no exiting by accident); all navigation uses the in-game buttons.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() { /* ignored on purpose */ }
+        });
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
             // Live game is loaded from GitHub Pages; if it cannot load (offline / not published) fall back to the bundled copy.
@@ -61,6 +68,14 @@ public class MainActivity extends BridgeActivity {
             });
             getBridge().getWebView().getSettings().setAllowFileAccess(true);
         }
+    }
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() { /* ignored on purpose */ }
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) return true;
+        return super.dispatchKeyEvent(event);
     }
     @Override
     public void onPause() {
