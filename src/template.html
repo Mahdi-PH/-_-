@@ -1382,7 +1382,7 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app .avgrid button,#app .auavg button{border-radius:28%}
 #app .av>img.avart{transform:scale(1.12)}
 #app .av.fr-img{overflow:visible;position:relative;width:calc(var(--s)*var(--fk,1)*var(--A,1.75))!important;height:calc(var(--s)*var(--fk,1))!important;font-size:calc(var(--s)*var(--fk,1)*.6)!important;border:0!important;border-radius:calc(var(--s)*var(--fk,1)*.12)!important;box-shadow:inset 0 0 calc(var(--s)*var(--fk,1)*.28) rgba(0,0,0,.45)!important}
-#app .av.fr-img>img{border-radius:inherit;object-fit:cover}
+#app .av.fr-img>img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
 #app .av.fr-img>img.avart{object-fit:contain;transform:scale(1.05)}
 #app .av.fr-img::before,#app .av.fr-img::after{--fk:1}
 #app .av.fr-blue{--A:1.756}#app .av.fr-blue::before,#app .av.fr-blue::after{width:143.27%;height:212.03%;left:-21.63%;top:-64.14%;transform-origin:50% 53%}
@@ -1404,6 +1404,8 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app .av>img.avsq{object-fit:cover}
 #app .av.fr-img>img.avsq{object-fit:contain}
 #app .rwimg.rwsq{border-radius:22%}
+/* picture avatars inside an illustrated frame: the wide version fills the whole window */
+#app .av.fr-img>img.avw{object-position:-99999px 0;background:var(--w) center/cover no-repeat;transform:none!important}
 /* try on locked rewards */
 #app #pfGrid button.avlock[aria-checked=true] .av{filter:none!important}
 #app #pfGrid button.avlock[aria-checked=true]{z-index:2}

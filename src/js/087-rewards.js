@@ -35,12 +35,15 @@ function rwAvail(){const s=RW.s;if(!s)return[];return PRG.REWARDS.filter(r=>PRG.
 function rwBadge(){const b=$('#mProfile');if(!b)return;let d=$('#mProfile .rwdot');if(!d){d=document.createElement('i');d.className='rwdot';d.hidden=true;d.title=t('rw_dot');b.appendChild(d);}d.hidden=!rwAvail().length;}
 // --- item previews ---
 // artwork icons for the late milestones (replace previews that duplicated free avatars: lion frames, crown, castle)
-const RW_IMG={badge_100:'__ASSET_rw_medallion__',castle_throne:'__ASSET_rw_blue_gem__',entry_royal:'__ASSET_rw_royal_scroll__',badge_50:'__ASSET_rw_treasure_chest__'};
+const RW_IMG={badge_100:'__ASSET_rw_medallion__',av_gem:'__ASSET_rw_blue_gem__',av_scroll:'__ASSET_rw_royal_scroll__',badge_50:'__ASSET_rw_treasure_chest__'};
 // picture avatars 16..19 (treasure 50, gem 90, scroll 95, crown 100) — unlocked with those level rewards
-['badge_50','castle_throne','entry_royal','badge_100'].forEach(k=>{const u=kcBlobUrl(RW_IMG[k]);AVATARS.push(['<img class="avart" alt="" src="'+u+'">','#1f5fd0','#0b2a6e',u]);});
+// wide versions fill an illustrated frame's window (the picture centred on a soft backdrop of itself)
+const RW_WIDE={12:'__ASSET_rw_w_av_tiger__',13:'__ASSET_rw_w_av_knight__',14:'__ASSET_rw_w_av_dragon__',15:'__ASSET_rw_w_av_phoenix__',16:'__ASSET_rw_w_treasure_chest__',17:'__ASSET_rw_w_blue_gem__',18:'__ASSET_rw_w_royal_scroll__',19:'__ASSET_rw_w_medallion__'};
+const avImgHtml=(cls,u,w)=>'<img class="'+cls+' avw" alt="" src="'+u+'" style="--w:url(\''+w+'\')">';
+[['badge_50',16],['av_gem',17],['av_scroll',18],['badge_100',19]].forEach(([k,i])=>{const u=kcBlobUrl(RW_IMG[k]),w=kcBlobUrl(RW_WIDE[i]);AVATARS.push([avImgHtml('avart',u,w),'#1f5fd0','#0b2a6e',u,'avart',w]);});
 const RW_ART={av_tiger:'__ASSET_rw_a_av_tiger__',av_knight:'__ASSET_rw_a_av_knight__',av_dragon:'__ASSET_rw_a_av_dragon__',av_phoenix:'__ASSET_rw_a_av_phoenix__',chat_pack1:'__ASSET_rw_a_chat_pack1__',flag_royal:'__ASSET_rw_a_flag_royal__',win_fireworks:'__ASSET_rw_a_win_fireworks__',bg_palace:'__ASSET_rw_a_bg_palace__',chat_stickers:'__ASSET_rw_a_chat_stickers__',castle_banner:'__ASSET_rw_a_castle_banner__',cap_sparks:'__ASSET_rw_a_cap_sparks__',bg_stars:'__ASSET_rw_a_bg_stars__',title:'__ASSET_rw_a_title__'};
 const RW_ART_URL={};for(const k in RW_ART)RW_ART_URL[k]=kcBlobUrl(RW_ART[k]);
-[[12,'av_tiger','#6a2208','#1c0502'],[13,'av_knight','#14336e','#040b1e'],[14,'av_dragon','#5a1a0c','#120303'],[15,'av_phoenix','#6a1a0a','#1e0308']].forEach(([i,k,c1,c2])=>{const u=RW_ART_URL[k];AVATARS[i]=['<img class="avsq" alt="" src="'+u+'">',c1,c2,u,'avsq'];});
+[[12,'av_tiger','#6a2208','#1c0502'],[13,'av_knight','#14336e','#040b1e'],[14,'av_dragon','#5a1a0c','#120303'],[15,'av_phoenix','#6a1a0a','#1e0308']].forEach(([i,k,c1,c2])=>{const u=RW_ART_URL[k],w=kcBlobUrl(RW_WIDE[i]);AVATARS[i]=[avImgHtml('avsq',u,w),c1,c2,u,'avsq',w];});
 function rwIcon(it,size){size=size||34;const k=PRG.ITEMS[it][0];
  if(FR_URL[it])return'<span class="rwfri" style="--s:'+size+'px"><img src="'+FR_URL[it]+'" alt="">'+(it==='frame_legend'?'<img class="rwfin" src="'+RW_IMG.badge_100+'" alt="">':'')+'</span>';
  if(RW_IMG[it])return'<img class="rwimg" src="'+RW_IMG[it]+'" width="'+size+'" height="'+size+'" alt="">';

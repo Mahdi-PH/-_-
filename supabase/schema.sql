@@ -401,7 +401,7 @@ create table if not exists level_rewards(lv int primary key, items text[] not nu
 insert into level_rewards(lv,items) values
  (5,'{av_tiger}'),(10,'{frame_royal}'),(15,'{chat_pack1}'),(20,'{flag_royal}'),(25,'{frame_silver}'),(30,'{av_knight}'),(35,'{win_fireworks}'),
  (40,'{frame_silver_anim}'),(45,'{bg_palace}'),(50,'{av_dragon,badge_50}'),(55,'{chat_stickers}'),(60,'{castle_banner}'),(65,'{frame_gold}'),
- (70,'{cap_sparks}'),(75,'{bg_stars}'),(80,'{av_phoenix}'),(85,'{frame_gold_anim}'),(90,'{castle_throne}'),(95,'{entry_royal}'),(100,'{frame_legend,badge_100}')
+ (70,'{cap_sparks}'),(75,'{bg_stars}'),(80,'{av_phoenix}'),(85,'{frame_gold_anim}'),(90,'{av_gem}'),(95,'{av_scroll}'),(100,'{frame_legend,badge_100}')
 on conflict (lv) do update set items=excluded.items;
 alter table level_rewards enable row level security; drop policy if exists lr_read on level_rewards; create policy lr_read on level_rewards for select to authenticated using (true);
 grant select on level_rewards to authenticated;
@@ -413,7 +413,7 @@ create or replace function kc_owned(p_uid uuid) returns text[] language sql stab
 -- avatar picker index -> item (indices 0..11 are free)
 create or replace function kc_av_item(p_av int) returns text language sql immutable as $$
   select case p_av when 12 then 'av_tiger' when 13 then 'av_knight' when 14 then 'av_dragon' when 15 then 'av_phoenix'
-    when 16 then 'badge_50' when 17 then 'castle_throne' when 18 then 'entry_royal' when 19 then 'badge_100' else null end $$;
+    when 16 then 'badge_50' when 17 then 'av_gem' when 18 then 'av_scroll' when 19 then 'badge_100' else null end $$;
 create or replace function kc_rewards_state() returns jsonb language plpgsql security definer set search_path=public as $$
 declare me uuid:=auth.uid(); p profiles;
 begin
