@@ -42,7 +42,7 @@ const PRG=(()=>{
  const applyElo=(r,d)=>Math.max(0,r+d);
 
  // ---- ranked matchmaking: window +-100, +50 every 10 s, max +-400; start with 4, or after 45 s with >=2 ----
- const RK={rounds:14,qdiff:2,timer:30,turnTime:20,min:2,max:4,forceMs:45000,reportGraceMs:60000};
+ const RK={rounds:14,qdiff:0,timer:30,turnTime:20,min:2,max:4,forceMs:45000,reportGraceMs:60000};
  const mmWindow=(joined,now)=>Math.min(400,100+50*Math.floor(Math.max(0,now-joined)/10000));
  function matchmake(queue,now){const used=new Set(),groups=[];const q=queue.filter(e=>!e.room).slice().sort((a,b)=>a.joined-b.joined);
   q.forEach(a=>{if(used.has(a.uid))return;const wa=mmWindow(a.joined,now);const c=q.filter(b=>b.uid!==a.uid&&!used.has(b.uid)&&Math.abs(b.r-a.r)<=Math.min(wa,mmWindow(b.joined,now))).sort((x,y)=>Math.abs(x.r-a.r)-Math.abs(y.r-a.r)).slice(0,RK.max-1);

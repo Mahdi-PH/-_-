@@ -29,9 +29,9 @@ function newGame(sv){const np=ONLINE?ONLINE.n:sv?sv.players.length:ST.opps+1,an=
  return g;}
 // difficulty: fixed level if chosen, otherwise it rises with game progress (round 1 easy ... last rounds hard); enemy land is a notch harder
 function progress(){return G.maxRounds>1?clamp((G.round-1)/(G.maxRounds-1),0,1):0;}
-function tileDiff(tt){if(CFG('qdiff'))return CFG('qdiff');const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
-// Green Castle challenge: follows the match difficulty (fixed level, or the scaled level for this point of the match) instead of always ending hard
-function chalSteps(){const f=CFG('qdiff');if(f)return CHAL_DIFF.map(()=>f);const b=1+2*progress();return[-.3,-.3,0,0,.4].map(o=>clamp(Math.round(b+o),1,3));}
+function tileDiff(tt){const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
+// Green Castle challenge: follows the scaled difficulty for this point of the match
+function chalSteps(){const b=1+2*progress();return[-.3,-.3,0,0,.4].map(o=>clamp(Math.round(b+o),1,3));}
 function pickQ(diff){const cats=G.cats;
  for(let n=0;n<40;n++){const cat=pick(cats),gens=GEN[cat],cur=BY[cat];let q=null;
   if(gens&&(!cur||Math.random()<.5))q=pick(gens)(diff);

@@ -50,7 +50,7 @@ $('#setBody').addEventListener('click',e=>{const sw=e.target.closest('.sw');if(s
 $('#setBody').addEventListener('input',e=>{const r=e.target;if(r.type!=='range')return;if(r.dataset.bk){const v=+r.value;ST.btnScale=ST.btnScale||{};ST.btnScale[r.dataset.bk]=v/100;r.nextElementSibling.textContent=v+'%';const pv=r.closest('.bitem').querySelector('.bprev span');if(pv)pv.style.setProperty('--ps',v/100);applyHudBtns();return;}const v=+r.value;r.nextElementSibling.textContent=v+r.dataset.u;ST[r.dataset.k]=r.dataset.vol==='1'?v/100:v;applyAll();});
 $('#setBody').addEventListener('change',e=>{const r=e.target;if(r.type==='range'&&/Vol$/.test(r.dataset.k))SND.play('select');if(r.tagName==='SELECT')setVal(r.dataset.k,r.value);});
 $('#setSave').onclick=saveSet;$('#setCancel').onclick=cancelSet;$('#setX').onclick=cancelSet;
-$('#setReset').onclick=async()=>{if(!(await confirmDlg(t('c_reset'))))return;const keep={name:ST.name,cats:ST.cats,opps:ST.opps,ai:ST.ai,map:ST.map,rounds:ST.rounds,qdiff:ST.qdiff};Object.assign(ST,JSON.parse(JSON.stringify(DEF)),keep);if(G&&G.map)renderBase(G.map);applyAll();renderSettings();toast(t('reset_done'),2200);};
+$('#setReset').onclick=async()=>{if(!(await confirmDlg(t('c_reset'))))return;const keep={name:ST.name,cats:ST.cats,opps:ST.opps,ai:ST.ai,map:ST.map,rounds:ST.rounds};Object.assign(ST,JSON.parse(JSON.stringify(DEF)),keep);if(G&&G.map)renderBase(G.map);applyAll();renderSettings();toast(t('reset_done'),2200);};
 // ---------- help ----------
 const ICO={
  1:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#F6C443"/><path d="M16 12v16l12-8z" fill="#2a1c05"/></svg>',

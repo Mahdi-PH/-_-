@@ -1677,7 +1677,7 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 <div class="set"><label data-i="ai"></label><div class="seg" data-k="ai"><button data-v="0" data-i="ai0"></button><button data-v="1" data-i="ai1"></button><button data-v="2" data-i="ai2"></button></div></div>
 
 <div class="set"><label for="sRounds"><span data-i="rounds"></span><b class="val" id="oRounds"></b></label><input type="range" id="sRounds" min="6" max="30"></div>
-<div class="set"><label data-i="qdiff"></label><div class="seg" data-k="qdiff"><button data-v="0" data-i="d0"></button><button data-v="1" data-i="d1"></button><button data-v="2" data-i="d2"></button><button data-v="3" data-i="d3"></button></div></div>
+
 <div class="set"><label for="sTimer"><span data-i="timer"></span><b class="val" id="oTimer"></b></label><input type="range" id="sTimer" min="10" max="45"></div>
 <div class="set"><label data-i="cats"></label><div class="seg catgrid" id="catSeg"></div></div>
 </div>
@@ -2392,9 +2392,9 @@ function newGame(sv){const np=ONLINE?ONLINE.n:sv?sv.players.length:ST.opps+1,an=
  return g;}
 // difficulty: fixed level if chosen, otherwise it rises with game progress (round 1 easy ... last rounds hard); enemy land is a notch harder
 function progress(){return G.maxRounds>1?clamp((G.round-1)/(G.maxRounds-1),0,1):0;}
-function tileDiff(tt){if(CFG('qdiff'))return CFG('qdiff');const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
-// Green Castle challenge: follows the match difficulty (fixed level, or the scaled level for this point of the match) instead of always ending hard
-function chalSteps(){const f=CFG('qdiff');if(f)return CHAL_DIFF.map(()=>f);const b=1+2*progress();return[-.3,-.3,0,0,.4].map(o=>clamp(Math.round(b+o),1,3));}
+function tileDiff(tt){const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
+// Green Castle challenge: follows the scaled difficulty for this point of the match
+function chalSteps(){const b=1+2*progress();return[-.3,-.3,0,0,.4].map(o=>clamp(Math.round(b+o),1,3));}
 function pickQ(diff){const cats=G.cats;
  for(let n=0;n<40;n++){const cat=pick(cats),gens=GEN[cat],cur=BY[cat];let q=null;
   if(gens&&(!cur||Math.random()<.5))q=pick(gens)(diff);
@@ -2744,7 +2744,7 @@ $('#setBody').addEventListener('click',e=>{const sw=e.target.closest('.sw');if(s
 $('#setBody').addEventListener('input',e=>{const r=e.target;if(r.type!=='range')return;if(r.dataset.bk){const v=+r.value;ST.btnScale=ST.btnScale||{};ST.btnScale[r.dataset.bk]=v/100;r.nextElementSibling.textContent=v+'%';const pv=r.closest('.bitem').querySelector('.bprev span');if(pv)pv.style.setProperty('--ps',v/100);applyHudBtns();return;}const v=+r.value;r.nextElementSibling.textContent=v+r.dataset.u;ST[r.dataset.k]=r.dataset.vol==='1'?v/100:v;applyAll();});
 $('#setBody').addEventListener('change',e=>{const r=e.target;if(r.type==='range'&&/Vol$/.test(r.dataset.k))SND.play('select');if(r.tagName==='SELECT')setVal(r.dataset.k,r.value);});
 $('#setSave').onclick=saveSet;$('#setCancel').onclick=cancelSet;$('#setX').onclick=cancelSet;
-$('#setReset').onclick=async()=>{if(!(await confirmDlg(t('c_reset'))))return;const keep={name:ST.name,cats:ST.cats,opps:ST.opps,ai:ST.ai,map:ST.map,rounds:ST.rounds,qdiff:ST.qdiff};Object.assign(ST,JSON.parse(JSON.stringify(DEF)),keep);if(G&&G.map)renderBase(G.map);applyAll();renderSettings();toast(t('reset_done'),2200);};
+$('#setReset').onclick=async()=>{if(!(await confirmDlg(t('c_reset'))))return;const keep={name:ST.name,cats:ST.cats,opps:ST.opps,ai:ST.ai,map:ST.map,rounds:ST.rounds};Object.assign(ST,JSON.parse(JSON.stringify(DEF)),keep);if(G&&G.map)renderBase(G.map);applyAll();renderSettings();toast(t('reset_done'),2200);};
 // ---------- help ----------
 const ICO={
  1:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#F6C443"/><path d="M16 12v16l12-8z" fill="#2a1c05"/></svg>',
@@ -2891,7 +2891,7 @@ const PRG=(()=>{
  const applyElo=(r,d)=>Math.max(0,r+d);
 
  // ---- ranked matchmaking: window +-100, +50 every 10 s, max +-400; start with 4, or after 45 s with >=2 ----
- const RK={rounds:14,qdiff:2,timer:30,turnTime:20,min:2,max:4,forceMs:45000,reportGraceMs:60000};
+ const RK={rounds:14,qdiff:0,timer:30,turnTime:20,min:2,max:4,forceMs:45000,reportGraceMs:60000};
  const mmWindow=(joined,now)=>Math.min(400,100+50*Math.floor(Math.max(0,now-joined)/10000));
  function matchmake(queue,now){const used=new Set(),groups=[];const q=queue.filter(e=>!e.room).slice().sort((a,b)=>a.joined-b.joined);
   q.forEach(a=>{if(used.has(a.uid))return;const wa=mmWindow(a.joined,now);const c=q.filter(b=>b.uid!==a.uid&&!used.has(b.uid)&&Math.abs(b.r-a.r)<=Math.min(wa,mmWindow(b.joined,now))).sort((x,y)=>Math.abs(x.r-a.r)-Math.abs(y.r-a.r)).slice(0,RK.max-1);
@@ -3294,16 +3294,16 @@ async function frPaint(){const P=$('#frPane');await trInit();if(!TR.tribe){P.inn
  let rooms=[];try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div><div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>';}
 // ---------- rooms ----------
-function roomCfg(){if(!TR.tribe)return;trClose();show('#setup',0);TR.rc=TR.rc||{players:Math.min(4,Math.max(2,ST.opps+1)),rounds:ST.rounds,qdiff:ST.qdiff,timer:ST.timer,turnTime:ST.turnTime,cats:ST.cats.slice()};const c=TR.rc;
+function roomCfg(){if(!TR.tribe)return;trClose();show('#setup',0);TR.rc=TR.rc||{players:Math.min(4,Math.max(2,ST.opps+1)),rounds:ST.rounds,qdiff:0,timer:ST.timer,turnTime:ST.turnTime,cats:ST.cats.slice()};const c=TR.rc;
  $('#rTitle').textContent=t('rm_cfg');const B=$('#rBody');
  B.innerHTML='<div class="rcfg"><div class="set"><label>'+t('rm_players')+'</label><div class="seg" id="rcP">'+[2,3,4].map(n=>'<button data-n="'+n+'" aria-checked="'+(c.players===n)+'">'+n+'</button>').join('')+'</div></div>'+
  '<div class="set"><label><span>'+t('rounds')+'</span><b class="val" id="rcRv">'+c.rounds+'</b></label><input type="range" id="rcR" min="6" max="30" value="'+c.rounds+'"></div>'+
- '<div class="set"><label>'+t('qdiff')+'</label><div class="seg" id="rcD">'+[0,1,2,3].map(n=>'<button data-n="'+n+'" aria-checked="'+(c.qdiff===n)+'">'+t('d'+n)+'</button>').join('')+'</div></div>'+
+ 
  '<div class="set"><label><span>'+t('timer')+'</span><b class="val" id="rcTv">'+c.timer+'</b></label><input type="range" id="rcT" min="10" max="45" value="'+c.timer+'"></div>'+
  '<div class="set"><label><span>'+t('turnTime')+'</span><b class="val" id="rcUv">'+c.turnTime+'</b></label><input type="range" id="rcU" min="15" max="60" value="'+c.turnTime+'"></div></div>';
  $('#rFoot').innerHTML='<button class="gbtn" data-r="create">'+t('rm_do')+'</button><button class="gbtn ghost" data-r="cancel">'+t('tr_back')+'</button>';show('#roomModal',1);TR.rview='cfg';}
 document.addEventListener('input',e=>{const i=e.target,c=TR.rc;if(!c||!i.closest('#roomModal'))return;if(i.id==='rcR'){c.rounds=+i.value;$('#rcRv').textContent=i.value;}if(i.id==='rcT'){c.timer=+i.value;$('#rcTv').textContent=i.value;}if(i.id==='rcU'){c.turnTime=+i.value;$('#rcUv').textContent=i.value;}});
-document.addEventListener('click',e=>{const b=e.target.closest('#rcP button,#rcD button');if(!b||!TR.rc)return;const g=b.parentNode;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));if(g.id==='rcP')TR.rc.players=+b.dataset.n;else TR.rc.qdiff=+b.dataset.n;});
+document.addEventListener('click',e=>{const b=e.target.closest('#rcP button');if(!b||!TR.rc)return;const g=b.parentNode;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));if(g.id==='rcP')TR.rc.players=+b.dataset.n;else TR.rc.qdiff=+b.dataset.n;});
 async function roomJoin(code){try{const r=await NB.roomJoin(code);roomOpen(r);}catch(e){trErr(e);}}
 function roomOpen(r){roomWatchStop();TR.room=r;TR.rview='lobby';show('#roomModal',1);show('#setup',0);trClose();roomPaint();
  TR.roomUn=[NB.roomSub(r.code,async nr=>{if(!nr){TR.room=null;roomClose(true);toast(t('e_notfound'));return;}TR.room=nr;if(nr.state==='playing'&&!ONLINE){roomWatchStop();startOnline(nr);return;}roomPaint();})];}
@@ -3311,7 +3311,7 @@ function roomWatchStop(){TR.roomUn.forEach(f=>f());TR.roomUn=[];}
 function roomClose(silent){roomWatchStop();show('#roomModal',0);TR.room=null;TR.rview=null;}
 function roomPaint(){const r=TR.room;if(!r||TR.rview!=='lobby')return;const me=TR.me.uid,host=r.host===me,mine=r.players.find(p=>p.uid===me),s=r.settings;
  $('#rTitle').innerHTML=t('rm_title')+' <span dir="ltr" class="rcode">'+r.code+'</span>';
- $('#rBody').innerHTML='<div class="rchips"><span>👥 '+r.players.length+'/'+s.players+'</span><span>🔁 '+s.rounds+'</span><span>🎯 '+t('d'+s.qdiff)+'</span><span>⏱ '+s.timer+'s</span><span>⌛ '+s.turnTime+'s</span></div><div class="tlist rplayers">'+r.players.map(p=>'<div class="mrow">'+avOf(p.av,30)+'<div class="mi"><b>'+esc(p.name)+(p.uid===r.host?' <em>'+kcCrown()+' '+t('rm_host')+'</em>':'')+'</b></div><span class="rd '+(p.ready?'ok':'')+'">'+(p.ready?'✓ '+t('rm_ready'):'…')+'</span>'+(host&&p.uid!==me?'<button class="mini bad" data-r="kick" data-u="'+p.uid+'" type="button">'+t('tr_kick')+'</button>':'')+'</div>').join('')+(r.players.length<s.players?'<p class="tdemo">'+t('rm_wait')+'</p>':'')+'</div>';
+ $('#rBody').innerHTML='<div class="rchips"><span>👥 '+r.players.length+'/'+s.players+'</span><span>🔁 '+s.rounds+'</span><span>⏱ '+s.timer+'s</span><span>⌛ '+s.turnTime+'s</span></div><div class="tlist rplayers">'+r.players.map(p=>'<div class="mrow">'+avOf(p.av,30)+'<div class="mi"><b>'+esc(p.name)+(p.uid===r.host?' <em>'+kcCrown()+' '+t('rm_host')+'</em>':'')+'</b></div><span class="rd '+(p.ready?'ok':'')+'">'+(p.ready?'✓ '+t('rm_ready'):'…')+'</span>'+(host&&p.uid!==me?'<button class="mini bad" data-r="kick" data-u="'+p.uid+'" type="button">'+t('tr_kick')+'</button>':'')+'</div>').join('')+(r.players.length<s.players?'<p class="tdemo">'+t('rm_wait')+'</p>':'')+'</div>';
  $('#rFoot').innerHTML=(host?'<button class="gbtn" data-r="start">'+t('rm_start')+'</button>':'<button class="gbtn" data-r="ready">'+(mine&&mine.ready?t('rm_unready'):t('rm_ready'))+'</button>')+'<button class="gbtn ghost" data-r="send">'+t('rm_send')+'</button><button class="gbtn ghost bad" data-r="leave">'+t('rm_leave')+'</button>';}
 async function roomAct(k,u){try{const r=TR.room;
  if(k==='cancel'){roomClose();trOpen('tribe');}
@@ -4254,7 +4254,7 @@ Object.assign(I18N.ar,{hp_goal:'الهدف',hp_battle:'المعركة',hp_tools:
  hp_t_note:'لكل أداة استخدام <em>مجاني</em> في كل مباراة، وبعده تُدفع بـ<em>الأركان</em> ويتضاعف سعرها مع كل تكرار · تحصل على الأركان من <em>الهدية اليومية</em>',
  hp_touch:'باللمس',hp_pinch:'باعد أو قرّب إصبعيك',hp_pinch_d:'تكبير وتصغير، أو عجلة الفأرة',hp_kb:'بلوحة المفاتيح',hp_k_ans:'الإجابة',hp_k_tools:'الأدوات',hp_k_move:'تحريك الخريطة',hp_k_zoom:'تكبير وتصغير',hp_k_tab:'الأرض التالية',
  hp_k_ok:'تأكيد',hp_k_skip:'تخطي الدور',hp_k_fit:'ملاءمة الخريطة',hp_k_set:'الإعدادات',
- hp_m_ai:'ضد الكمبيوتر',hp_m_ai_d:'اختر عدد الخصوم والصعوبة والتصنيفات',hp_m_fr:'مع الأصدقاء',hp_m_fr_d:'أنشئ غرفة من قبيلتك وادعُ أصدقاءك إليها',
+ hp_m_ai:'ضد الكمبيوتر',hp_m_ai_d:'اختر عدد الخصوم ومستوى ذكائهم والتصنيفات',hp_m_fr:'مع الأصدقاء',hp_m_fr_d:'أنشئ غرفة من قبيلتك وادعُ أصدقاءك إليها',
  hp_m_rk:'المصنّف',hp_m_rk_d:'{0} مباريات لتحديد رتبتك، ثم يرفعها الفوز',
  hp_prog:'كل مباراة تمنحك <i>خبرة</i> ترفع <i>مستواك</i> وتفتح لك <i>صورًا وإطارات وشارات</i>'});
 Object.assign(I18N.en,{hp_goal:'Goal',hp_battle:'Battle',hp_tools:'Tools',hp_ctrl:'Controls',hp_modes:'Modes',
@@ -4269,7 +4269,7 @@ Object.assign(I18N.en,{hp_goal:'Goal',hp_battle:'Battle',hp_tools:'Tools',hp_ctr
  hp_t_note:'Each tool has one <em>free</em> use per match; after that it costs <em>ARKAN</em> and the price doubles each time · get ARKAN from the <em>daily gift</em>',
  hp_touch:'Touch',hp_pinch:'Pinch',hp_pinch_d:'Zoom in and out, or the mouse wheel',hp_kb:'Keyboard',hp_k_ans:'Answer',hp_k_tools:'Tools',hp_k_move:'Move the map',hp_k_zoom:'Zoom',hp_k_tab:'Next land',
  hp_k_ok:'Confirm',hp_k_skip:'Skip turn',hp_k_fit:'Fit the map',hp_k_set:'Settings',
- hp_m_ai:'Vs computer',hp_m_ai_d:'Choose opponents, difficulty and categories',hp_m_fr:'With friends',hp_m_fr_d:'Create a room in your tribe and invite friends',
+ hp_m_ai:'Vs computer',hp_m_ai_d:'Choose opponents, their skill and categories',hp_m_fr:'With friends',hp_m_fr_d:'Create a room in your tribe and invite friends',
  hp_m_rk:'Ranked',hp_m_rk_d:'{0} matches set your rank, then wins raise it',
  hp_prog:'Every match gives <i>XP</i> that raises your <i>level</i> and unlocks <i>pictures, frames and badges</i>'});
 const HP_I={star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.6 6.8L12 16.9 6.4 20.5 8 13.7 3 9.3l6.4-.7z" fill="currentColor"/></svg>',

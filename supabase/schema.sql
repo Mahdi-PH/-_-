@@ -157,7 +157,7 @@ begin
         select jsonb_agg(jsonb_build_object('uid',p.uid,'name',p.name,'av',p.av,'ready',true) order by array_position(grp,p.uid)) into pl from profiles p where p.uid=any(grp);
         loop rcode:='R'||upper(substr(md5(random()::text||clock_timestamp()::text),1,5)); exit when not exists(select 1 from rooms where rooms.code=rcode); end loop;
         insert into rooms(code,tribe_id,host,settings,state,players) values(rcode,null,grp[1],
-          jsonb_build_object('ranked',true,'players',n,'rounds',14,'qdiff',2,'timer',30,'turnTime',20),'playing',pl);
+          jsonb_build_object('ranked',true,'players',n,'rounds',14,'qdiff',0,'timer',30,'turnTime',20),'playing',pl);
         update ranked_queue set room_code=rcode where uid=any(grp);
       end if;
     end loop;

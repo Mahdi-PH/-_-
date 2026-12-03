@@ -11,7 +11,7 @@ Object.assign(I18N.ar,{hp_goal:'الهدف',hp_battle:'المعركة',hp_tools:
  hp_t_note:'لكل أداة استخدام <em>مجاني</em> في كل مباراة، وبعده تُدفع بـ<em>الأركان</em> ويتضاعف سعرها مع كل تكرار · تحصل على الأركان من <em>الهدية اليومية</em>',
  hp_touch:'باللمس',hp_pinch:'باعد أو قرّب إصبعيك',hp_pinch_d:'تكبير وتصغير، أو عجلة الفأرة',hp_kb:'بلوحة المفاتيح',hp_k_ans:'الإجابة',hp_k_tools:'الأدوات',hp_k_move:'تحريك الخريطة',hp_k_zoom:'تكبير وتصغير',hp_k_tab:'الأرض التالية',
  hp_k_ok:'تأكيد',hp_k_skip:'تخطي الدور',hp_k_fit:'ملاءمة الخريطة',hp_k_set:'الإعدادات',
- hp_m_ai:'ضد الكمبيوتر',hp_m_ai_d:'اختر عدد الخصوم والصعوبة والتصنيفات',hp_m_fr:'مع الأصدقاء',hp_m_fr_d:'أنشئ غرفة من قبيلتك وادعُ أصدقاءك إليها',
+ hp_m_ai:'ضد الكمبيوتر',hp_m_ai_d:'اختر عدد الخصوم ومستوى ذكائهم والتصنيفات',hp_m_fr:'مع الأصدقاء',hp_m_fr_d:'أنشئ غرفة من قبيلتك وادعُ أصدقاءك إليها',
  hp_m_rk:'المصنّف',hp_m_rk_d:'{0} مباريات لتحديد رتبتك، ثم يرفعها الفوز',
  hp_prog:'كل مباراة تمنحك <i>خبرة</i> ترفع <i>مستواك</i> وتفتح لك <i>صورًا وإطارات وشارات</i>'});
 Object.assign(I18N.en,{hp_goal:'Goal',hp_battle:'Battle',hp_tools:'Tools',hp_ctrl:'Controls',hp_modes:'Modes',
@@ -26,7 +26,7 @@ Object.assign(I18N.en,{hp_goal:'Goal',hp_battle:'Battle',hp_tools:'Tools',hp_ctr
  hp_t_note:'Each tool has one <em>free</em> use per match; after that it costs <em>ARKAN</em> and the price doubles each time · get ARKAN from the <em>daily gift</em>',
  hp_touch:'Touch',hp_pinch:'Pinch',hp_pinch_d:'Zoom in and out, or the mouse wheel',hp_kb:'Keyboard',hp_k_ans:'Answer',hp_k_tools:'Tools',hp_k_move:'Move the map',hp_k_zoom:'Zoom',hp_k_tab:'Next land',
  hp_k_ok:'Confirm',hp_k_skip:'Skip turn',hp_k_fit:'Fit the map',hp_k_set:'Settings',
- hp_m_ai:'Vs computer',hp_m_ai_d:'Choose opponents, difficulty and categories',hp_m_fr:'With friends',hp_m_fr_d:'Create a room in your tribe and invite friends',
+ hp_m_ai:'Vs computer',hp_m_ai_d:'Choose opponents, their skill and categories',hp_m_fr:'With friends',hp_m_fr_d:'Create a room in your tribe and invite friends',
  hp_m_rk:'Ranked',hp_m_rk_d:'{0} matches set your rank, then wins raise it',
  hp_prog:'Every match gives <i>XP</i> that raises your <i>level</i> and unlocks <i>pictures, frames and badges</i>'});
 const HP_I={star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.6 6.8L12 16.9 6.4 20.5 8 13.7 3 9.3l6.4-.7z" fill="currentColor"/></svg>',
