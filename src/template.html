@@ -1153,6 +1153,33 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app .opt.sel{background:linear-gradient(180deg,#2f6fe0,#1446a8) padding-box,linear-gradient(180deg,#fff4c4,#d48914) border-box}
 #app .opt.good{background:linear-gradient(180deg,#2fbf63,#16793a) padding-box,linear-gradient(180deg,#d9ffd0,#2a8a46) border-box}
 #app .opt.bad{background:linear-gradient(180deg,#ef5a44,#9c2518) padding-box,linear-gradient(180deg,#ffd0c8,#8a1a10) border-box}
+/* ---------- calculator (math questions) ---------- */
+#qmodal .qcalc{position:relative;flex:none;display:inline-grid;place-items:center;width:40px;height:28px;padding:0;border-radius:999px;cursor:pointer;touch-action:manipulation;color:#0b2862;
+ border:2px solid transparent;background:linear-gradient(180deg,#ffe9a0,#e0a52a) padding-box,linear-gradient(180deg,#fff4c4,#a86d12) border-box;box-shadow:0 2px 0 #7a4c0c,0 3px 8px rgba(0,0,0,.3);transition:transform .08s,box-shadow .08s}
+#qmodal .qcalc::after{content:"";position:absolute;inset:-8px -4px}
+#qmodal .qcalc svg{width:19px;height:19px}
+#qmodal .qcalc:active{transform:translateY(2px);box-shadow:0 0 0 #7a4c0c}
+#qmodal .qcalc[aria-pressed=true]{color:#ffe9a0;background:linear-gradient(180deg,#1446a8,#0b2862) padding-box,linear-gradient(180deg,#fff4c4,#d48914) border-box;box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
+#qmodal .qcalc:focus-visible{outline:2px solid #fff3c4;outline-offset:2px}
+#qmodal .sheet.pad.calc-on{grid-template-areas:"top top" "timer timer" "q opts" "calc opts" "res res" "foot foot"}
+#qmodal .calc-on #qtext{align-self:end}
+#qmodal .calc-on #qopts{align-content:center}
+#qmodal .kcalc{grid-area:calc;display:grid;gap:5px;padding:6px;border-radius:14px;direction:ltr;width:100%;max-width:330px;justify-self:center;
+ background:linear-gradient(180deg,rgba(6,22,60,.85),rgba(4,14,40,.9));border:1.5px solid rgba(255,212,92,.45);box-shadow:inset 0 1px 0 rgba(255,243,196,.12),0 4px 12px rgba(0,0,0,.3)}
+#qmodal .kcalc[hidden]{display:none!important}
+#qmodal .kcalc .cd{direction:rtl;text-align:right;border-radius:9px;padding:2px 10px 3px;background:#030c24;box-shadow:inset 0 2px 6px rgba(0,0,0,.6);border:1px solid rgba(255,212,92,.2);overflow:hidden;line-height:1.15}
+#qmodal .kcalc .cp,#qmodal .kcalc .cv{white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+#qmodal .kcalc .cp{min-height:1.05em;font-size:.72rem;color:rgba(255,243,196,.55);font-weight:700}
+#qmodal .kcalc .cv{font-size:clamp(1.05rem,5vh,1.4rem);font-weight:900;color:#fff}
+#qmodal .kcalc .cv.res{color:#ffd45c}#qmodal .kcalc .cv.err{color:#ff8a78}
+#qmodal .kcalc .ck{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#qmodal .kcalc .ck button{font:inherit;font-weight:900;font-size:clamp(.85rem,3.8vh,1.05rem);height:clamp(26px,7.2vh,40px);padding:0;border-radius:9px;cursor:pointer;touch-action:manipulation;color:#fff;
+ border:1.5px solid transparent;background:linear-gradient(180deg,#1f57bb,#0f3580 60%,#0b2862) padding-box,linear-gradient(180deg,rgba(255,233,160,.6),rgba(176,116,24,.6)) border-box;box-shadow:0 2px 0 #061a45;transition:transform .06s,box-shadow .06s}
+#qmodal .kcalc .ck button.op{color:#ffd45c;font-size:clamp(1rem,4.4vh,1.25rem)}
+#qmodal .kcalc .ck button.sp{color:#9fd4ff}
+#qmodal .kcalc .ck button.fn{color:#ffb4a6;background:linear-gradient(180deg,#5a2a3a,#3a1626) padding-box,linear-gradient(180deg,rgba(255,200,190,.55),rgba(140,50,40,.6)) border-box}
+#qmodal .kcalc .ck button.eq{color:#0b2862;background:linear-gradient(180deg,#ffe9a0,#d99a1e) padding-box,linear-gradient(180deg,#fff4c4,#a86d12) border-box;box-shadow:0 2px 0 #7a4c0c}
+#qmodal .kcalc .ck button:active,#qmodal .kcalc .ck button.kdown{transform:translateY(2px);box-shadow:0 0 0 transparent}
 /* ---------- main menu ---------- */
 #app #menu .menubtns{position:relative;isolation:isolate}
 #app #menu .menubtns::before{content:"";position:absolute;inset:-36px -48px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(5,18,48,.55),rgba(5,18,48,.25) 60%,transparent)}
