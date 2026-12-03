@@ -400,7 +400,7 @@ grant execute on function kc_use_tool(text,uuid,uuid,int) to authenticated;
 create table if not exists level_rewards(lv int primary key, items text[] not null);
 insert into level_rewards(lv,items) values
  (5,'{av_tiger}'),(10,'{frame_royal}'),(15,'{chat_pack1}'),(20,'{flag_royal}'),(25,'{frame_silver}'),(30,'{av_knight}'),(35,'{win_fireworks}'),
- (40,'{frame_silver_anim}'),(45,'{bg_palace}'),(50,'{av_dragon,av_chest,badge_50}'),(55,'{chat_stickers}'),(60,'{castle_banner}'),(65,'{frame_gold}'),
+ (40,'{frame_silver_anim}'),(45,'{bg_palace}'),(50,'{av_chest,badge_50}'),(55,'{chat_stickers}'),(60,'{castle_banner}'),(65,'{frame_gold}'),
  (70,'{cap_sparks}'),(75,'{bg_stars}'),(80,'{av_phoenix}'),(85,'{frame_gold_anim}'),(90,'{av_gem}'),(95,'{av_scroll}'),(100,'{frame_legend,av_crown,badge_100}')
 on conflict (lv) do update set items=excluded.items;
 alter table level_rewards enable row level security; drop policy if exists lr_read on level_rewards; create policy lr_read on level_rewards for select to authenticated using (true);

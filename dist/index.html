@@ -2665,11 +2665,12 @@ const PRG=(()=>{
   castle_throne:['castle','مظهر القلعة «العرش الذهبي»','Castle skin “Golden Throne”'],entry_royal:['entry','دخول ملكي للمباراة','Royal match entry'],frame_legend:['frame','إطار «الأسطورة المجنّح»','Winged Legend frame'],badge_100:['badge','شارة المستوى 100','Level 100 badge'],
   av_gem:['avatar','صورة «الجوهرة الملكية»','Avatar “Royal Gem”'],av_scroll:['avatar','صورة «المخطوطة الملكية»','Avatar “Royal Scroll”'],
   av_chest:['avatar','صورة «كنز الأركان»','Avatar “Arkan Treasure”'],av_crown:['avatar','صورة «تاج المعرفة»','Avatar “Crown of Knowledge”']};
- const TRACK=[[5,['av_tiger']],[10,['frame_royal']],[15,['chat_pack1']],[20,['flag_royal']],[25,['frame_silver']],[30,['av_knight']],[35,['win_fireworks']],[40,['frame_silver_anim']],[45,['bg_palace']],[50,['av_dragon','av_chest','badge_50']],
+ const TRACK=[[5,['av_tiger']],[10,['frame_royal']],[15,['chat_pack1']],[20,['flag_royal']],[25,['frame_silver']],[30,['av_knight']],[35,['win_fireworks']],[40,['frame_silver_anim']],[45,['bg_palace']],[50,['av_chest','badge_50']],
   [55,['chat_stickers']],[60,['castle_banner']],[65,['frame_gold']],[70,['cap_sparks']],[75,['bg_stars']],[80,['av_phoenix']],[85,['frame_gold_anim']],[90,['av_gem']],[95,['av_scroll']],[100,['frame_legend','av_crown','badge_100']]];
  const REWARDS=TRACK.map(([lv,items])=>{const ti=TITLES.find(x=>x[0]===lv);const nm=k=>items.map(i=>ITEMS[i][k]);
   return{lv,items,title:ti?{ar:ti[1],en:ti[2]}:null,milestone:lv===50||lv===100,ar:(ti?['لقب «'+ti[1]+'»']:[]).concat(nm(1)).join(' + '),en:(ti?['Title “'+ti[2]+'”']:[]).concat(nm(2)).join(' + ')};});
- const AV_ITEM={12:'av_tiger',13:'av_knight',14:'av_dragon',15:'av_phoenix',16:'av_chest',17:'av_gem',18:'av_scroll',19:'av_crown'};   // 16..19: picture avatars unlocked by those level rewards
+ const AV_HIDDEN=[14];   // retired picture (Golden Dragon): kept by index for old profiles, never offered
+ const AV_ITEM={12:'av_tiger',13:'av_knight',15:'av_phoenix',16:'av_chest',17:'av_gem',18:'av_scroll',19:'av_crown'};   // 16..19: picture avatars unlocked by those level rewards
  const ownedOf=claimed=>REWARDS.filter(r=>claimed.includes(r.lv)).flatMap(r=>r.items);
  const FREE=['frame_classic','frame_moon'];   // owned by every player (mirrors kc_free_items on the server)
  const ownedAll=claimed=>FREE.concat(ownedOf(claimed));
@@ -2718,7 +2719,7 @@ const PRG=(()=>{
  const softReset=r=>Math.round(1000+(r-1000)*.5);
  const weekStart=ms=>{const d=new Date(ms==null?Date.now():ms);const day=(d.getUTCDay()+6)%7;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-day);};
  const dayKey=ms=>new Date(ms==null?Date.now():ms).toISOString().slice(0,10);
- return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,ITEMS,TRACK,AV_ITEM,ownedOf,FREE,ownedAll,rewardState,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,RK,mmWindow,matchmake,resolveRanked,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
+ return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,ITEMS,TRACK,AV_ITEM,AV_HIDDEN,ownedOf,FREE,ownedAll,rewardState,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,RK,mmWindow,matchmake,resolveRanked,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
 })();
 const XPL={level:xp=>PRG.level(xp).level};
 
@@ -2776,7 +2777,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
    uid=x.uid;window.__kcUid=null;try{localStorage.setItem('kc-uid',uid);}catch(e){}return Object.assign({},x,{pw:undefined});},
   async logout(){uid=null;window.__kcUid=null;try{localStorage.removeItem('kc-uid');}catch(e){}},
   async init(p){uid=window.__kcUid||null;if(!uid)try{uid=localStorage.getItem('kc-uid');}catch(e){}if(!uid){uid='u'+rcode(10);try{localStorage.setItem('kc-uid',uid);}catch(e){}}return this.saveProfile(p);},
-  async saveProfile(p){const d=db(),u=d.users[uid]||{uid,xp:0,tribeId:null};{const it=PRG.AV_ITEM[p.av];if(it&&!PRG.ownedOf(Object.keys(u.claims||{}).map(Number)).includes(it))p=Object.assign({},p,{av:0});}Object.assign(u,{name:p.name,username:p.user,av:p.av==null?0:p.av,seen:Date.now()});d.users[uid]=u;put(d);myProfile=u;return Object.assign({},u);},
+  async saveProfile(p){const d=db(),u=d.users[uid]||{uid,xp:0,tribeId:null};{const it=PRG.AV_ITEM[p.av];if(PRG.AV_HIDDEN.includes(p.av)||(it&&!PRG.ownedOf(Object.keys(u.claims||{}).map(Number)).includes(it)))p=Object.assign({},p,{av:0});}Object.assign(u,{name:p.name,username:p.user,av:p.av==null?0:p.av,seen:Date.now()});d.users[uid]=u;put(d);myProfile=u;return Object.assign({},u);},
   async me(){const d=db(),u=d.users[uid];if(u){u.seen=Date.now();put(d);}return u?Object.assign({},u):null;},
   async beat(){const d=db();if(d.users[uid]){d.users[uid].seen=Date.now();put(d);}},
   uid:()=>uid,
@@ -3583,7 +3584,7 @@ function auPaint(){const n=AU.tab==='new';$('#auTitle').textContent=t('au_welcom
  $('#auLName').textContent=t('au_name');$('#auLUser').textContent=t('au_user');$('#auLPass').textContent=t('au_pass');$('#auLCountry').textContent=t('au_country');$('#auLAv').textContent=t('au_avatar');
  $('#auLLU').textContent=t('au_user');$('#auLLP').textContent=t('au_pass');$('#auLoginHint').textContent=t('au_login_hint');$('#auUser').placeholder=t('au_user_ph');
  document.querySelectorAll('#auth .aueye').forEach(b=>b.setAttribute('aria-label',t('au_eye')));auMsg('');}
-function auGrid(){$('#auGrid').innerHTML=AVATARS.map((a,i)=>PRG.AV_ITEM[i]?'':'<button type="button" role="radio" data-av="'+i+'" aria-checked="'+(AU.draft.av===i)+'"><span class="av" style="--s:30px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span></button>').join('');Profile.paintAv($('#auAv'),AU.draft);}
+function auGrid(){$('#auGrid').innerHTML=AVATARS.map((a,i)=>PRG.AV_ITEM[i]||PRG.AV_HIDDEN.includes(i)?'':'<button type="button" role="radio" data-av="'+i+'" aria-checked="'+(AU.draft.av===i)+'"><span class="av" style="--s:30px;--avbg:linear-gradient(135deg,'+a[1]+','+a[2]+')">'+a[0]+'</span></button>').join('');Profile.paintAv($('#auAv'),AU.draft);}
 function auOpen(tab){auDom();if(tab)AU.tab=tab;['#tap','#menu','#profile','#setup','#exitScr'].forEach(s=>show(s,0));show('#auth',1);auPaint();auGrid();
  $('#auCountry').innerHTML=typeof cOptions==='function'?cOptions($('#auCountry').value||''):'';auVal();}
 function auVal(){const n=$('#auName').value.trim();AU.draft.name=n;AU.ok.name=n.length>=2&&n.length<=14;auNote('#auNameMsg',n&&!AU.ok.name?t('pf_n_bad'):'',false);
@@ -3717,7 +3718,7 @@ async function frPick(b){const it=b.dataset.fr,lv=+b.dataset.lv;
 function box_busy(on){const b=$('#pfFrames');if(b)b.classList.toggle('busy',on);}
 // level avatars: own row under a small heading, in unlock order, with the same level chip as the frames
 function avSection(){const g=$('#pfGrid');if(!g)return;const lv=Object.keys(PRG.AV_ITEM).map(Number).sort((a,b)=>{const L=i=>PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[i])).lv;return L(a)-L(b);});
- const sep=g.querySelector('.avsep');if(sep)sep.remove();
+ const sep=g.querySelector('.avsep');if(sep)sep.remove();PRG.AV_HIDDEN.forEach(i=>{const h=g.querySelector('[data-av="'+i+'"]');if(h)h.remove();});
  lv.forEach(i=>{const b=g.querySelector('[data-av="'+i+'"]');if(b)g.appendChild(b);});
  const L=frLevelNow(),cl=RW.s?RW.s.claimed||[]:[];
  lv.forEach(i=>{const b=g.querySelector('[data-av="'+i+'"]');if(!b)return;const x=b.querySelector('.avlk'),r=PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[i])),can=b.classList.contains('avlock')&&L>=r.lv&&!cl.includes(r.lv);

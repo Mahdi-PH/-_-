@@ -17,11 +17,12 @@ const PRG=(()=>{
   castle_throne:['castle','مظهر القلعة «العرش الذهبي»','Castle skin “Golden Throne”'],entry_royal:['entry','دخول ملكي للمباراة','Royal match entry'],frame_legend:['frame','إطار «الأسطورة المجنّح»','Winged Legend frame'],badge_100:['badge','شارة المستوى 100','Level 100 badge'],
   av_gem:['avatar','صورة «الجوهرة الملكية»','Avatar “Royal Gem”'],av_scroll:['avatar','صورة «المخطوطة الملكية»','Avatar “Royal Scroll”'],
   av_chest:['avatar','صورة «كنز الأركان»','Avatar “Arkan Treasure”'],av_crown:['avatar','صورة «تاج المعرفة»','Avatar “Crown of Knowledge”']};
- const TRACK=[[5,['av_tiger']],[10,['frame_royal']],[15,['chat_pack1']],[20,['flag_royal']],[25,['frame_silver']],[30,['av_knight']],[35,['win_fireworks']],[40,['frame_silver_anim']],[45,['bg_palace']],[50,['av_dragon','av_chest','badge_50']],
+ const TRACK=[[5,['av_tiger']],[10,['frame_royal']],[15,['chat_pack1']],[20,['flag_royal']],[25,['frame_silver']],[30,['av_knight']],[35,['win_fireworks']],[40,['frame_silver_anim']],[45,['bg_palace']],[50,['av_chest','badge_50']],
   [55,['chat_stickers']],[60,['castle_banner']],[65,['frame_gold']],[70,['cap_sparks']],[75,['bg_stars']],[80,['av_phoenix']],[85,['frame_gold_anim']],[90,['av_gem']],[95,['av_scroll']],[100,['frame_legend','av_crown','badge_100']]];
  const REWARDS=TRACK.map(([lv,items])=>{const ti=TITLES.find(x=>x[0]===lv);const nm=k=>items.map(i=>ITEMS[i][k]);
   return{lv,items,title:ti?{ar:ti[1],en:ti[2]}:null,milestone:lv===50||lv===100,ar:(ti?['لقب «'+ti[1]+'»']:[]).concat(nm(1)).join(' + '),en:(ti?['Title “'+ti[2]+'”']:[]).concat(nm(2)).join(' + ')};});
- const AV_ITEM={12:'av_tiger',13:'av_knight',14:'av_dragon',15:'av_phoenix',16:'av_chest',17:'av_gem',18:'av_scroll',19:'av_crown'};   // 16..19: picture avatars unlocked by those level rewards
+ const AV_HIDDEN=[14];   // retired picture (Golden Dragon): kept by index for old profiles, never offered
+ const AV_ITEM={12:'av_tiger',13:'av_knight',15:'av_phoenix',16:'av_chest',17:'av_gem',18:'av_scroll',19:'av_crown'};   // 16..19: picture avatars unlocked by those level rewards
  const ownedOf=claimed=>REWARDS.filter(r=>claimed.includes(r.lv)).flatMap(r=>r.items);
  const FREE=['frame_classic','frame_moon'];   // owned by every player (mirrors kc_free_items on the server)
  const ownedAll=claimed=>FREE.concat(ownedOf(claimed));
@@ -70,7 +71,7 @@ const PRG=(()=>{
  const softReset=r=>Math.round(1000+(r-1000)*.5);
  const weekStart=ms=>{const d=new Date(ms==null?Date.now():ms);const day=(d.getUTCDay()+6)%7;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-day);};
  const dayKey=ms=>new Date(ms==null?Date.now():ms).toISOString().slice(0,10);
- return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,ITEMS,TRACK,AV_ITEM,ownedOf,FREE,ownedAll,rewardState,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,RK,mmWindow,matchmake,resolveRanked,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
+ return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,ITEMS,TRACK,AV_ITEM,AV_HIDDEN,ownedOf,FREE,ownedAll,rewardState,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,RK,mmWindow,matchmake,resolveRanked,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
 })();
 const XPL={level:xp=>PRG.level(xp).level};
 

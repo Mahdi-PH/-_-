@@ -28,7 +28,7 @@ async function frPick(b){const it=b.dataset.fr,lv=+b.dataset.lv;
 function box_busy(on){const b=$('#pfFrames');if(b)b.classList.toggle('busy',on);}
 // level avatars: own row under a small heading, in unlock order, with the same level chip as the frames
 function avSection(){const g=$('#pfGrid');if(!g)return;const lv=Object.keys(PRG.AV_ITEM).map(Number).sort((a,b)=>{const L=i=>PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[i])).lv;return L(a)-L(b);});
- const sep=g.querySelector('.avsep');if(sep)sep.remove();
+ const sep=g.querySelector('.avsep');if(sep)sep.remove();PRG.AV_HIDDEN.forEach(i=>{const h=g.querySelector('[data-av="'+i+'"]');if(h)h.remove();});
  lv.forEach(i=>{const b=g.querySelector('[data-av="'+i+'"]');if(b)g.appendChild(b);});
  const L=frLevelNow(),cl=RW.s?RW.s.claimed||[]:[];
  lv.forEach(i=>{const b=g.querySelector('[data-av="'+i+'"]');if(!b)return;const x=b.querySelector('.avlk'),r=PRG.REWARDS.find(r=>r.items.includes(PRG.AV_ITEM[i])),can=b.classList.contains('avlock')&&L>=r.lv&&!cl.includes(r.lv);

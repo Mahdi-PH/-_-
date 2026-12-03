@@ -25,7 +25,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
    uid=x.uid;window.__kcUid=null;try{localStorage.setItem('kc-uid',uid);}catch(e){}return Object.assign({},x,{pw:undefined});},
   async logout(){uid=null;window.__kcUid=null;try{localStorage.removeItem('kc-uid');}catch(e){}},
   async init(p){uid=window.__kcUid||null;if(!uid)try{uid=localStorage.getItem('kc-uid');}catch(e){}if(!uid){uid='u'+rcode(10);try{localStorage.setItem('kc-uid',uid);}catch(e){}}return this.saveProfile(p);},
-  async saveProfile(p){const d=db(),u=d.users[uid]||{uid,xp:0,tribeId:null};{const it=PRG.AV_ITEM[p.av];if(it&&!PRG.ownedOf(Object.keys(u.claims||{}).map(Number)).includes(it))p=Object.assign({},p,{av:0});}Object.assign(u,{name:p.name,username:p.user,av:p.av==null?0:p.av,seen:Date.now()});d.users[uid]=u;put(d);myProfile=u;return Object.assign({},u);},
+  async saveProfile(p){const d=db(),u=d.users[uid]||{uid,xp:0,tribeId:null};{const it=PRG.AV_ITEM[p.av];if(PRG.AV_HIDDEN.includes(p.av)||(it&&!PRG.ownedOf(Object.keys(u.claims||{}).map(Number)).includes(it)))p=Object.assign({},p,{av:0});}Object.assign(u,{name:p.name,username:p.user,av:p.av==null?0:p.av,seen:Date.now()});d.users[uid]=u;put(d);myProfile=u;return Object.assign({},u);},
   async me(){const d=db(),u=d.users[uid];if(u){u.seen=Date.now();put(d);}return u?Object.assign({},u):null;},
   async beat(){const d=db();if(d.users[uid]){d.users[uid].seen=Date.now();put(d);}},
   uid:()=>uid,
