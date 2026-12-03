@@ -779,6 +779,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 .mh{display:flex;align-items:center;gap:5px;font-size:.72rem}.mh small{opacity:.6;margin-inline-start:auto}.mg p{margin:3px 0 0;font-size:.85rem;overflow-wrap:anywhere}
 .msys{text-align:center;font-size:.7rem;opacity:.7}.rcard{margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px dashed var(--gold);border-radius:10px;padding:5px 8px;font-size:.78rem}
 .rcode{font-weight:800;letter-spacing:.2em;color:var(--gold)}.tcf{display:flex;gap:6px;padding:6px;border-top:1px solid var(--line)}.tcf input{flex:1}.tcf .gbtn{padding:6px 12px;font-size:.8rem}
+#roomModal .rcfg .seg button[aria-checked=true]{color:#2a1b00;background:linear-gradient(var(--g1),var(--g2) 40%,var(--g3));border-color:var(--g4);box-shadow:0 3px 0 var(--g4),inset 0 2px 0 rgba(255,255,255,.55)}
 .rcfg{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.rchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.rchips span{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.75rem}
 .rd{font-size:.75rem;opacity:.7}.rd.ok{color:#3ddc84;opacity:1}
 #setup #frPane{display:none}#setup.fr #frPane,#setup.rk #frPane{display:grid;gap:8px}#setup.fr .setBody>.set:not(#modeSet):not(#frPane),#setup.rk .setBody>.set:not(#modeSet):not(#frPane){display:none}
@@ -2392,9 +2393,11 @@ function newGame(sv){const np=ONLINE?ONLINE.n:sv?sv.players.length:ST.opps+1,an=
  return g;}
 // difficulty: fixed level if chosen, otherwise it rises with game progress (round 1 easy ... last rounds hard); enemy land is a notch harder
 function progress(){return G.maxRounds>1?clamp((G.round-1)/(G.maxRounds-1),0,1):0;}
-function tileDiff(tt){const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
-// Green Castle challenge: follows the scaled difficulty for this point of the match
-function chalSteps(){const b=1+2*progress();return[-.3,-.3,0,0,.4].map(o=>clamp(Math.round(b+o),1,3));}
+// fixed question level: friends rooms only (AI and ranked matches always scale with the match)
+const fixedQ=()=>ONLINE&&!ONLINE.ranked?(+(ONLINE.s&&ONLINE.s.qdiff)||0):0;
+function tileDiff(tt){if(fixedQ())return fixedQ();const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
+// Green Castle challenge: follows the match difficulty (a friends-room fixed level, or the scaled level for this point of the match)
+function chalSteps(){const f=fixedQ();if(f)return CHAL_DIFF.map(()=>f);const b=1+2*progress();return[-.3,-.3,0,0,.4].map(o=>clamp(Math.round(b+o),1,3));}
 function pickQ(diff){const cats=G.cats;
  for(let n=0;n<40;n++){const cat=pick(cats),gens=GEN[cat],cur=BY[cat];let q=null;
   if(gens&&(!cur||Math.random()<.5))q=pick(gens)(diff);
@@ -3298,12 +3301,12 @@ function roomCfg(){if(!TR.tribe)return;trClose();show('#setup',0);TR.rc=TR.rc||{
  $('#rTitle').textContent=t('rm_cfg');const B=$('#rBody');
  B.innerHTML='<div class="rcfg"><div class="set"><label>'+t('rm_players')+'</label><div class="seg" id="rcP">'+[2,3,4].map(n=>'<button data-n="'+n+'" aria-checked="'+(c.players===n)+'">'+n+'</button>').join('')+'</div></div>'+
  '<div class="set"><label><span>'+t('rounds')+'</span><b class="val" id="rcRv">'+c.rounds+'</b></label><input type="range" id="rcR" min="6" max="30" value="'+c.rounds+'"></div>'+
- 
+ '<div class="set"><label>'+t('qdiff')+'</label><div class="seg" id="rcD">'+[0,1,2,3].map(n=>'<button data-n="'+n+'" aria-checked="'+(c.qdiff===n)+'">'+t('d'+n)+'</button>').join('')+'</div></div>'+
  '<div class="set"><label><span>'+t('timer')+'</span><b class="val" id="rcTv">'+c.timer+'</b></label><input type="range" id="rcT" min="10" max="45" value="'+c.timer+'"></div>'+
  '<div class="set"><label><span>'+t('turnTime')+'</span><b class="val" id="rcUv">'+c.turnTime+'</b></label><input type="range" id="rcU" min="15" max="60" value="'+c.turnTime+'"></div></div>';
  $('#rFoot').innerHTML='<button class="gbtn" data-r="create">'+t('rm_do')+'</button><button class="gbtn ghost" data-r="cancel">'+t('tr_back')+'</button>';show('#roomModal',1);TR.rview='cfg';}
 document.addEventListener('input',e=>{const i=e.target,c=TR.rc;if(!c||!i.closest('#roomModal'))return;if(i.id==='rcR'){c.rounds=+i.value;$('#rcRv').textContent=i.value;}if(i.id==='rcT'){c.timer=+i.value;$('#rcTv').textContent=i.value;}if(i.id==='rcU'){c.turnTime=+i.value;$('#rcUv').textContent=i.value;}});
-document.addEventListener('click',e=>{const b=e.target.closest('#rcP button');if(!b||!TR.rc)return;const g=b.parentNode;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));if(g.id==='rcP')TR.rc.players=+b.dataset.n;else TR.rc.qdiff=+b.dataset.n;});
+document.addEventListener('click',e=>{const b=e.target.closest('#rcP button,#rcD button');if(!b||!TR.rc)return;const g=b.parentNode;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));if(g.id==='rcP')TR.rc.players=+b.dataset.n;else TR.rc.qdiff=+b.dataset.n;});
 async function roomJoin(code){try{const r=await NB.roomJoin(code);roomOpen(r);}catch(e){trErr(e);}}
 function roomOpen(r){roomWatchStop();TR.room=r;TR.rview='lobby';show('#roomModal',1);show('#setup',0);trClose();roomPaint();
  TR.roomUn=[NB.roomSub(r.code,async nr=>{if(!nr){TR.room=null;roomClose(true);toast(t('e_notfound'));return;}TR.room=nr;if(nr.state==='playing'&&!ONLINE){roomWatchStop();startOnline(nr);return;}roomPaint();})];}
@@ -3311,7 +3314,7 @@ function roomWatchStop(){TR.roomUn.forEach(f=>f());TR.roomUn=[];}
 function roomClose(silent){roomWatchStop();show('#roomModal',0);TR.room=null;TR.rview=null;}
 function roomPaint(){const r=TR.room;if(!r||TR.rview!=='lobby')return;const me=TR.me.uid,host=r.host===me,mine=r.players.find(p=>p.uid===me),s=r.settings;
  $('#rTitle').innerHTML=t('rm_title')+' <span dir="ltr" class="rcode">'+r.code+'</span>';
- $('#rBody').innerHTML='<div class="rchips"><span>👥 '+r.players.length+'/'+s.players+'</span><span>🔁 '+s.rounds+'</span><span>⏱ '+s.timer+'s</span><span>⌛ '+s.turnTime+'s</span></div><div class="tlist rplayers">'+r.players.map(p=>'<div class="mrow">'+avOf(p.av,30)+'<div class="mi"><b>'+esc(p.name)+(p.uid===r.host?' <em>'+kcCrown()+' '+t('rm_host')+'</em>':'')+'</b></div><span class="rd '+(p.ready?'ok':'')+'">'+(p.ready?'✓ '+t('rm_ready'):'…')+'</span>'+(host&&p.uid!==me?'<button class="mini bad" data-r="kick" data-u="'+p.uid+'" type="button">'+t('tr_kick')+'</button>':'')+'</div>').join('')+(r.players.length<s.players?'<p class="tdemo">'+t('rm_wait')+'</p>':'')+'</div>';
+ $('#rBody').innerHTML='<div class="rchips"><span>👥 '+r.players.length+'/'+s.players+'</span><span>🔁 '+s.rounds+'</span><span>🎯 '+t('d'+(s.qdiff||0))+'</span><span>⏱ '+s.timer+'s</span><span>⌛ '+s.turnTime+'s</span></div><div class="tlist rplayers">'+r.players.map(p=>'<div class="mrow">'+avOf(p.av,30)+'<div class="mi"><b>'+esc(p.name)+(p.uid===r.host?' <em>'+kcCrown()+' '+t('rm_host')+'</em>':'')+'</b></div><span class="rd '+(p.ready?'ok':'')+'">'+(p.ready?'✓ '+t('rm_ready'):'…')+'</span>'+(host&&p.uid!==me?'<button class="mini bad" data-r="kick" data-u="'+p.uid+'" type="button">'+t('tr_kick')+'</button>':'')+'</div>').join('')+(r.players.length<s.players?'<p class="tdemo">'+t('rm_wait')+'</p>':'')+'</div>';
  $('#rFoot').innerHTML=(host?'<button class="gbtn" data-r="start">'+t('rm_start')+'</button>':'<button class="gbtn" data-r="ready">'+(mine&&mine.ready?t('rm_unready'):t('rm_ready'))+'</button>')+'<button class="gbtn ghost" data-r="send">'+t('rm_send')+'</button><button class="gbtn ghost bad" data-r="leave">'+t('rm_leave')+'</button>';}
 async function roomAct(k,u){try{const r=TR.room;
  if(k==='cancel'){roomClose();trOpen('tribe');}
