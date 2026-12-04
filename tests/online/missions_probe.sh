@@ -44,8 +44,8 @@ ck "a used ticket never counts again" "$(SUM)" "$S1"
 AW 2 "$(EX "$T4" '{"his":[30,30]}')"
 ck "forged categories (more than the correct answers) are ignored" "$(rpc "$TA" kc_stats '{}' | jq -r '.cats.his[1]')" "2"
 AW 25 "$(EX "$T2" "$CATS")"; AW 25 "$(EX "$T3" "$CATS")"
-ST=$(rpc "$TA" kc_stats '{}')
-ck "stats: 4 AI matches counted, 48 lands" "$(jq -r '"\(.modes.ai[0]) \(.lands)"' <<<"$ST")" "4 48"
+ck "stats: 4 AI matches counted" "$(rpc "$TA" kc_stats '{}' | jq -r '.modes.ai[0]')" "4"
+ck "lands from the 4 counted matches: 48" "$(rpc "$TA" kc_achievements '{}' | jq -r '.list[]|select(.code=="conqueror").value')" "48"
 # claim a finished daily mission → XP to the level only
 M=$(rpc "$TA" kc_missions '{}'); SL=$(jq -r '[.day[]|select(.progress>=.target and (.claimed|not))][0].slot' <<<"$M"); XPM=$(jq -r --argjson s "$SL" '.day[]|select(.slot==$s).xp' <<<"$M")
 NS=$(jq -r '[.day[]|select(.progress<.target)][0].slot // empty' <<<"$M")
