@@ -1655,6 +1655,28 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 img.kcld{background:rgba(255,255,255,.08);animation:kcld .9s ease-in-out infinite alternate}
 @keyframes kcld{from{background-color:rgba(255,255,255,.05)}to{background-color:rgba(255,255,255,.14)}}
 @media (prefers-reduced-motion:reduce){img.kcld{animation:none}}
+/* ---- friends (0902-friends.js) ---- */
+#setup.fr #frPane{grid-template-rows:auto minmax(0,1fr)}
+#frPane .frcols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;min-height:0}
+#frPane .frcols.one{grid-template-columns:minmax(0,1fr)}
+#frPane .frf{display:flex;flex-direction:column;gap:6px;min-width:0}
+#frPane .frh{display:flex;align-items:center;gap:6px;font-size:.8rem}
+#frPane .frh svg{width:16px;height:16px;color:var(--gold);flex:none}
+#frPane .frh .frc{min-width:20px;padding:0 6px;border-radius:10px;background:rgba(255,214,107,.18);color:var(--gold);font-weight:800;font-size:.72rem;text-align:center}
+#frPane .frh .mini{margin-inline-start:auto}
+#frPane .fradd{display:flex;gap:6px}#frPane .fradd input{flex:1;min-width:0;min-height:34px;font:inherit;font-size:.9rem;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+#frPane .fradd input:focus{outline:none;border-color:var(--g2);box-shadow:0 0 0 3px rgba(255,214,107,.35)}
+#frPane .frlist{display:flex;flex-direction:column;gap:5px}
+.frr,#puPop .frpick .blr{display:flex;align-items:center;gap:7px;padding:4px 7px;border-radius:10px;border:1px solid var(--line);background:var(--glass)}
+.frr.in{border-color:rgba(125,255,155,.55)}
+.frr .frn,#puPop .frpick .frn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.frr .frn bdi,#puPop .frpick .frn bdi{font-weight:800;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frr .frn small,#puPop .frpick .frn small{font-size:.68rem;color:var(--soft);display:flex;align-items:center;gap:4px}
+.frdot{width:7px;height:7px;border-radius:50%;background:#7d8aa8;display:inline-block;flex:none}
+small.on{color:#7dff9b!important}small.on .frdot{background:#3fe06a;box-shadow:0 0 6px #3fe06a}
+.frr .mini{flex:none;min-height:28px}.mini.good{border-color:#7dff9b;color:#7dff9b}.mini.frx{border-color:rgba(255,255,255,.3);color:var(--soft);padding:4px 7px}
+#puPop .frpick{max-height:min(60vh,320px);overflow:auto}#puPop .frok{color:#7dff9b;font-weight:800;font-size:.75rem}
+#endAgain.pulse{animation:frPulse 1.2s ease-in-out infinite}@keyframes frPulse{50%{box-shadow:0 0 0 4px rgba(255,214,107,.35),0 0 18px rgba(255,214,107,.6)}}
 /* ---- player menu: report / block (0901-safety.js) ---- */
 #puWrap{position:fixed;inset:0;z-index:8600;display:grid;place-items:center;padding:12px}
 #puWrap[hidden]{display:none!important}
@@ -3092,6 +3114,29 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
    const c=[...r].map(x=>a[x%31]).join('');d.recovery=d.recovery||{};d.recovery[uid]=await kcPwHash('rc|'+uid,c);put(d);return{ok:true,code:'KC-'+c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8)};},
   async recoveryState(){const d=db();return{has:!!(d.recovery&&d.recovery[uid])};},
   // question reports (mirror of kc_report_question / kc_hidden_questions; on one device there is one reporter, so nothing gets hidden here)
+  // friends, direct room invites and rematch (server: kc_friends, kc_friend_*, kc_room_invite(s), kc_room_rematch)
+  _bl(d,a,b){const x=d.users[a]||{},y=d.users[b]||{};return(x.blocks||[]).includes(b)||(y.blocks||[]).includes(a);},
+  _soc(...u){u.forEach(x=>emit('social:'+x,1));},
+  async friends(){const d=db(),u=need(d),now=Date.now(),F=d.friends||{},on=x=>now-(x.seen||0)<40000,row=(x,k,at)=>({uid:x.uid,name:x.name,username:x.username,av:x.av,kind:k,online:k==='friend'&&on(x),at});
+   return[...(F[uid]||[]).map(f=>row(d.users[f]||{uid:f},'friend')),...(d.freq||[]).filter(q=>q.to===uid&&!(u.blocks||[]).includes(q.from)).map(q=>row(d.users[q.from]||{uid:q.from},'in',q.at)),...(d.freq||[]).filter(q=>q.from===uid).map(q=>row(d.users[q.to]||{uid:q.to},'out',q.at))];},
+  async friendRequest(name){const d=db();need(d);const n=String(name||'').trim().toLowerCase(),tg=Object.values(d.users).find(x=>(x.username||'').toLowerCase()===n);if(!tg)throw BErr('notfound');if(tg.uid===uid)throw BErr('self');
+   const F=d.friends=d.friends||{},Q=d.freq=d.freq||[];if((F[uid]||[]).includes(tg.uid))throw BErr('already');if(this._bl(d,uid,tg.uid))throw BErr('unavailable');
+   if(Q.some(q=>q.from===tg.uid&&q.to===uid)){d.freq=Q.filter(q=>!((q.from===tg.uid&&q.to===uid)||(q.from===uid&&q.to===tg.uid)));F[uid]=[...new Set([...(F[uid]||[]),tg.uid])];F[tg.uid]=[...new Set([...(F[tg.uid]||[]),uid])];put(d);this._soc(uid,tg.uid);return{ok:true,status:'friends'};}
+   if(Q.some(q=>q.from===uid&&q.to===tg.uid))throw BErr('pending');Q.push({from:uid,to:tg.uid,at:Date.now()});put(d);this._soc(uid,tg.uid);return{ok:true,status:'sent'};},
+  async friendRespond(from,ok){const d=db();need(d);const Q=d.freq||[];if(!Q.some(q=>q.from===from&&q.to===uid))throw BErr('notfound');d.freq=Q.filter(q=>!(q.from===from&&q.to===uid));
+   if(ok){const F=d.friends=d.friends||{};F[uid]=[...new Set([...(F[uid]||[]),from])];F[from]=[...new Set([...(F[from]||[]),uid])];}put(d);this._soc(uid,from);return{ok:true};},
+  async friendRemove(o){const d=db();need(d);const F=d.friends=d.friends||{};F[uid]=(F[uid]||[]).filter(x=>x!==o);F[o]=(F[o]||[]).filter(x=>x!==uid);d.freq=(d.freq||[]).filter(q=>!((q.from===uid&&q.to===o)||(q.from===o&&q.to===uid)));put(d);this._soc(uid,o);return{ok:true};},
+  async roomInvite(code,uids){const d=db();need(d);const r=d.rooms[code];if(!r||r.state!=='lobby'||(r.settings&&r.settings.ranked))throw BErr('notfound');if(!r.players.some(p=>p.uid===uid))throw BErr('forbidden');
+   const F=(d.friends||{})[uid]||[];let n=0;d.rinv=d.rinv||[];(uids||[]).forEach(u=>{if(!F.includes(u)||this._bl(d,uid,u)||r.players.some(p=>p.uid===u))return;d.rinv=d.rinv.filter(i=>!(i.code===code&&i.uid===u));d.rinv.push({code,uid:u,inviter:uid,at:Date.now()});n++;this._soc(u);});put(d);return{ok:true,sent:n};},
+  async roomInvites(){const d=db(),u=need(d),now=Date.now();return(d.rinv||[]).filter(i=>i.uid===uid&&now-i.at<3600e3&&d.rooms[i.code]&&d.rooms[i.code].state==='lobby'&&!(u.blocks||[]).includes(i.inviter)).sort((a,b)=>b.at-a.at)
+   .map(i=>{const r=d.rooms[i.code],x=d.users[i.inviter]||{};return{code:i.code,inviter:i.inviter,name:x.name||'',av:x.av||0,at:i.at,settings:r.settings,players:r.players.length,rematch:!!(r.settings&&r.settings.rematchOf)};});},
+  async roomDecline(code){const d=db();d.rinv=(d.rinv||[]).filter(i=>!(i.code===code&&i.uid===uid));put(d);},
+  async roomRematch(old){const d=db(),u=need(d),o=d.rooms[old];if(!o||(o.settings&&o.settings.ranked))throw BErr('notfound');if(!o.players.some(p=>p.uid===uid))throw BErr('forbidden');
+   if(o.rematch&&d.rooms[o.rematch]&&d.rooms[o.rematch].state==='lobby')return this.roomJoin(o.rematch);
+   let code;do code=rcode(5);while(d.rooms[code]);const st=Object.assign({},o.settings,{rematchOf:o.code,invited:o.players.length});
+   const r={code,tribeId:o.tribeId||null,host:uid,settings:st,state:'lobby',players:[{uid,name:u.name,av:u.av,ready:true}],created:Date.now()};d.rooms[code]=r;o.rematch=code;d.rinv=d.rinv||[];
+   o.players.forEach(p=>{if(p.uid!==uid&&!this._bl(d,uid,p.uid)){d.rinv.push({code,uid:p.uid,inviter:uid,at:Date.now()});}});put(d);o.players.forEach(p=>{if(p.uid!==uid)this._soc(p.uid);});emit('room:'+old,o);return r;},
+  socialSub(f){return sub('social:'+uid,f);},
   // blocking and reporting players (server: player_blocks, kc_report_player)
   async blocks(){const d=db(),u=need(d);return(u.blocks||[]).map(b=>{const x=d.users[b]||{};return{uid:b,name:x.name||'',username:x.username||''};});},
   async block(target){const d=db(),u=need(d);if(target===uid)throw BErr('invalid');u.blocks=[...new Set([...(u.blocks||[]),target])];put(d);},
@@ -3144,10 +3189,12 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async msgSend(tid,m){const d=db(),u=d.users[uid];if(!u||u.tribeId!==tid)throw BErr('forbidden');const now=Date.now();u.msgT=(u.msgT||[]).filter(x=>now-x<10000);if(u.msgT.length>=5)throw BErr('rate');u.msgT.push(now);
    if((m.type||'text')==='text'&&typeof kcClean==='function')m=Object.assign({},m,{text:kcClean(String(m.text||'').slice(0,300))});const list=d.msgs[tid]=d.msgs[tid]||[];const msg={id:Date.now()+'-'+rcode(4),uid,name:u.name,av:u.av,type:m.type||'text',text:String(m.text||'').slice(0,300),data:m.data||null,t:Date.now()};list.push(msg);if(list.length>200)list.splice(0,list.length-200);put(d);emit('msg:'+tid,msg);return msg;},
   msgSub:(tid,f)=>sub('msg:'+tid,f),tribeSub:(tid,f)=>sub('tribe:'+tid,f),
-  async roomCreate(tid,settings){const d=db(),u=need(d);if(u.tribeId!==tid)throw BErr('forbidden');let code;do code=rcode(5);while(d.rooms[code]);const r={code,tribeId:tid,host:uid,settings,state:'lobby',players:[{uid,name:u.name,av:u.av,ready:true}],created:Date.now()};d.rooms[code]=r;put(d);emit('rooms:'+tid,0);return r;},
+  async roomCreate(tid,settings){const d=db(),u=need(d);tid=tid||null;if(tid&&u.tribeId!==tid)throw BErr('forbidden');let code;do code=rcode(5);while(d.rooms[code]);const r={code,tribeId:tid,host:uid,settings,state:'lobby',players:[{uid,name:u.name,av:u.av,ready:true}],created:Date.now()};d.rooms[code]=r;put(d);emit('rooms:'+tid,0);return r;},
   async roomGet(code){return db().rooms[(code||'').trim().toUpperCase()]||null;},
   async roomList(tid){const d=db();return Object.values(d.rooms).filter(r=>r.tribeId===tid&&r.state==='lobby'&&Date.now()-r.created<3600e3);},
-  async roomJoin(code){const d=db(),u=need(d),r=d.rooms[(code||'').trim().toUpperCase()];if(!r)throw BErr('notfound');if(r.tribeId!==u.tribeId)throw BErr('forbidden');if(r.players.some(p=>p.uid===uid))return r;if(r.state!=='lobby')throw BErr('started');if(r.players.length>=r.settings.players)throw BErr('full');r.players.push({uid,name:u.name,av:u.av,ready:false});put(d);emit('room:'+r.code,r);return r;},
+  async roomJoin(code){const d=db(),u=need(d),r=d.rooms[(code||'').trim().toUpperCase()];if(!r)throw BErr('notfound');if(r.players.some(p=>p.uid===uid))return r;
+   const inv=(d.rinv||[]).some(i=>i.code===r.code&&i.uid===uid);if(!(r.tribeId&&r.tribeId===u.tribeId)&&!inv&&!(!r.tribeId&&!(r.settings&&r.settings.ranked)))throw BErr('forbidden');
+   if(r.state!=='lobby')throw BErr('started');if(r.players.length>=r.settings.players)throw BErr('full');r.players.push({uid,name:u.name,av:u.av,ready:!!(r.settings&&r.settings.rematchOf)});d.rinv=(d.rinv||[]).filter(i=>!(i.code===r.code&&i.uid===uid));put(d);emit('room:'+r.code,r);return r;},
   async roomLeave(code){const d=db(),r=d.rooms[code];if(!r)return;r.players=r.players.filter(p=>p.uid!==uid);if(!r.players.length)delete d.rooms[code];else if(r.host===uid)r.host=r.players[0].uid;put(d);emit('room:'+code,d.rooms[code]||null);emit('rooms:'+r.tribeId,0);},
   async roomReady(code,v){const d=db(),r=d.rooms[code];if(!r)return;const p=r.players.find(x=>x.uid===uid);if(p)p.ready=!!v;put(d);emit('room:'+code,r);},
   async roomKick(code,target){const d=db(),r=d.rooms[code];if(!r||r.host!==uid||target===uid)return;r.players=r.players.filter(p=>p.uid!==target);put(d);emit('room:'+code,r);},
@@ -3229,7 +3276,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
  const chan=(name,cfg)=>{const c=sb.channel(name,cfg);subs.push(c);return c;};
  const un=c=>()=>{try{sb.removeChannel(c);}catch(e){}};
  const tv=async t=>{if(!t)return null;const m=await Q(sb.from('profiles').select('uid,xp').eq('tribe_id',t.id));return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0),emblem:t.emblem,privacy:t.privacy});};
- const rr=r=>r&&{code:r.code,tribeId:r.tribe_id,host:r.host,settings:r.settings,state:r.state,players:r.players||[],created:Date.parse(r.created_at||0)||Date.now()};
+ const rr=r=>r&&{code:r.code,tribeId:r.tribe_id,host:r.host,settings:r.settings,state:r.state,players:r.players||[],rematch:r.rematch||null,created:Date.parse(r.created_at||0)||Date.now()};
  return{kind:'supabase',
   async client(){if(!sb){const lib=await kcSupaLib();sb=lib.createClient(KC_SUPA_URL,KC_SUPA_KEY,{auth:{persistSession:true}});}return sb;},
   async anon(){const r=await sb.auth.signInAnonymously();if(r.error){const e=BErr('auth');e.detail='auth: '+(r.error.message||r.error.status||'');throw e;}return r.data.session;},
@@ -3246,6 +3293,16 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
    const p=await Q(sb.from('profiles').select('uid,name,username').in('uid',ids));return ids.map(b=>{const x=p.find(y=>y.uid===b)||{};return{uid:b,name:x.name||'',username:x.username||''};});},
   async block(target){const r=await sb.from('player_blocks').insert({uid,blocked:target});if(r.error&&!/duplicate|unique/i.test(r.error.message||''))throw BErr('error');},
   async unblock(target){await Q(sb.from('player_blocks').delete().eq('uid',uid).eq('blocked',target));},
+  async friends(){const l=await Q(sb.rpc('kc_friends'));return(l||[]).map(x=>Object.assign({},x,{at:x.at?Date.parse(x.at):0}));},
+  async friendRequest(name){const r=await Q(sb.rpc('kc_friend_request',{p_username:String(name||'').trim()}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
+  async friendRespond(from,ok){const r=await Q(sb.rpc('kc_friend_respond',{p_from:from,p_accept:!!ok}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
+  async friendRemove(o){return Q(sb.rpc('kc_friend_remove',{p_uid:o}));},
+  async roomInvite(code,uids){const r=await Q(sb.rpc('kc_room_invite',{p_code:code,p_uids:uids}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
+  async roomInvites(){const l=await Q(sb.rpc('kc_room_invites'));return(l||[]).map(x=>Object.assign({},x,{at:Date.parse(x.at)}));},
+  async roomDecline(code){await Q(sb.rpc('kc_room_decline',{p_code:code}));},
+  async roomRematch(old){const r=await Q(sb.rpc('kc_room_rematch',{p_old:old}));if(!r||r.error)throw BErr((r&&r.error)||'error');return rr(r.room);},
+  socialSub(f){const c=chan('soc'+uid+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'friend_requests',filter:'to_uid=eq.'+uid},()=>f())
+   .on('postgres_changes',{event:'*',schema:'public',table:'friends',filter:'uid=eq.'+uid},()=>f()).on('postgres_changes',{event:'*',schema:'public',table:'room_invites',filter:'uid=eq.'+uid},()=>f()).subscribe();return un(c);},
   async reportPlayer(r){return Q(sb.rpc('kc_report_player',{p_target:r.target,p_reason:r.reason,p_note:r.note||null,p_context:r.context||null}));},
   async reportQuestion(r){return Q(sb.rpc('kc_report_question',{p_q:r.q,p_cat:r.cat,p_diff:r.diff,p_answer:r.answer,p_reason:r.reason,p_note:r.note||null}));},
   async hiddenQuestions(){await this.client();return (await Q(sb.rpc('kc_hidden_questions')))||[];},
@@ -3444,7 +3501,7 @@ async function frPaint(){const P=$('#frPane');await trInit();if(!TR.tribe){P.inn
  let rooms=[];try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div><div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>';}
 // ---------- rooms ----------
-function roomCfg(){if(!TR.tribe)return;trClose();show('#setup',0);TR.rc=TR.rc||{players:Math.min(4,Math.max(2,ST.opps+1)),rounds:ST.rounds,qdiff:0,timer:ST.timer,turnTime:ST.turnTime,cats:ST.cats.slice()};const c=TR.rc;
+function roomCfg(){trClose();show('#setup',0);TR.rc=TR.rc||{players:Math.min(4,Math.max(2,ST.opps+1)),rounds:ST.rounds,qdiff:0,timer:ST.timer,turnTime:ST.turnTime,cats:ST.cats.slice()};const c=TR.rc;
  $('#rTitle').textContent=t('rm_cfg');const B=$('#rBody');
  B.innerHTML='<div class="rcfg"><div class="set"><label>'+t('rm_players')+'</label><div class="seg" id="rcP">'+[2,3,4].map(n=>'<button data-n="'+n+'" aria-checked="'+(c.players===n)+'">'+n+'</button>').join('')+'</div></div>'+
  '<div class="set"><label><span>'+t('rounds')+'</span><b class="val" id="rcRv">'+c.rounds+'</b></label><input type="range" id="rcR" min="6" max="30" value="'+c.rounds+'"></div>'+
@@ -3465,7 +3522,7 @@ function roomPaint(){const r=TR.room;if(!r||TR.rview!=='lobby')return;const me=T
  $('#rFoot').innerHTML=(host?'<button class="gbtn" data-r="start">'+t('rm_start')+'</button>':'<button class="gbtn" data-r="ready">'+(mine&&mine.ready?t('rm_unready'):t('rm_ready'))+'</button>')+'<button class="gbtn ghost" data-r="send">'+t('rm_send')+'</button><button class="gbtn ghost bad" data-r="leave">'+t('rm_leave')+'</button>';}
 async function roomAct(k,u){try{const r=TR.room;
  if(k==='cancel'){roomClose();trOpen('tribe');}
- else if(k==='create'){const nr=await NB.roomCreate(TR.tribe.id,Object.assign({},TR.rc,{cats:ST.cats.slice()}));roomOpen(nr);await NB.msgSend(TR.tribe.id,{type:'room',text:nr.code,data:{code:nr.code,s:nr.settings}});}
+ else if(k==='create'){const nr=await NB.roomCreate(TR.tribe?TR.tribe.id:null,Object.assign({},TR.rc,{cats:ST.cats.slice()}));roomOpen(nr);if(TR.tribe)await NB.msgSend(TR.tribe.id,{type:'room',text:nr.code,data:{code:nr.code,s:nr.settings}});}
  else if(k==='ready'){const p=r.players.find(x=>x.uid===TR.me.uid);await NB.roomReady(r.code,!(p&&p.ready));}
  else if(k==='kick')await NB.roomKick(r.code,u);
  else if(k==='start')await NB.roomStart(r.code);
@@ -3483,7 +3540,7 @@ function saneAct(a){const p=G.players[a.p];if(!p)return false;if(a.kind==='skip'
 function netPoll(){if(!ONLINE||!G||G.demo||!G.remoteWait)return;ONLINE.queue=ONLINE.queue.filter(a=>a.turnNo>=G.turnNo);const i=ONLINE.queue.findIndex(a=>a.turnNo===G.turnNo&&a.p===G.turn);if(i<0)return;let a=ONLINE.queue.splice(i,1)[0];if(!saneAct(a)){toast(t('e_cheat'),1800);a=skipAct(G.players[a.p]);}Net.receive(a);}
 window.onlineEnd=async function(rk,me,won,ms){
  if(ONLINE&&ONLINE.ranked&&window.rkEnd)window.rkEnd(rk,me);
- try{if(ONLINE&&ONLINE.tribeId){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});if(ONLINE.host&&!ONLINE.ranked)await NB.roomEnd(ONLINE.code);}TR.me=await NB.me();}catch(e){}};
+ try{if(ONLINE&&ONLINE.tribeId){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});}if(ONLINE&&ONLINE.host&&!ONLINE.ranked)await NB.roomEnd(ONLINE.code);TR.me=await NB.me();}catch(e){}};
 window.onlineLeave=function(){if(ONLINE&&ONLINE.ranked&&!ONLINE.reported){try{NB.rankedForfeit(ONLINE.code).catch(()=>{});}catch(e){}}if(ONLINE&&ONLINE.unsub)try{ONLINE.unsub();}catch(e){}ONLINE=null;Net.on=false;Net.send=null;window.__netPoll=null;};
 // ---------- tribe chat ----------
 function tcToggle(){TR.chatOpen?tcClose():tcOpen();}
@@ -4343,7 +4400,7 @@ function ntRefresh(){if(NT.q)return;NT.q=requestAnimationFrame(()=>{NT.q=0;ntPai
 function ntPaint(){const b=$('#mBell');if(!b)return;const has=Profile.exists();b.hidden=!has;if(!has){ntClose();return;}
  const s=ntLoad();NT.items=ntCollect();const fresh=NT.items.filter(x=>!s.seen.includes(x.id));
  // chime once when a game invite arrives while the menu is up
- if(NT.prevNew&&s.snd&&!$('#menu').hidden){const gained=fresh.filter(x=>!NT.prevNew.includes(x.id)&&x.k==='inv');if(gained.length)ntChime();}
+ if(NT.prevNew&&s.snd&&!$('#menu').hidden){const gained=fresh.filter(x=>!NT.prevNew.includes(x.id)&&(x.k==='inv'||x.k==='finv'));if(gained.length)ntChime();}
  NT.prevNew=fresh.map(x=>x.id);
  const n=NT.open?0:fresh.length,bd=b.querySelector('.nb');bd.hidden=!n;bd.textContent=n>9?'9+':n;b.classList.toggle('ring',!!n&&!NT.open);
  b.setAttribute('aria-label',t('nt_title')+(n?' ('+n+')':''));if(NT.open)ntRender();}
@@ -4476,7 +4533,7 @@ function navTo(o){if(navBusy())return;
  const _tro=trOpen;trOpen=function(){const tm=$('#tribeModal');if(!tm||tm.hidden)TR.trUnder=!$('#setup').hidden?'setup':'menu';return _tro.apply(this,arguments);};
  const _trc=trClose;trClose=function(){const r=_trc.apply(this,arguments);navEnsure();return r;};
  // room settings and room lobby: return to where they were opened from
- const _rcf=roomCfg;roomCfg=function(){if(TR.tribe)TR.navRoom=navWhere();return _rcf.apply(this,arguments);};
+ const _rcf=roomCfg;roomCfg=function(){TR.navRoom=navWhere();return _rcf.apply(this,arguments);};
  const _rop=roomOpen;roomOpen=function(){if(TR.rview!=='cfg')TR.navRoom=navWhere();return _rop.apply(this,arguments);};
  const _rcl=roomClose;roomClose=function(){const r=_rcl.apply(this,arguments);if(!navBusy())navTo(TR.navRoom||'menu');return r;};
  const _ract=roomAct;roomAct=function(k){if(k==='cancel'){roomClose();return Promise.resolve();}const p=_ract.apply(this,arguments);
@@ -5047,7 +5104,8 @@ async function blRow(force){const box=$('#pfAcc .acbox');if(!box)return;let row=
    const nm=mine?'<b>'+esc(m.name)+'</b>':'<button type="button" class="pname" data-pu-u="'+esc(m.uid)+'" data-pu-n="'+esc(m.name)+'" aria-label="'+esc(t('pu_menu'))+'">'+esc(m.name)+'</button>';
    const hd='<div class="mh">'+avOf(m.av,18)+nm+'<small>'+tm+'</small></div>',at=mine?'':' data-pu-u="'+esc(m.uid)+'" data-pu-n="'+esc(m.name)+'"';
    if(m.type==='room'){const s=m.data.s||{};return'<div class="mg '+(mine?'me':'')+'"'+at+'>'+hd+'<div class="rcard"><b>'+t('chat_room')+'</b><span dir="ltr" class="rcode">'+esc(m.data.code)+'</span><small>👥 '+(s.players||'')+' · 🔁 '+(s.rounds||'')+'</small><button class="mini" data-rjoin="'+esc(m.data.code)+'" type="button">'+t('chat_in')+'</button></div></div>';}
-   return'<div class="mg '+(mine?'me':'')+'"'+at+'>'+hd+'<p>'+esc(kcClean(m.text))+'</p></div>';}).join(''):'<p class="tdemo">'+t('chat_empty')+'</p>';L.scrollTop=L.scrollHeight;};
+   return'<div class="mg '+(mine?'me':'')+'"'+at+'>'+hd+'<p>'+esc(kcClean(m.text))+'</p></div>';}).join(''):'<p class="tdemo">'+t('chat_empty')+'</p>';L.scrollTop=L.scrollHeight;
+  if(TR.chatOpen&&typeof ntLoad==='function'){const st=ntLoad();st.chat=Date.now();ntSave();ntRefresh();}};   // what the bell's own hook did (this render replaces the one it wrapped)
  // room lobby: a small menu button beside every other player
  const _rp=roomPaint;roomPaint=function(){const r=_rp.apply(this,arguments);const R=TR.room;if(!R||TR.rview!=='lobby')return r;const me=TR.me&&TR.me.uid;
   document.querySelectorAll('#rBody .rplayers .mrow').forEach((row,i)=>{const p=R.players[i];if(!p||p.uid===me||row.querySelector('.pumore'))return;
@@ -5071,5 +5129,107 @@ async function blRow(force){const box=$('#pfAcc .acbox');if(!box)return;let row=
  const _ar=acRender;acRender=function(){const r=_ar.apply(this,arguments);blRow();return r;};
  const _ti=trInit;trInit=function(){const p=_ti.apply(this,arguments);Promise.resolve(p).then(()=>{if(!KCB.loaded&&!KCB.loading&&Date.now()-(KCB.at||0)>30000&&!(TR.off&&KC_ONLINE)&&Profile.exists())kcbLoad();}).catch(()=>{});return p;};
 })();
+
+// ---- Friends outside the tribe, direct room invites, "Play again" (stage 5b) ----
+// Friends live in Start playing → With friends: add by username, accept / decline requests, online now, remove.
+// A friend can be invited straight into a room (from that list or from the room lobby); the invite reaches the bell with "Join".
+// Friends' rooms no longer need a tribe. At the end of a friends' match "Play again" makes a room with the same settings and
+// invites the same players; it starts when everyone is in (they join ready) or when the host starts with whoever came.
+Object.assign(I18N.ar,{fr_title:'الأصدقاء',fr_add:'إضافة صديق',fr_user:'اسم المستخدم',fr_sendreq:'أرسل الطلب',fr_sent:'أُرسل طلب الصداقة ✓',fr_now:'أصبحتما صديقين ✓',
+ e_self:'هذا اسم المستخدم الخاص بك',e_already:'صديقك بالفعل',e_pending:'أرسلت له طلبًا من قبل',e_unavailable:'لا يمكن إرسال طلب لهذا اللاعب',e_limit:'وصلت الحد المسموح',
+ fr_in:'يريد أن يكون صديقك',fr_out:'بانتظار الرد',fr_accept:'قبول',fr_reject:'رفض',fr_cancel:'إلغاء',fr_online:'متصل الآن',fr_offline:'غير متصل',
+ fr_invite:'ادعُ',fr_invited:'أُرسلت ✓',fr_inroom:'في الغرفة',fr_remove:'إزالة',fr_sure:'متأكد؟',fr_none:'لا أصدقاء بعد. أضف صديقًا باسم المستخدم.',
+ fr_inv_title:'دعوة الأصدقاء',rm_invite:'دعوة الأصدقاء',rm_again:'مباراة ثانية',rm_again_join:'انضم للمباراة الثانية',rm_again_wait:'بانتظار اللاعبين: {0}/{1}',
+ nt_freq:'«{0}» يريد أن يكون صديقك',nt_finv:'«{0}» يدعوك إلى غرفة',nt_rematch:'«{0}» يدعوك لمباراة ثانية',nt_view:'عرض',nt_k_finv:'دعوات الأصدقاء',nt_k_freq:'طلبات الصداقة'});
+Object.assign(I18N.en,{fr_title:'Friends',fr_add:'Add friend',fr_user:'Username',fr_sendreq:'Send request',fr_sent:'Friend request sent ✓',fr_now:'You are now friends ✓',
+ e_self:'That is your own username',e_already:'Already your friend',e_pending:'You already sent a request',e_unavailable:'You can\'t send a request to this player',e_limit:'You reached the limit',
+ fr_in:'wants to be your friend',fr_out:'Waiting for reply',fr_accept:'Accept',fr_reject:'Decline',fr_cancel:'Cancel',fr_online:'Online now',fr_offline:'Offline',
+ fr_invite:'Invite',fr_invited:'Sent ✓',fr_inroom:'In the room',fr_remove:'Remove',fr_sure:'Sure?',fr_none:'No friends yet. Add one by username.',
+ fr_inv_title:'Invite friends',rm_invite:'Invite friends',rm_again:'Play again',rm_again_join:'Join the rematch',rm_again_wait:'Waiting for players: {0}/{1}',
+ nt_freq:'{0} wants to be your friend',nt_finv:'{0} invites you to a room',nt_rematch:'{0} invites you to play again',nt_view:'View',nt_k_finv:'Friend invites',nt_k_freq:'Friend requests'});
+const FR={list:[],inv:[],loaded:false,un:null,add:false,sent:new Set(),arm:null,last:null,busy:false,tm:0};
+const FR_USER='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.8 20.5c.6-4.3 4-6.8 8.2-6.8s7.6 2.5 8.2 6.8z" fill="currentColor"/></svg>';
+const frOff=()=>typeof TR==='undefined'||(TR.off&&KC_ONLINE)||!Profile.exists();
+// one load at a time; a request for a fresh load during one runs once more right after it
+function frLoad(){if(FR.lp){FR.again=true;return FR.lp;}FR.lp=frLoad1().finally(()=>{FR.lp=null;if(FR.again){FR.again=false;frLoad();}});return FR.lp;}
+async function frLoad1(){if(frOff())return;try{await trInit();if(frOff())return;
+  const [l,i]=await Promise.all([NB.friends(),NB.roomInvites()]);FR.list=l||[];FR.inv=i||[];FR.loaded=true;
+  if(!FR.un&&NB.socialSub)FR.un=NB.socialSub(()=>{clearTimeout(FR.tm);FR.tm=setTimeout(frLoad,250);});}catch(e){console.warn('friends',e);}
+ try{ntRefresh();}catch(e){}frRepaint();frEndBtn();}
+function frRepaint(){const P=$('#frPane');if(P&&!$('#setup').hidden&&$('#setup').classList.contains('fr')&&P.querySelector('.frf'))frPaintList();const w=$('#puWrap');if(w&&!w.hidden&&$('#puPop .frpick'))frPick();}
+// ---------- Start playing → With friends ----------
+frPaint=async function(){const P=$('#frPane');await trInit();
+ let rooms=[];if(TR.tribe){try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}}
+ P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div>'+
+  '<div class="frcols'+(TR.tribe?'':' one')+'"><div class="frf"></div>'+(TR.tribe?'<div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>':'')+'</div>';
+ frPaintList();if(!frOff())frLoad();};
+function frRow(f){const av=avOf(f.av,26),nm='<bdi>'+esc(f.name||f.username||'')+'</bdi>';
+ if(f.kind==='in')return'<div class="frr in">'+av+'<span class="frn">'+nm+'<small>'+esc(t('fr_in'))+'</small></span><button type="button" class="mini good" data-fa="accept" data-u="'+esc(f.uid)+'">'+esc(t('fr_accept'))+'</button><button type="button" class="mini" data-fa="reject" data-u="'+esc(f.uid)+'">'+esc(t('fr_reject'))+'</button></div>';
+ if(f.kind==='out')return'<div class="frr out">'+av+'<span class="frn">'+nm+'<small>'+esc(t('fr_out'))+'</small></span><button type="button" class="mini" data-fa="remove" data-u="'+esc(f.uid)+'">'+esc(t('fr_cancel'))+'</button></div>';
+ const arm=FR.arm===f.uid;
+ return'<div class="frr">'+av+'<span class="frn">'+nm+'<small class="'+(f.online?'on':'')+'"><i class="frdot"></i>'+esc(t(f.online?'fr_online':'fr_offline'))+'</small></span>'+
+  '<button type="button" class="mini good" data-fa="invite" data-u="'+esc(f.uid)+'">'+esc(t('fr_invite'))+'</button>'+
+  '<button type="button" class="mini'+(arm?' bad':' frx')+'" data-fa="'+(arm?'remove':'arm')+'" data-u="'+esc(f.uid)+'" aria-label="'+esc(t('fr_remove'))+'">'+(arm?esc(t('fr_sure')):'✕')+'</button></div>';}
+function frPaintList(){const B=document.querySelector('#frPane .frf');if(!B)return;const L=FR.list,fr=L.filter(x=>x.kind==='friend');
+ B.innerHTML='<div class="frh">'+FR_USER+'<b>'+esc(t('fr_title'))+'</b><span class="frc">'+fr.length+'</span><button type="button" class="mini" id="frAddB" aria-expanded="'+FR.add+'">+ '+esc(t('fr_add'))+'</button></div>'+
+  (FR.add?'<div class="fradd"><input id="frUser" maxlength="16" dir="ltr" autocomplete="off" placeholder="'+esc(t('fr_user'))+'"><button type="button" class="mini good" id="frAddGo">'+esc(t('fr_sendreq'))+'</button></div>':'')+
+  '<div class="frlist">'+(L.length?L.filter(x=>x.kind==='in').concat(fr,L.filter(x=>x.kind==='out')).map(frRow).join(''):'<small class="tdemo">'+esc(t('fr_none'))+'</small>')+'</div>';}
+async function frAct(k,u){try{await trInit();
+ if(k==='accept'){await NB.friendRespond(u,true);toast(t('fr_now'),1600);SND.play('claim');}
+ else if(k==='reject')await NB.friendRespond(u,false);
+ else if(k==='arm'){FR.arm=u;frPaintList();setTimeout(()=>{if(FR.arm===u){FR.arm=null;frPaintList();}},3000);return;}
+ else if(k==='remove'){FR.arm=null;await NB.friendRemove(u);}
+ else if(k==='invite'){if(TR.room&&TR.rview==='lobby'){await frInvite(u);return;}FR.after=[u];roomCfg();return;}
+ await frLoad();}catch(e){trErr(e);}}
+async function frAdd(){const i=$('#frUser');const v=(i&&i.value||'').trim().replace(/^@/,'');if(!v)return;const b=$('#frAddGo');b.disabled=true;
+ try{await trInit();const r=await NB.friendRequest(v);toast(t(r.status==='friends'?'fr_now':'fr_sent'),1800);SND.play('claim');FR.add=false;await frLoad();}catch(e){trErr(e);if(b.isConnected)b.disabled=false;}}
+async function frInvite(u){const R=TR.room;if(!R)return;try{const r=await NB.roomInvite(R.code,[u]);if(r&&r.sent)FR.sent.add(R.code+'|'+u);toast(t('fr_invited'),1200);frPick();}catch(e){trErr(e);}}
+// ---------- room lobby: "Invite friends" picker ----------
+function frPick(){puDom();const R=TR.room,fr=FR.list.filter(x=>x.kind==='friend'),inR=u=>R&&R.players.some(p=>p.uid===u);
+ $('#puPop').innerHTML='<div class="puh"><b>'+FR_USER+esc(t('fr_inv_title'))+'</b><button type="button" class="ibtn" data-pu="close" aria-label="'+esc(t('pu_cancel'))+'">✕</button></div><div class="bll frpick">'+
+  (fr.length?fr.map(f=>{const sent=R&&FR.sent.has(R.code+'|'+f.uid),ir=inR(f.uid);return'<div class="blr">'+avOf(f.av,24)+'<span class="frn"><bdi>'+esc(f.name)+'</bdi><small class="'+(f.online?'on':'')+'"><i class="frdot"></i>'+esc(t(f.online?'fr_online':'fr_offline'))+'</small></span>'+
+   (ir?'<small class="frok">'+esc(t('fr_inroom'))+'</small>':'<button type="button" class="mbtn '+(sent?'navy':'gold')+' sm" data-fi="'+esc(f.uid)+'"'+(sent?' disabled':'')+'>'+esc(t(sent?'fr_invited':'fr_invite'))+'</button>')+'</div>';}).join(''):'<p class="tdemo">'+esc(t('fr_none'))+'</p>')+'</div>';
+ $('#puWrap').hidden=false;}
+// ---------- "Play again" on the end screen of a friends' match ----------
+function frEndBtn(){const b=$('#endAgain'),L=FR.last;if(!b)return;if(!L){if(b.classList.contains('frrm')){b.classList.remove('frrm','pulse');b.textContent=t('again');}return;}b.classList.add('frrm');
+ const inv=FR.inv.find(i=>i.settings&&i.settings.rematchOf===L.code);b.textContent=t(inv?'rm_again_join':'rm_again');b.classList.toggle('pulse',!!inv);}
+async function frRematch(){const L=FR.last;if(!L||FR.busy)return;FR.busy=true;try{await trInit();const r=await NB.roomRematch(L.code);FR.last=null;
+  show('#endModal',0);toMenu();TR.navRoom='menu';roomOpen(r);}catch(e){trErr(e);}finally{FR.busy=false;}}
+(function(){
+ document.addEventListener('click',e=>{const x=e.target;
+  const a=x.closest('#frPane [data-fa]');if(a){SND.play('click');frAct(a.dataset.fa,a.dataset.u);return;}
+  if(x.closest('#frAddB')){SND.play('click');FR.add=!FR.add;frPaintList();if(FR.add)setTimeout(()=>{const i=$('#frUser');if(i)i.focus();},30);return;}
+  if(x.closest('#frAddGo')){SND.play('click');frAdd();return;}
+  const fi=x.closest('#puPop [data-fi]');if(fi){SND.play('click');fi.disabled=true;frInvite(fi.dataset.fi);return;}
+  if(x.closest('#rFoot [data-r=finv]')){SND.play('click');frPick();if(!FR.loaded)frLoad();return;}},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='frUser'){e.preventDefault();frAdd();}});
+ // the room lobby: "Invite friends"; "Send to chat" only for a tribe room; a rematch room shows who is still expected and starts by itself
+ const _rp=roomPaint;roomPaint=function(){const r=_rp.apply(this,arguments);const R=TR.room;if(!R||TR.rview!=='lobby')return r;const f=$('#rFoot');
+  const snd=f.querySelector('[data-r=send]');if(snd&&!(R.tribeId&&TR.tribe&&R.tribeId===TR.tribe.id))snd.remove();
+  if(!f.querySelector('[data-r=finv]')&&!(R.settings&&R.settings.ranked)){const b=document.createElement('button');b.className='gbtn ghost';b.dataset.r='finv';b.type='button';b.textContent=t('rm_invite');const lv=f.querySelector('[data-r=leave]');f.insertBefore(b,lv||null);}
+  const s=R.settings||{};if(s.rematchOf&&s.invited){const w=document.querySelector('#rBody .rplayers .tdemo');const tx=t('rm_again_wait',R.players.length,s.invited);if(w)w.textContent=tx;
+   const me=TR.me&&TR.me.uid;if(R.host===me&&R.state==='lobby'&&R.players.length>=s.invited&&R.players.every(p=>p.ready)&&!FR.autoStart){FR.autoStart=R.code;NB.roomStart(R.code).catch(er=>{FR.autoStart=null;trErr(er);});}}
+  return r;};
+ // after creating a room from a friend's "Invite" button, the invite goes out at once
+ const _ro=roomOpen;roomOpen=function(r){const x=_ro.apply(this,arguments);if(FR.after&&r&&TR.me&&r.host===TR.me.uid){const u=FR.after;FR.after=null;NB.roomInvite(r.code,u).then(v=>{if(v&&v.sent){u.forEach(id=>FR.sent.add(r.code+'|'+id));toast(t('fr_invited'),1200);}}).catch(trErr);}return x;};
+ const _rc=roomClose;roomClose=function(){FR.after=null;FR.autoStart=null;return _rc.apply(this,arguments);};
+ // remember the friends' match that just ended (its room code) for "Play again"
+ const _oe=window.onlineEnd;window.onlineEnd=async function(){if(ONLINE&&!ONLINE.ranked)FR.last={code:ONLINE.code};const r=await _oe.apply(this,arguments);setTimeout(frEndBtn,50);return r;};
+ const ea=$('#endAgain');if(ea)ea.addEventListener('click',e=>{if(FR.last&&!$('#endModal').hidden){e.preventDefault();e.stopImmediatePropagation();SND.play('click');frRematch();}},true);
+ const _es=esRender;esRender=function(){const r=_es.apply(this,arguments);frEndBtn();return r;};
+ const _tm=toMenu;toMenu=function(){const r=_tm.apply(this,arguments);if(!$('#endModal')||$('#endModal').hidden)FR.last=null;return r;};
+ const _sg=startGame;startGame=function(){const r=_sg.apply(this,arguments);if(!ONLINE||ONLINE.ranked)FR.last=null;return r;};
+ // the bell: friend requests ("View") and direct room invites ("Join")
+ NT_KINDS.splice(1,0,'finv','freq');Object.assign(NT_TAB,{finv:'play',freq:'play'});
+ const _nc=ntCollect;ntCollect=function(){const out=_nc.apply(this,arguments),s=ntLoad(),add=[];
+  FR.inv.forEach(i=>add.push({id:'finv-'+i.code,k:'finv',ic:'play',c:'g',ti:t(i.rematch?'nt_rematch':'nt_finv',i.name||''),sub:'👥 '+i.players+'/'+((i.settings||{}).players||'')+' · '+ntAgo(i.at),act:'nt_join',go:()=>roomJoin(i.code),t:i.at}));
+  FR.list.filter(f=>f.kind==='in').forEach(f=>add.push({id:'freq-'+f.uid+'-'+(f.at||0),k:'freq',ic:'user',c:'b',ti:t('nt_freq',f.name||f.username||''),sub:ntAgo(f.at||Date.now()),act:'nt_view',go:()=>frOpen(),t:f.at||0}));
+  const pr={finv:-2,freq:-1};return add.filter(x=>!s.off[x.k]).sort((a,b)=>pr[a.k]-pr[b.k]||b.t-a.t).concat(out);};
+ NT_ICO.user=FR_USER;
+ const _ti=trInit;trInit=function(){const p=_ti.apply(this,arguments);Promise.resolve(p).then(()=>{if(!FR.loaded&&!FR.loading&&Date.now()-(FR.at||0)>30000&&!frOff()){FR.loading=true;FR.at=Date.now();frLoad().finally(()=>{FR.loading=false;});}}).catch(()=>{});return p;};   // one at a time; after a failure, retry every 30 s
+ // keep "online now" and invites fresh while the menu or the friends list is open
+ setInterval(()=>{if(frOff()||!FR.loaded)return;if(!$('#menu').hidden||(!$('#setup').hidden&&$('#setup').classList.contains('fr'))||(TR.room&&TR.rview==='lobby'))frLoad();},25000);
+})();
+function frOpen(){if(inGame())return;show('#menu',0);show('#setup',1);try{setMode('fr');}catch(e){}}
 
 </script>

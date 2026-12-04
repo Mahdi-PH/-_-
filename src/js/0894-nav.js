@@ -14,7 +14,7 @@ function navTo(o){if(navBusy())return;
  const _tro=trOpen;trOpen=function(){const tm=$('#tribeModal');if(!tm||tm.hidden)TR.trUnder=!$('#setup').hidden?'setup':'menu';return _tro.apply(this,arguments);};
  const _trc=trClose;trClose=function(){const r=_trc.apply(this,arguments);navEnsure();return r;};
  // room settings and room lobby: return to where they were opened from
- const _rcf=roomCfg;roomCfg=function(){if(TR.tribe)TR.navRoom=navWhere();return _rcf.apply(this,arguments);};
+ const _rcf=roomCfg;roomCfg=function(){TR.navRoom=navWhere();return _rcf.apply(this,arguments);};
  const _rop=roomOpen;roomOpen=function(){if(TR.rview!=='cfg')TR.navRoom=navWhere();return _rop.apply(this,arguments);};
  const _rcl=roomClose;roomClose=function(){const r=_rcl.apply(this,arguments);if(!navBusy())navTo(TR.navRoom||'menu');return r;};
  const _ract=roomAct;roomAct=function(k){if(k==='cancel'){roomClose();return Promise.resolve();}const p=_ract.apply(this,arguments);

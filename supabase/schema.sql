@@ -813,3 +813,120 @@ declare me profiles; t tribes; nl uuid; begin
   return jsonb_build_object('ok',true); end $$;
 revoke execute on function kc_tribe_create(text,text,int,text), kc_tribe_join(uuid,text), kc_tribe_leave() from public;
 grant execute on function kc_tribe_create(text,text,int,text), kc_tribe_join(uuid,text), kc_tribe_leave() to authenticated;
+
+-- ===================== stage 5 (b): friends outside the tribe, direct room invites, rematch =====================
+create table if not exists friend_requests(from_uid uuid not null references profiles(uid) on delete cascade, to_uid uuid not null references profiles(uid) on delete cascade,
+  created_at timestamptz not null default now(), primary key(from_uid,to_uid));
+create table if not exists friends(uid uuid not null references profiles(uid) on delete cascade, friend uuid not null references profiles(uid) on delete cascade,
+  created_at timestamptz not null default now(), primary key(uid,friend));   -- two rows per friendship, one for each side
+create table if not exists room_invites(code text not null references rooms(code) on delete cascade, uid uuid not null references profiles(uid) on delete cascade,
+  inviter uuid not null references profiles(uid) on delete cascade, created_at timestamptz not null default now(), primary key(code,uid));
+create index if not exists friend_requests_to on friend_requests(to_uid); create index if not exists room_invites_uid on room_invites(uid);
+alter table friend_requests enable row level security; alter table friends enable row level security; alter table room_invites enable row level security;
+-- read only (for the live updates); every change goes through the functions below. Requests and invites from players I blocked never show.
+drop policy if exists frq_read on friend_requests; create policy frq_read on friend_requests for select to authenticated using (from_uid=auth.uid() or (to_uid=auth.uid()
+  and not exists(select 1 from player_blocks b where b.uid=auth.uid() and b.blocked=friend_requests.from_uid)));
+drop policy if exists fr_read on friends; create policy fr_read on friends for select to authenticated using (uid=auth.uid());
+drop policy if exists ri_read on room_invites; create policy ri_read on room_invites for select to authenticated using (inviter=auth.uid() or (uid=auth.uid()
+  and not exists(select 1 from player_blocks b where b.uid=auth.uid() and b.blocked=room_invites.inviter)));
+do $$ declare t text; begin foreach t in array array['friend_requests','friends','room_invites'] loop
+  begin execute format('alter publication supabase_realtime add table %I',t); exception when duplicate_object then null; end; end loop; end $$;
+alter table rooms add column if not exists rematch text;
+-- rooms without a tribe (friends' rooms) are allowed; ranked rooms are made only by the matchmaker
+drop policy if exists r_ins on rooms; create policy r_ins on rooms for insert to authenticated with check (host=auth.uid()
+  and (tribe_id=my_tribe() or (tribe_id is null and coalesce(settings->>'ranked','false')<>'true')));
+drop policy if exists r_read on rooms; create policy r_read on rooms for select to authenticated using (tribe_id=my_tribe()
+  or exists(select 1 from jsonb_array_elements(players) x where x->>'uid'=auth.uid()::text)
+  or exists(select 1 from room_invites i where i.code=rooms.code and i.uid=auth.uid()));
+create or replace function kc_blocked_either(a uuid, b uuid) returns boolean language sql stable security definer set search_path=public as $$
+  select exists(select 1 from player_blocks where (uid=a and blocked=b) or (uid=b and blocked=a)) $$;
+-- ---------- friends ----------
+create or replace function kc_friend_request(p_username text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); tg uuid; begin
+  if me is null or not exists(select 1 from profiles where uid=me) then return jsonb_build_object('error','noprofile'); end if;
+  select uid into tg from profiles where lower(username)=lower(trim(coalesce(p_username,''))) limit 1;
+  if tg is null then return jsonb_build_object('error','notfound'); end if;
+  if tg=me then return jsonb_build_object('error','self'); end if;
+  if exists(select 1 from friends where uid=me and friend=tg) then return jsonb_build_object('error','already'); end if;
+  if kc_blocked_either(me,tg) then return jsonb_build_object('error','unavailable'); end if;
+  if exists(select 1 from friend_requests where from_uid=tg and to_uid=me) then   -- they asked me first: that is a yes
+    delete from friend_requests where (from_uid=tg and to_uid=me) or (from_uid=me and to_uid=tg);
+    insert into friends(uid,friend) values(me,tg),(tg,me) on conflict do nothing; return jsonb_build_object('ok',true,'status','friends'); end if;
+  if exists(select 1 from friend_requests where from_uid=me and to_uid=tg) then return jsonb_build_object('error','pending'); end if;
+  if (select count(*) from friends where uid=me)>=200 or (select count(*) from friend_requests where from_uid=me and created_at>now()-interval '1 day')>=30 then
+    return jsonb_build_object('error','limit'); end if;
+  insert into friend_requests(from_uid,to_uid) values(me,tg); return jsonb_build_object('ok',true,'status','sent'); end $$;
+create or replace function kc_friend_respond(p_from uuid, p_accept boolean) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); n int; begin
+  delete from friend_requests where from_uid=p_from and to_uid=me; get diagnostics n=row_count;
+  if n=0 then return jsonb_build_object('error','notfound'); end if;
+  if p_accept then insert into friends(uid,friend) values(me,p_from),(p_from,me) on conflict do nothing; end if;
+  return jsonb_build_object('ok',true); end $$;
+create or replace function kc_friend_remove(p_uid uuid) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); begin
+  delete from friends where (uid=me and friend=p_uid) or (uid=p_uid and friend=me);
+  delete from friend_requests where (from_uid=me and to_uid=p_uid) or (from_uid=p_uid and to_uid=me);
+  return jsonb_build_object('ok',true); end $$;
+-- my friends (with "online now"), requests to me, and requests I sent
+create or replace function kc_friends() returns jsonb language sql stable security definer set search_path=public as $$
+  select coalesce(jsonb_agg(x order by x->>'kind', (x->>'online')::boolean desc, x->>'name'),'[]'::jsonb) from (
+    select jsonb_build_object('uid',p.uid,'name',p.name,'username',p.username,'av',p.av,'kind','friend','online',coalesce(p.seen>now()-interval '40 seconds',false)) x
+      from friends f join profiles p on p.uid=f.friend where f.uid=auth.uid()
+    union all select jsonb_build_object('uid',p.uid,'name',p.name,'username',p.username,'av',p.av,'kind','in','online',false,'at',r.created_at)
+      from friend_requests r join profiles p on p.uid=r.from_uid where r.to_uid=auth.uid() and not exists(select 1 from player_blocks b where b.uid=auth.uid() and b.blocked=r.from_uid)
+    union all select jsonb_build_object('uid',p.uid,'name',p.name,'username',p.username,'av',p.av,'kind','out','online',false,'at',r.created_at)
+      from friend_requests r join profiles p on p.uid=r.to_uid where r.from_uid=auth.uid()) s $$;
+-- ---------- inviting friends into a room ----------
+create or replace function kc_room_invite(p_code text, p_uids uuid[]) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); r rooms; u uuid; n int:=0; begin
+  select * into r from rooms where code=p_code;
+  if r.code is null or r.state<>'lobby' or coalesce(r.settings->>'ranked','false')='true' then return jsonb_build_object('error','notfound'); end if;
+  if not exists(select 1 from jsonb_array_elements(r.players) x where x->>'uid'=me::text) then return jsonb_build_object('error','forbidden'); end if;
+  if (select count(*) from room_invites where inviter=me and created_at>now()-interval '1 minute')>=20 then return jsonb_build_object('error','rate'); end if;
+  foreach u in array coalesce(p_uids,'{}') loop
+    if exists(select 1 from friends where uid=me and friend=u) and not kc_blocked_either(me,u)
+       and not exists(select 1 from jsonb_array_elements(r.players) x where x->>'uid'=u::text) then
+      insert into room_invites(code,uid,inviter) values(p_code,u,me) on conflict (code,uid) do update set inviter=me, created_at=now(); n:=n+1; end if;
+  end loop; return jsonb_build_object('ok',true,'sent',n); end $$;
+-- my invites still worth showing (room waiting, less than an hour old)
+create or replace function kc_room_invites() returns jsonb language sql stable security definer set search_path=public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('code',i.code,'inviter',i.inviter,'name',p.name,'av',p.av,'at',i.created_at,'settings',r.settings,
+    'players',jsonb_array_length(r.players),'rematch',coalesce(r.settings->>'rematchOf','')<>'') order by i.created_at desc),'[]'::jsonb)
+  from room_invites i join rooms r on r.code=i.code join profiles p on p.uid=i.inviter
+  where i.uid=auth.uid() and r.state='lobby' and i.created_at>now()-interval '1 hour'
+    and not exists(select 1 from player_blocks b where b.uid=auth.uid() and b.blocked=i.inviter) $$;
+create or replace function kc_room_decline(p_code text) returns void language sql security definer set search_path=public as $$
+  delete from room_invites where code=p_code and uid=auth.uid() $$;
+-- joining: same tribe, or invited, or a friends' room (no tribe, not ranked) by its code
+create or replace function kc_room_join(p_code text) returns jsonb language plpgsql security definer set search_path=public as $$ declare r rooms; me profiles; inv boolean; begin
+  select * into me from profiles where uid=auth.uid(); select * into r from rooms where code=p_code for update;
+  if r.code is null then return null; end if;
+  if exists(select 1 from jsonb_array_elements(r.players) x where x->>'uid'=auth.uid()::text) then return jsonb_build_object('room',to_jsonb(r)); end if;
+  inv:=exists(select 1 from room_invites where code=p_code and uid=auth.uid());
+  if not (r.tribe_id is not distinct from me.tribe_id and r.tribe_id is not null) and not inv
+     and not (r.tribe_id is null and coalesce(r.settings->>'ranked','false')<>'true') then return jsonb_build_object('error','forbidden'); end if;
+  if r.state<>'lobby' then return jsonb_build_object('error','started'); end if;
+  if jsonb_array_length(r.players)>=coalesce((r.settings->>'players')::int,4) then return jsonb_build_object('error','full'); end if;
+  update rooms set players=players||jsonb_build_array(jsonb_build_object('uid',auth.uid(),'name',me.name,'av',me.av,'ready',coalesce(r.settings->>'rematchOf','')<>'')) where code=p_code returning * into r;
+  delete from room_invites where code=p_code and uid=auth.uid();
+  return jsonb_build_object('room',to_jsonb(r)); end $$;
+-- "Play again": the first player to ask makes a room with the same settings and invites the same players; the others join it
+create or replace function kc_room_rematch(p_old text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare o rooms; r rooms; me profiles; c text; i int:=0; begin
+  select * into me from profiles where uid=auth.uid(); select * into o from rooms where code=p_old for update;
+  if o.code is null or coalesce(o.settings->>'ranked','false')='true' then return jsonb_build_object('error','notfound'); end if;
+  if not exists(select 1 from jsonb_array_elements(o.players) x where x->>'uid'=me.uid::text) then return jsonb_build_object('error','forbidden'); end if;
+  if o.rematch is not null and exists(select 1 from rooms where code=o.rematch and state='lobby') then return kc_room_join(o.rematch); end if;
+  loop c:=(select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789',(1+floor(random()*32))::int,1),'') from generate_series(1,5));
+    exit when not exists(select 1 from rooms where code=c); i:=i+1; if i>20 then return jsonb_build_object('error','error'); end if; end loop;
+  insert into rooms(code,tribe_id,host,settings,state,players) values(c,o.tribe_id,me.uid,
+    (o.settings-'rematchOf')||jsonb_build_object('rematchOf',o.code,'invited',(select count(*) from jsonb_array_elements(o.players))),'lobby',
+    jsonb_build_array(jsonb_build_object('uid',me.uid,'name',me.name,'av',me.av,'ready',true))) returning * into r;
+  update rooms set rematch=c where code=o.code;
+  insert into room_invites(code,uid,inviter) select c,(x->>'uid')::uuid,me.uid from jsonb_array_elements(o.players) x
+    where x->>'uid'<>me.uid::text and not kc_blocked_either(me.uid,(x->>'uid')::uuid) on conflict do nothing;
+  return jsonb_build_object('room',to_jsonb(r),'created',true); end $$;
+revoke execute on function kc_friend_request(text), kc_friend_respond(uuid,boolean), kc_friend_remove(uuid), kc_friends(), kc_room_invite(text,uuid[]),
+  kc_room_invites(), kc_room_decline(text), kc_room_rematch(text), kc_blocked_either(uuid,uuid) from public;
+grant execute on function kc_friend_request(text), kc_friend_respond(uuid,boolean), kc_friend_remove(uuid), kc_friends(), kc_room_invite(text,uuid[]),
+  kc_room_invites(), kc_room_decline(text), kc_room_rematch(text) to authenticated;

@@ -87,7 +87,8 @@ async function blRow(force){const box=$('#pfAcc .acbox');if(!box)return;let row=
    const nm=mine?'<b>'+esc(m.name)+'</b>':'<button type="button" class="pname" data-pu-u="'+esc(m.uid)+'" data-pu-n="'+esc(m.name)+'" aria-label="'+esc(t('pu_menu'))+'">'+esc(m.name)+'</button>';
    const hd='<div class="mh">'+avOf(m.av,18)+nm+'<small>'+tm+'</small></div>',at=mine?'':' data-pu-u="'+esc(m.uid)+'" data-pu-n="'+esc(m.name)+'"';
    if(m.type==='room'){const s=m.data.s||{};return'<div class="mg '+(mine?'me':'')+'"'+at+'>'+hd+'<div class="rcard"><b>'+t('chat_room')+'</b><span dir="ltr" class="rcode">'+esc(m.data.code)+'</span><small>👥 '+(s.players||'')+' · 🔁 '+(s.rounds||'')+'</small><button class="mini" data-rjoin="'+esc(m.data.code)+'" type="button">'+t('chat_in')+'</button></div></div>';}
-   return'<div class="mg '+(mine?'me':'')+'"'+at+'>'+hd+'<p>'+esc(kcClean(m.text))+'</p></div>';}).join(''):'<p class="tdemo">'+t('chat_empty')+'</p>';L.scrollTop=L.scrollHeight;};
+   return'<div class="mg '+(mine?'me':'')+'"'+at+'>'+hd+'<p>'+esc(kcClean(m.text))+'</p></div>';}).join(''):'<p class="tdemo">'+t('chat_empty')+'</p>';L.scrollTop=L.scrollHeight;
+  if(TR.chatOpen&&typeof ntLoad==='function'){const st=ntLoad();st.chat=Date.now();ntSave();ntRefresh();}};   // what the bell's own hook did (this render replaces the one it wrapped)
  // room lobby: a small menu button beside every other player
  const _rp=roomPaint;roomPaint=function(){const r=_rp.apply(this,arguments);const R=TR.room;if(!R||TR.rview!=='lobby')return r;const me=TR.me&&TR.me.uid;
   document.querySelectorAll('#rBody .rplayers .mrow').forEach((row,i)=>{const p=R.players[i];if(!p||p.uid===me||row.querySelector('.pumore'))return;

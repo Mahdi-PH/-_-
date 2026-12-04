@@ -25,6 +25,29 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
    const c=[...r].map(x=>a[x%31]).join('');d.recovery=d.recovery||{};d.recovery[uid]=await kcPwHash('rc|'+uid,c);put(d);return{ok:true,code:'KC-'+c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8)};},
   async recoveryState(){const d=db();return{has:!!(d.recovery&&d.recovery[uid])};},
   // question reports (mirror of kc_report_question / kc_hidden_questions; on one device there is one reporter, so nothing gets hidden here)
+  // friends, direct room invites and rematch (server: kc_friends, kc_friend_*, kc_room_invite(s), kc_room_rematch)
+  _bl(d,a,b){const x=d.users[a]||{},y=d.users[b]||{};return(x.blocks||[]).includes(b)||(y.blocks||[]).includes(a);},
+  _soc(...u){u.forEach(x=>emit('social:'+x,1));},
+  async friends(){const d=db(),u=need(d),now=Date.now(),F=d.friends||{},on=x=>now-(x.seen||0)<40000,row=(x,k,at)=>({uid:x.uid,name:x.name,username:x.username,av:x.av,kind:k,online:k==='friend'&&on(x),at});
+   return[...(F[uid]||[]).map(f=>row(d.users[f]||{uid:f},'friend')),...(d.freq||[]).filter(q=>q.to===uid&&!(u.blocks||[]).includes(q.from)).map(q=>row(d.users[q.from]||{uid:q.from},'in',q.at)),...(d.freq||[]).filter(q=>q.from===uid).map(q=>row(d.users[q.to]||{uid:q.to},'out',q.at))];},
+  async friendRequest(name){const d=db();need(d);const n=String(name||'').trim().toLowerCase(),tg=Object.values(d.users).find(x=>(x.username||'').toLowerCase()===n);if(!tg)throw BErr('notfound');if(tg.uid===uid)throw BErr('self');
+   const F=d.friends=d.friends||{},Q=d.freq=d.freq||[];if((F[uid]||[]).includes(tg.uid))throw BErr('already');if(this._bl(d,uid,tg.uid))throw BErr('unavailable');
+   if(Q.some(q=>q.from===tg.uid&&q.to===uid)){d.freq=Q.filter(q=>!((q.from===tg.uid&&q.to===uid)||(q.from===uid&&q.to===tg.uid)));F[uid]=[...new Set([...(F[uid]||[]),tg.uid])];F[tg.uid]=[...new Set([...(F[tg.uid]||[]),uid])];put(d);this._soc(uid,tg.uid);return{ok:true,status:'friends'};}
+   if(Q.some(q=>q.from===uid&&q.to===tg.uid))throw BErr('pending');Q.push({from:uid,to:tg.uid,at:Date.now()});put(d);this._soc(uid,tg.uid);return{ok:true,status:'sent'};},
+  async friendRespond(from,ok){const d=db();need(d);const Q=d.freq||[];if(!Q.some(q=>q.from===from&&q.to===uid))throw BErr('notfound');d.freq=Q.filter(q=>!(q.from===from&&q.to===uid));
+   if(ok){const F=d.friends=d.friends||{};F[uid]=[...new Set([...(F[uid]||[]),from])];F[from]=[...new Set([...(F[from]||[]),uid])];}put(d);this._soc(uid,from);return{ok:true};},
+  async friendRemove(o){const d=db();need(d);const F=d.friends=d.friends||{};F[uid]=(F[uid]||[]).filter(x=>x!==o);F[o]=(F[o]||[]).filter(x=>x!==uid);d.freq=(d.freq||[]).filter(q=>!((q.from===uid&&q.to===o)||(q.from===o&&q.to===uid)));put(d);this._soc(uid,o);return{ok:true};},
+  async roomInvite(code,uids){const d=db();need(d);const r=d.rooms[code];if(!r||r.state!=='lobby'||(r.settings&&r.settings.ranked))throw BErr('notfound');if(!r.players.some(p=>p.uid===uid))throw BErr('forbidden');
+   const F=(d.friends||{})[uid]||[];let n=0;d.rinv=d.rinv||[];(uids||[]).forEach(u=>{if(!F.includes(u)||this._bl(d,uid,u)||r.players.some(p=>p.uid===u))return;d.rinv=d.rinv.filter(i=>!(i.code===code&&i.uid===u));d.rinv.push({code,uid:u,inviter:uid,at:Date.now()});n++;this._soc(u);});put(d);return{ok:true,sent:n};},
+  async roomInvites(){const d=db(),u=need(d),now=Date.now();return(d.rinv||[]).filter(i=>i.uid===uid&&now-i.at<3600e3&&d.rooms[i.code]&&d.rooms[i.code].state==='lobby'&&!(u.blocks||[]).includes(i.inviter)).sort((a,b)=>b.at-a.at)
+   .map(i=>{const r=d.rooms[i.code],x=d.users[i.inviter]||{};return{code:i.code,inviter:i.inviter,name:x.name||'',av:x.av||0,at:i.at,settings:r.settings,players:r.players.length,rematch:!!(r.settings&&r.settings.rematchOf)};});},
+  async roomDecline(code){const d=db();d.rinv=(d.rinv||[]).filter(i=>!(i.code===code&&i.uid===uid));put(d);},
+  async roomRematch(old){const d=db(),u=need(d),o=d.rooms[old];if(!o||(o.settings&&o.settings.ranked))throw BErr('notfound');if(!o.players.some(p=>p.uid===uid))throw BErr('forbidden');
+   if(o.rematch&&d.rooms[o.rematch]&&d.rooms[o.rematch].state==='lobby')return this.roomJoin(o.rematch);
+   let code;do code=rcode(5);while(d.rooms[code]);const st=Object.assign({},o.settings,{rematchOf:o.code,invited:o.players.length});
+   const r={code,tribeId:o.tribeId||null,host:uid,settings:st,state:'lobby',players:[{uid,name:u.name,av:u.av,ready:true}],created:Date.now()};d.rooms[code]=r;o.rematch=code;d.rinv=d.rinv||[];
+   o.players.forEach(p=>{if(p.uid!==uid&&!this._bl(d,uid,p.uid)){d.rinv.push({code,uid:p.uid,inviter:uid,at:Date.now()});}});put(d);o.players.forEach(p=>{if(p.uid!==uid)this._soc(p.uid);});emit('room:'+old,o);return r;},
+  socialSub(f){return sub('social:'+uid,f);},
   // blocking and reporting players (server: player_blocks, kc_report_player)
   async blocks(){const d=db(),u=need(d);return(u.blocks||[]).map(b=>{const x=d.users[b]||{};return{uid:b,name:x.name||'',username:x.username||''};});},
   async block(target){const d=db(),u=need(d);if(target===uid)throw BErr('invalid');u.blocks=[...new Set([...(u.blocks||[]),target])];put(d);},
@@ -77,10 +100,12 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async msgSend(tid,m){const d=db(),u=d.users[uid];if(!u||u.tribeId!==tid)throw BErr('forbidden');const now=Date.now();u.msgT=(u.msgT||[]).filter(x=>now-x<10000);if(u.msgT.length>=5)throw BErr('rate');u.msgT.push(now);
    if((m.type||'text')==='text'&&typeof kcClean==='function')m=Object.assign({},m,{text:kcClean(String(m.text||'').slice(0,300))});const list=d.msgs[tid]=d.msgs[tid]||[];const msg={id:Date.now()+'-'+rcode(4),uid,name:u.name,av:u.av,type:m.type||'text',text:String(m.text||'').slice(0,300),data:m.data||null,t:Date.now()};list.push(msg);if(list.length>200)list.splice(0,list.length-200);put(d);emit('msg:'+tid,msg);return msg;},
   msgSub:(tid,f)=>sub('msg:'+tid,f),tribeSub:(tid,f)=>sub('tribe:'+tid,f),
-  async roomCreate(tid,settings){const d=db(),u=need(d);if(u.tribeId!==tid)throw BErr('forbidden');let code;do code=rcode(5);while(d.rooms[code]);const r={code,tribeId:tid,host:uid,settings,state:'lobby',players:[{uid,name:u.name,av:u.av,ready:true}],created:Date.now()};d.rooms[code]=r;put(d);emit('rooms:'+tid,0);return r;},
+  async roomCreate(tid,settings){const d=db(),u=need(d);tid=tid||null;if(tid&&u.tribeId!==tid)throw BErr('forbidden');let code;do code=rcode(5);while(d.rooms[code]);const r={code,tribeId:tid,host:uid,settings,state:'lobby',players:[{uid,name:u.name,av:u.av,ready:true}],created:Date.now()};d.rooms[code]=r;put(d);emit('rooms:'+tid,0);return r;},
   async roomGet(code){return db().rooms[(code||'').trim().toUpperCase()]||null;},
   async roomList(tid){const d=db();return Object.values(d.rooms).filter(r=>r.tribeId===tid&&r.state==='lobby'&&Date.now()-r.created<3600e3);},
-  async roomJoin(code){const d=db(),u=need(d),r=d.rooms[(code||'').trim().toUpperCase()];if(!r)throw BErr('notfound');if(r.tribeId!==u.tribeId)throw BErr('forbidden');if(r.players.some(p=>p.uid===uid))return r;if(r.state!=='lobby')throw BErr('started');if(r.players.length>=r.settings.players)throw BErr('full');r.players.push({uid,name:u.name,av:u.av,ready:false});put(d);emit('room:'+r.code,r);return r;},
+  async roomJoin(code){const d=db(),u=need(d),r=d.rooms[(code||'').trim().toUpperCase()];if(!r)throw BErr('notfound');if(r.players.some(p=>p.uid===uid))return r;
+   const inv=(d.rinv||[]).some(i=>i.code===r.code&&i.uid===uid);if(!(r.tribeId&&r.tribeId===u.tribeId)&&!inv&&!(!r.tribeId&&!(r.settings&&r.settings.ranked)))throw BErr('forbidden');
+   if(r.state!=='lobby')throw BErr('started');if(r.players.length>=r.settings.players)throw BErr('full');r.players.push({uid,name:u.name,av:u.av,ready:!!(r.settings&&r.settings.rematchOf)});d.rinv=(d.rinv||[]).filter(i=>!(i.code===r.code&&i.uid===uid));put(d);emit('room:'+r.code,r);return r;},
   async roomLeave(code){const d=db(),r=d.rooms[code];if(!r)return;r.players=r.players.filter(p=>p.uid!==uid);if(!r.players.length)delete d.rooms[code];else if(r.host===uid)r.host=r.players[0].uid;put(d);emit('room:'+code,d.rooms[code]||null);emit('rooms:'+r.tribeId,0);},
   async roomReady(code,v){const d=db(),r=d.rooms[code];if(!r)return;const p=r.players.find(x=>x.uid===uid);if(p)p.ready=!!v;put(d);emit('room:'+code,r);},
   async roomKick(code,target){const d=db(),r=d.rooms[code];if(!r||r.host!==uid||target===uid)return;r.players=r.players.filter(p=>p.uid!==target);put(d);emit('room:'+code,r);},
@@ -162,7 +187,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
  const chan=(name,cfg)=>{const c=sb.channel(name,cfg);subs.push(c);return c;};
  const un=c=>()=>{try{sb.removeChannel(c);}catch(e){}};
  const tv=async t=>{if(!t)return null;const m=await Q(sb.from('profiles').select('uid,xp').eq('tribe_id',t.id));return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0),emblem:t.emblem,privacy:t.privacy});};
- const rr=r=>r&&{code:r.code,tribeId:r.tribe_id,host:r.host,settings:r.settings,state:r.state,players:r.players||[],created:Date.parse(r.created_at||0)||Date.now()};
+ const rr=r=>r&&{code:r.code,tribeId:r.tribe_id,host:r.host,settings:r.settings,state:r.state,players:r.players||[],rematch:r.rematch||null,created:Date.parse(r.created_at||0)||Date.now()};
  return{kind:'supabase',
   async client(){if(!sb){const lib=await kcSupaLib();sb=lib.createClient(KC_SUPA_URL,KC_SUPA_KEY,{auth:{persistSession:true}});}return sb;},
   async anon(){const r=await sb.auth.signInAnonymously();if(r.error){const e=BErr('auth');e.detail='auth: '+(r.error.message||r.error.status||'');throw e;}return r.data.session;},
@@ -179,6 +204,16 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
    const p=await Q(sb.from('profiles').select('uid,name,username').in('uid',ids));return ids.map(b=>{const x=p.find(y=>y.uid===b)||{};return{uid:b,name:x.name||'',username:x.username||''};});},
   async block(target){const r=await sb.from('player_blocks').insert({uid,blocked:target});if(r.error&&!/duplicate|unique/i.test(r.error.message||''))throw BErr('error');},
   async unblock(target){await Q(sb.from('player_blocks').delete().eq('uid',uid).eq('blocked',target));},
+  async friends(){const l=await Q(sb.rpc('kc_friends'));return(l||[]).map(x=>Object.assign({},x,{at:x.at?Date.parse(x.at):0}));},
+  async friendRequest(name){const r=await Q(sb.rpc('kc_friend_request',{p_username:String(name||'').trim()}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
+  async friendRespond(from,ok){const r=await Q(sb.rpc('kc_friend_respond',{p_from:from,p_accept:!!ok}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
+  async friendRemove(o){return Q(sb.rpc('kc_friend_remove',{p_uid:o}));},
+  async roomInvite(code,uids){const r=await Q(sb.rpc('kc_room_invite',{p_code:code,p_uids:uids}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
+  async roomInvites(){const l=await Q(sb.rpc('kc_room_invites'));return(l||[]).map(x=>Object.assign({},x,{at:Date.parse(x.at)}));},
+  async roomDecline(code){await Q(sb.rpc('kc_room_decline',{p_code:code}));},
+  async roomRematch(old){const r=await Q(sb.rpc('kc_room_rematch',{p_old:old}));if(!r||r.error)throw BErr((r&&r.error)||'error');return rr(r.room);},
+  socialSub(f){const c=chan('soc'+uid+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'friend_requests',filter:'to_uid=eq.'+uid},()=>f())
+   .on('postgres_changes',{event:'*',schema:'public',table:'friends',filter:'uid=eq.'+uid},()=>f()).on('postgres_changes',{event:'*',schema:'public',table:'room_invites',filter:'uid=eq.'+uid},()=>f()).subscribe();return un(c);},
   async reportPlayer(r){return Q(sb.rpc('kc_report_player',{p_target:r.target,p_reason:r.reason,p_note:r.note||null,p_context:r.context||null}));},
   async reportQuestion(r){return Q(sb.rpc('kc_report_question',{p_q:r.q,p_cat:r.cat,p_diff:r.diff,p_answer:r.answer,p_reason:r.reason,p_note:r.note||null}));},
   async hiddenQuestions(){await this.client();return (await Q(sb.rpc('kc_hidden_questions')))||[];},

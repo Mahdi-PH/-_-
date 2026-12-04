@@ -1655,6 +1655,28 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 img.kcld{background:rgba(255,255,255,.08);animation:kcld .9s ease-in-out infinite alternate}
 @keyframes kcld{from{background-color:rgba(255,255,255,.05)}to{background-color:rgba(255,255,255,.14)}}
 @media (prefers-reduced-motion:reduce){img.kcld{animation:none}}
+/* ---- friends (0902-friends.js) ---- */
+#setup.fr #frPane{grid-template-rows:auto minmax(0,1fr)}
+#frPane .frcols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;min-height:0}
+#frPane .frcols.one{grid-template-columns:minmax(0,1fr)}
+#frPane .frf{display:flex;flex-direction:column;gap:6px;min-width:0}
+#frPane .frh{display:flex;align-items:center;gap:6px;font-size:.8rem}
+#frPane .frh svg{width:16px;height:16px;color:var(--gold);flex:none}
+#frPane .frh .frc{min-width:20px;padding:0 6px;border-radius:10px;background:rgba(255,214,107,.18);color:var(--gold);font-weight:800;font-size:.72rem;text-align:center}
+#frPane .frh .mini{margin-inline-start:auto}
+#frPane .fradd{display:flex;gap:6px}#frPane .fradd input{flex:1;min-width:0;min-height:34px;font:inherit;font-size:.9rem;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+#frPane .fradd input:focus{outline:none;border-color:var(--g2);box-shadow:0 0 0 3px rgba(255,214,107,.35)}
+#frPane .frlist{display:flex;flex-direction:column;gap:5px}
+.frr,#puPop .frpick .blr{display:flex;align-items:center;gap:7px;padding:4px 7px;border-radius:10px;border:1px solid var(--line);background:var(--glass)}
+.frr.in{border-color:rgba(125,255,155,.55)}
+.frr .frn,#puPop .frpick .frn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.frr .frn bdi,#puPop .frpick .frn bdi{font-weight:800;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frr .frn small,#puPop .frpick .frn small{font-size:.68rem;color:var(--soft);display:flex;align-items:center;gap:4px}
+.frdot{width:7px;height:7px;border-radius:50%;background:#7d8aa8;display:inline-block;flex:none}
+small.on{color:#7dff9b!important}small.on .frdot{background:#3fe06a;box-shadow:0 0 6px #3fe06a}
+.frr .mini{flex:none;min-height:28px}.mini.good{border-color:#7dff9b;color:#7dff9b}.mini.frx{border-color:rgba(255,255,255,.3);color:var(--soft);padding:4px 7px}
+#puPop .frpick{max-height:min(60vh,320px);overflow:auto}#puPop .frok{color:#7dff9b;font-weight:800;font-size:.75rem}
+#endAgain.pulse{animation:frPulse 1.2s ease-in-out infinite}@keyframes frPulse{50%{box-shadow:0 0 0 4px rgba(255,214,107,.35),0 0 18px rgba(255,214,107,.6)}}
 /* ---- player menu: report / block (0901-safety.js) ---- */
 #puWrap{position:fixed;inset:0;z-index:8600;display:grid;place-items:center;padding:12px}
 #puWrap[hidden]{display:none!important}

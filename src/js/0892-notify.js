@@ -46,7 +46,7 @@ function ntRefresh(){if(NT.q)return;NT.q=requestAnimationFrame(()=>{NT.q=0;ntPai
 function ntPaint(){const b=$('#mBell');if(!b)return;const has=Profile.exists();b.hidden=!has;if(!has){ntClose();return;}
  const s=ntLoad();NT.items=ntCollect();const fresh=NT.items.filter(x=>!s.seen.includes(x.id));
  // chime once when a game invite arrives while the menu is up
- if(NT.prevNew&&s.snd&&!$('#menu').hidden){const gained=fresh.filter(x=>!NT.prevNew.includes(x.id)&&x.k==='inv');if(gained.length)ntChime();}
+ if(NT.prevNew&&s.snd&&!$('#menu').hidden){const gained=fresh.filter(x=>!NT.prevNew.includes(x.id)&&(x.k==='inv'||x.k==='finv'));if(gained.length)ntChime();}
  NT.prevNew=fresh.map(x=>x.id);
  const n=NT.open?0:fresh.length,bd=b.querySelector('.nb');bd.hidden=!n;bd.textContent=n>9?'9+':n;b.classList.toggle('ring',!!n&&!NT.open);
  b.setAttribute('aria-label',t('nt_title')+(n?' ('+n+')':''));if(NT.open)ntRender();}

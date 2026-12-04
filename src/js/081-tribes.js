@@ -127,7 +127,7 @@ async function frPaint(){const P=$('#frPane');await trInit();if(!TR.tribe){P.inn
  let rooms=[];try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div><div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>';}
 // ---------- rooms ----------
-function roomCfg(){if(!TR.tribe)return;trClose();show('#setup',0);TR.rc=TR.rc||{players:Math.min(4,Math.max(2,ST.opps+1)),rounds:ST.rounds,qdiff:0,timer:ST.timer,turnTime:ST.turnTime,cats:ST.cats.slice()};const c=TR.rc;
+function roomCfg(){trClose();show('#setup',0);TR.rc=TR.rc||{players:Math.min(4,Math.max(2,ST.opps+1)),rounds:ST.rounds,qdiff:0,timer:ST.timer,turnTime:ST.turnTime,cats:ST.cats.slice()};const c=TR.rc;
  $('#rTitle').textContent=t('rm_cfg');const B=$('#rBody');
  B.innerHTML='<div class="rcfg"><div class="set"><label>'+t('rm_players')+'</label><div class="seg" id="rcP">'+[2,3,4].map(n=>'<button data-n="'+n+'" aria-checked="'+(c.players===n)+'">'+n+'</button>').join('')+'</div></div>'+
  '<div class="set"><label><span>'+t('rounds')+'</span><b class="val" id="rcRv">'+c.rounds+'</b></label><input type="range" id="rcR" min="6" max="30" value="'+c.rounds+'"></div>'+
@@ -148,7 +148,7 @@ function roomPaint(){const r=TR.room;if(!r||TR.rview!=='lobby')return;const me=T
  $('#rFoot').innerHTML=(host?'<button class="gbtn" data-r="start">'+t('rm_start')+'</button>':'<button class="gbtn" data-r="ready">'+(mine&&mine.ready?t('rm_unready'):t('rm_ready'))+'</button>')+'<button class="gbtn ghost" data-r="send">'+t('rm_send')+'</button><button class="gbtn ghost bad" data-r="leave">'+t('rm_leave')+'</button>';}
 async function roomAct(k,u){try{const r=TR.room;
  if(k==='cancel'){roomClose();trOpen('tribe');}
- else if(k==='create'){const nr=await NB.roomCreate(TR.tribe.id,Object.assign({},TR.rc,{cats:ST.cats.slice()}));roomOpen(nr);await NB.msgSend(TR.tribe.id,{type:'room',text:nr.code,data:{code:nr.code,s:nr.settings}});}
+ else if(k==='create'){const nr=await NB.roomCreate(TR.tribe?TR.tribe.id:null,Object.assign({},TR.rc,{cats:ST.cats.slice()}));roomOpen(nr);if(TR.tribe)await NB.msgSend(TR.tribe.id,{type:'room',text:nr.code,data:{code:nr.code,s:nr.settings}});}
  else if(k==='ready'){const p=r.players.find(x=>x.uid===TR.me.uid);await NB.roomReady(r.code,!(p&&p.ready));}
  else if(k==='kick')await NB.roomKick(r.code,u);
  else if(k==='start')await NB.roomStart(r.code);
@@ -166,7 +166,7 @@ function saneAct(a){const p=G.players[a.p];if(!p)return false;if(a.kind==='skip'
 function netPoll(){if(!ONLINE||!G||G.demo||!G.remoteWait)return;ONLINE.queue=ONLINE.queue.filter(a=>a.turnNo>=G.turnNo);const i=ONLINE.queue.findIndex(a=>a.turnNo===G.turnNo&&a.p===G.turn);if(i<0)return;let a=ONLINE.queue.splice(i,1)[0];if(!saneAct(a)){toast(t('e_cheat'),1800);a=skipAct(G.players[a.p]);}Net.receive(a);}
 window.onlineEnd=async function(rk,me,won,ms){
  if(ONLINE&&ONLINE.ranked&&window.rkEnd)window.rkEnd(rk,me);
- try{if(ONLINE&&ONLINE.tribeId){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});if(ONLINE.host&&!ONLINE.ranked)await NB.roomEnd(ONLINE.code);}TR.me=await NB.me();}catch(e){}};
+ try{if(ONLINE&&ONLINE.tribeId){if(ONLINE.host)await NB.matchReport(ONLINE.tribeId,{win:won,count:true});else if(won)await NB.matchReport(ONLINE.tribeId,{win:true,count:false});}if(ONLINE&&ONLINE.host&&!ONLINE.ranked)await NB.roomEnd(ONLINE.code);TR.me=await NB.me();}catch(e){}};
 window.onlineLeave=function(){if(ONLINE&&ONLINE.ranked&&!ONLINE.reported){try{NB.rankedForfeit(ONLINE.code).catch(()=>{});}catch(e){}}if(ONLINE&&ONLINE.unsub)try{ONLINE.unsub();}catch(e){}ONLINE=null;Net.on=false;Net.send=null;window.__netPoll=null;};
 // ---------- tribe chat ----------
 function tcToggle(){TR.chatOpen?tcClose():tcOpen();}
