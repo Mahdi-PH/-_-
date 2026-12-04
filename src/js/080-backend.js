@@ -25,6 +25,9 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
    const c=[...r].map(x=>a[x%31]).join('');d.recovery=d.recovery||{};d.recovery[uid]=await kcPwHash('rc|'+uid,c);put(d);return{ok:true,code:'KC-'+c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8)};},
   async recoveryState(){const d=db();return{has:!!(d.recovery&&d.recovery[uid])};},
   // question reports (mirror of kc_report_question / kc_hidden_questions; on one device there is one reporter, so nothing gets hidden here)
+  // tutorial: +50 XP once per account (not a match: matches, wins, daily and weekly XP stay as they are)
+  async tutorialReward(){const d=db(),u=d.users[uid];if(!u)return{ok:false,error:'noprofile'};const before=u.xp||0;if(u.tutXp)return{ok:false,error:'already',xp:before};
+   u.tutXp=1;u.xp=before+50;put(d);return{ok:true,gain:50,xp:u.xp,before};},
   async reportQuestion(r){if(!uid)throw BErr('noprofile');if(!['wrong','unclear','typo','other'].includes(r.reason)||!r.q)return{ok:false,error:'invalid'};const d=db();d.reports=d.reports||[];const day=Date.now()-864e5;
    if(d.reports.filter(x=>x.uid===uid&&x.at>day).length>=20)return{ok:false,error:'limit'};if(d.reports.some(x=>x.uid===uid&&x.q===r.q))return{ok:false,error:'already'};
    d.reports.push({q:r.q,cat:r.cat,diff:r.diff,answer:r.answer,reason:r.reason,note:r.note||'',uid,at:Date.now()});put(d);return{ok:true};},
@@ -163,6 +166,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async changePassword(o,n){return Q(sb.rpc('kc_account_password',{p_old:o,p_new:n}));},
   async recoveryNew(){return Q(sb.rpc('kc_recovery_new'));},
   async recoveryState(){return Q(sb.rpc('kc_recovery_state'));},
+  async tutorialReward(){return Q(sb.rpc('kc_tutorial_reward'));},
   async reportQuestion(r){return Q(sb.rpc('kc_report_question',{p_q:r.q,p_cat:r.cat,p_diff:r.diff,p_answer:r.answer,p_reason:r.reason,p_note:r.note||null}));},
   async hiddenQuestions(){await this.client();return (await Q(sb.rpc('kc_hidden_questions')))||[];},
   // works signed out (role anon): the client is created on demand

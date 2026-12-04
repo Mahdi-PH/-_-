@@ -65,6 +65,6 @@ document.addEventListener('click',e=>{const x=e.target;
 async function akAuto(){if(window.__kcNoAuto)return akRefresh();const w=await akRefresh();if(!w||!w.daily.can)return;let k='';try{k=localStorage.getItem('kc-dr-shown')||'';}catch(e){}
  if(k===w.daily.today||!$('#menu')||$('#menu').hidden||modalOpen())return;try{localStorage.setItem('kc-dr-shown',w.daily.today);}catch(e){}akOpen();}
 const _rm3=renderMenu;renderMenu=function(){akDom();_rm3.apply(this,arguments);akPaint();setTimeout(akAuto,900);};
-akDom();if(Profile.exists())setTimeout(akAuto,1200);
+akDom();if(Profile.exists())setTimeout(()=>akAuto(),1200);   // looked up when it runs, so later start-up steps (the tutorial card) can go first
 // refresh the wallet when a match starts so prices shown in questions are current
 const _ng=newGame;newGame=function(){akNewMatch();akRefresh();return _ng.apply(this,arguments);};

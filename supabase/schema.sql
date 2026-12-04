@@ -640,3 +640,19 @@ create or replace function kc_free_items() returns text[] language sql immutable
 create or replace function kc_owned(p_uid uuid) returns text[] language sql stable security definer set search_path=public as $$
   select kc_free_items() || coalesce((select array_agg(i) from reward_claims c join level_rewards r on r.lv=c.lv, unnest(r.items) i where c.uid=p_uid),'{}') $$;
 revoke execute on function kc_owned(uuid) from public, authenticated;
+
+-- ---------- tutorial: a one-time reward for finishing the guided practice match (stage 4) ----------
+-- +50 XP once per account. It is not a match: matches, wins, daily XP, weekly XP and rating stay untouched.
+create unique index if not exists xp_log_tutorial_once on xp_log(uid) where reason='tutorial';
+create or replace function kc_tutorial_reward() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); n int; nx int; bx int; begin
+  if me is null or not exists(select 1 from profiles where uid=me) then return jsonb_build_object('ok',false,'error','noprofile'); end if;
+  insert into xp_log(uid,amount,reason) values(me,50,'tutorial') on conflict do nothing;
+  get diagnostics n = row_count;
+  select xp into bx from profiles where uid=me;
+  if n=0 then return jsonb_build_object('ok',false,'error','already','xp',bx); end if;
+  perform set_config('kc.trusted','1',true);
+  update profiles set xp=xp+50 where uid=me returning xp into nx;
+  return jsonb_build_object('ok',true,'gain',50,'xp',nx,'before',bx); end $$;
+revoke execute on function kc_tutorial_reward() from public;
+grant execute on function kc_tutorial_reward() to authenticated;
