@@ -5,11 +5,11 @@
 Object.assign(I18N.ar,{pu_menu:'خيارات اللاعب',pu_report:'إبلاغ',pu_block:'حظر',pu_unblock:'إلغاء الحظر',pu_block_done:'تم الحظر: لن تصلك رسائله ولا دعواته',pu_unblock_done:'أُلغي الحظر',
  pu_rep_title:'الإبلاغ عن {0}',pu_r_abuse:'شتائم أو إساءة',pu_r_name:'اسم غير لائق',pu_r_spam:'إزعاج أو تكرار',pu_r_cheat:'غش',pu_r_other:'سبب آخر',
  pu_note:'ملاحظة (اختيارية)',pu_send:'إرسال',pu_cancel:'إلغاء',pu_rep_done:'شكرًا، وصل البلاغ ✓',pu_rep_already:'أبلغت عن هذا اللاعب اليوم',pu_rep_limit:'وصلت حد البلاغات اليوم',
- pu_fail:'تعذّر الإرسال، حاول لاحقًا',pu_pick:'اختر السبب',chat_rate:'تمهّل: 5 رسائل كل 10 ثوانٍ',e_rate:'تمهّل: 5 رسائل كل 10 ثوانٍ',bl_title:'المحظورون',bl_none:'لا يوجد لاعبون محظورون',bl_view:'عرض'});
+ pu_fail:'تعذّر الإرسال، حاول لاحقًا',pu_pick:'اختر السبب',chat_rate:'تمهّل: 5 رسائل كل 10 ثوانٍ',e_rate:'تمهّل: 5 رسائل كل 10 ثوانٍ',nm_bad:'الاسم فيه كلمة غير لائقة',e_badname:'الاسم فيه كلمة غير لائقة',pf_u_badw:'اسم المستخدم فيه كلمة غير لائقة',bl_title:'المحظورون',bl_none:'لا يوجد لاعبون محظورون',bl_view:'عرض'});
 Object.assign(I18N.en,{pu_menu:'Player options',pu_report:'Report',pu_block:'Block',pu_unblock:'Unblock',pu_block_done:'Blocked: you will not get their messages or invites',pu_unblock_done:'Unblocked',
  pu_rep_title:'Report {0}',pu_r_abuse:'Insults or abuse',pu_r_name:'Inappropriate name',pu_r_spam:'Spam',pu_r_cheat:'Cheating',pu_r_other:'Other reason',
  pu_note:'Note (optional)',pu_send:'Send',pu_cancel:'Cancel',pu_rep_done:'Thanks, report sent ✓',pu_rep_already:'You already reported this player today',pu_rep_limit:'You reached today\'s report limit',
- pu_fail:'Could not send, try again later',pu_pick:'Choose a reason',chat_rate:'Slow down: 5 messages per 10 seconds',e_rate:'Slow down: 5 messages per 10 seconds',bl_title:'Blocked players',bl_none:'No blocked players',bl_view:'View'});
+ pu_fail:'Could not send, try again later',pu_pick:'Choose a reason',chat_rate:'Slow down: 5 messages per 10 seconds',e_rate:'Slow down: 5 messages per 10 seconds',nm_bad:'This name contains an inappropriate word',e_badname:'This name contains an inappropriate word',pf_u_badw:'This username contains an inappropriate word',bl_title:'Blocked players',bl_none:'No blocked players',bl_view:'View'});
 // ---------- the word filter ----------
 // x = whole word only; a = also with Arabic prefixes/suffixes or English endings; c = anywhere inside a word
 const KC_WORDS=
@@ -32,6 +32,7 @@ function kcBad(p){const n=kcNorm(p);if(!n)return false;const M=KCW.m;if(M[n]==='
    for(const suf of KC_SUF){if(suf&&!(rest.length>suf.length&&rest.endsWith(suf)))continue;const core=rest.slice(0,rest.length-suf.length);if(core.length>=2&&M[core]==='a')return true;}}}
  else if(/^[a-z]+$/.test(n)){for(const suf of KC_ESUF){if(n.length>suf.length&&n.endsWith(suf)){const core=n.slice(0,n.length-suf.length);if(core.length>=2&&M[core]==='a')return true;}}}
  const fl=n.replace(/([a-z])\1+/g,'$1');return KCW.c.some(w=>n.includes(w)||(/^[a-z]+$/.test(w)&&!/(.)\1/.test(w)&&fl.includes(w)));}
+const kcHasBad=p=>!!p&&kcClean(String(p))!==String(p);
 function kcClean(p){if(p==null)return p;return String(p).split(new RegExp('('+KC_SEP+')')).map((x,i)=>i%2||!x||!kcBad(x)?x:'*'.repeat([...x].length)).join('');}
 // ---------- blocked players (mine only) ----------
 const KCB={set:new Set(),list:[],loaded:false};
@@ -111,4 +112,17 @@ async function blRow(force){const box=$('#pfAcc .acbox');if(!box)return;let row=
   try{return await _send(tid,m);}catch(e){if(e&&e.code==='rate'){const er=new Error('rate');er.code='rate';throw er;}throw e;}};   // shown by trErr as e_rate
  const _ar=acRender;acRender=function(){const r=_ar.apply(this,arguments);blRow();return r;};
  const _ti=trInit;trInit=function(){const p=_ti.apply(this,arguments);Promise.resolve(p).then(()=>{if(!KCB.loaded&&!KCB.loading&&Date.now()-(KCB.at||0)>30000&&!(TR.off&&KC_ONLINE)&&Profile.exists())kcbLoad();}).catch(()=>{});return p;};
+})();
+// ---------- names: the same filter guards player names, usernames and tribe names (the server refuses them too: kc_*_names_guard) ----------
+(function(){
+ const _av=auVal;auVal=function(){const r=_av.apply(this,arguments);if(kcHasBad(AU.draft.name)){AU.ok.name=false;auNote('#auNameMsg',t('nm_bad'),false);}return r;};
+ const _ac=auCreate;auCreate=async function(){if(kcHasBad($('#auName').value.trim())){auVal();auMsg(esc(t('nm_bad')),false);return;}return _ac.apply(this,arguments);};
+ const _pv=pfValidate;pfValidate=function(){const r=_pv.apply(this,arguments);if(kcHasBad(PF.draft.name)){PF.ok.name=false;pfSet('#pfNameMsg',t('nm_bad'),false);pfBtn();}return r;};
+ $('#pfName').oninput=pfValidate;$('#pfUser').oninput=pfValidate;   // these were bound to the unwrapped function
+ {const sv=$('#pfSave');if(sv){const prev=sv.onclick;sv.onclick=async function(){if(PF.draft&&kcHasBad(PF.draft.name)){pfValidate();toast(t('nm_bad'),1800);return;}return prev&&prev.apply(this,arguments);};}}
+ const _ck=ProfileService.check.bind(ProfileService);ProfileService.check=async function(u){if(kcHasBad(u))return{ok:false,why:'pf_u_badw'};return _ck(u);};
+ const bad=()=>{const e=new Error('badname');e.code='badname';return e;};
+ const _sp=NB.saveProfile.bind(NB);NB.saveProfile=async function(p){if(p&&(kcHasBad(p.name)||kcHasBad(p.user)))throw bad();return _sp(p);};
+ const _tc=NB.tribeCreate.bind(NB);NB.tribeCreate=async function(o){if(kcHasBad((o&&o.name||'').trim()))throw bad();return _tc(Object.assign({},o,{desc:kcClean(o&&o.desc||'')}));};
+ const _tu=NB.tribeUpdate.bind(NB);NB.tribeUpdate=async function(o){if(o&&o.name!=null&&kcHasBad(String(o.name).trim()))throw bad();return _tu(Object.assign({},o,o&&o.desc!=null?{desc:kcClean(o.desc)}:{}));};
 })();

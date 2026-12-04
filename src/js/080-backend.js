@@ -183,7 +183,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
  };})();
 // ===== Supabase backend (needs supabase/schema.sql applied; enabled by KC_SUPA_URL / KC_SUPA_KEY) =====
 const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
- const Q=async p=>{const r=await p;if(r.error){const m=r.error.message||'';const e=BErr(/duplicate|unique/i.test(m)?'exists':/policy|permission/i.test(m)?'forbidden':m==='rate'?'rate':m==='invalid'?'invalid':'error');e.detail=[r.error.code,m,r.error.hint].filter(Boolean).join(' | ');throw e;}return r.data;};
+ const Q=async p=>{const r=await p;if(r.error){const m=r.error.message||'';const e=BErr(/duplicate|unique/i.test(m)?'exists':/policy|permission/i.test(m)?'forbidden':m==='rate'?'rate':m==='badname'?'badname':m==='invalid'?'invalid':'error');e.detail=[r.error.code,m,r.error.hint].filter(Boolean).join(' | ');throw e;}return r.data;};
  const chan=(name,cfg)=>{const c=sb.channel(name,cfg);subs.push(c);return c;};
  const un=c=>()=>{try{sb.removeChannel(c);}catch(e){}};
  const tv=async t=>{if(!t)return null;const m=await Q(sb.from('profiles').select('uid,xp').eq('tribe_id',t.id));return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0),emblem:t.emblem,privacy:t.privacy});};

@@ -930,3 +930,19 @@ revoke execute on function kc_friend_request(text), kc_friend_respond(uuid,boole
   kc_room_invites(), kc_room_decline(text), kc_room_rematch(text), kc_blocked_either(uuid,uuid) from public;
 grant execute on function kc_friend_request(text), kc_friend_respond(uuid,boolean), kc_friend_remove(uuid), kc_friends(), kc_room_invite(text,uuid[]),
   kc_room_invites(), kc_room_decline(text), kc_room_rematch(text) to authenticated;
+
+-- ---------- names: the chat word filter also guards player names, usernames and tribe names (new or changed ones are refused);
+-- tribe descriptions are cleaned with stars like chat messages ----------
+create or replace function kc_name_bad(p text) returns boolean language sql stable security definer set search_path=public as $$
+  select coalesce(kc_clean(p),'') is distinct from coalesce(p,'') $$;
+create or replace function kc_profile_names_guard() returns trigger language plpgsql security definer set search_path=public as $$ begin
+  if (tg_op='INSERT' or new.name is distinct from old.name) and kc_name_bad(new.name) then raise exception 'badname' using errcode='P0001'; end if;
+  if (tg_op='INSERT' or new.username is distinct from old.username) and kc_name_bad(new.username) then raise exception 'badname' using errcode='P0001'; end if;
+  return new; end $$;
+drop trigger if exists kc_profile_names_t on profiles; create trigger kc_profile_names_t before insert or update on profiles for each row execute function kc_profile_names_guard();
+create or replace function kc_tribe_names_guard() returns trigger language plpgsql security definer set search_path=public as $$ begin
+  if (tg_op='INSERT' or new.name is distinct from old.name) and kc_name_bad(new.name) then raise exception 'badname' using errcode='P0001'; end if;
+  if tg_op='INSERT' or new.descr is distinct from old.descr then new.descr:=kc_clean(new.descr); end if;
+  return new; end $$;
+drop trigger if exists kc_tribe_names_t on tribes; create trigger kc_tribe_names_t before insert or update on tribes for each row execute function kc_tribe_names_guard();
+revoke execute on function kc_name_bad(text) from public;
