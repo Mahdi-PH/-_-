@@ -14,8 +14,9 @@ async def boot(b,name,user):
   try: await pg.click('#ktw',timeout=3000)
   except Exception: pass
   await pg.wait_for_timeout(1500);await pg.fill('#auName',name);await pg.fill('#auUser',user);await pg.fill('#auPass','Probe-pass-1');await pg.wait_for_timeout(1500)
-  await pg.click('#auGo');await until(pg,"!$('#menu').hidden||(!!$('#rcOk')&&!$('#rcOk').hidden)")
-  if await pg.is_visible('#rcOk'):await pg.click('#rcOk');await pg.wait_for_timeout(800)
+  await pg.click('#auGo')
+  # the recovery code comes after a server call: wait for it and acknowledge it
+  if await until(pg,"!!$('#rcOk')&&!$('#rcOk').hidden",25000):await pg.click('#rcOk');await pg.wait_for_timeout(800)
   await pg.evaluate("document.querySelectorAll('.modal:not([hidden])').forEach(m=>m.hidden=true);trInit()");await pg.wait_for_timeout(2000);return pg,errs
 async def main():
   async with async_playwright() as p:
