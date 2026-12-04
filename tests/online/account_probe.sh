@@ -29,3 +29,16 @@ echo "new password:                $(login "$N" "Probe-pass-2" | jq -r 'if .acce
 N2="${N}r"; echo "rename:                      $(rpc kc_save_profile "{\"p_name\":\"اختبار\",\"p_username\":\"$N2\",\"p_av\":0}" | jq -c '{username}')"
 echo "login with new username:     $(login "$N2" "Probe-pass-2" | jq -r 'if .user.id=="'$U1'" then "ok same uid" else . end')"
 echo "login with old username:     $(login "$N" "Probe-pass-2" | jq -r '.error_code // "LOGGED IN (BAD)"')"
+# recovery code: made while signed in, used signed out (anon key only), spent after use
+RC=$(rpc kc_recovery_new '{}' | jq -r '.code // empty'); echo "recovery code made:          $([[ "$RC" =~ ^KC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$ ]] && echo ok || echo "NO $RC")"
+echo "recovery state:              $(rpc kc_recovery_state '{}' | jq -c '{has}')"
+TOK= ; echo "recover wrong code:          $(rpc kc_recover "{\"p_username\":\"$N2\",\"p_code\":\"KC-AAAA-BBBB-CCCC\",\"p_new\":\"Probe-pass-3\"}")"
+echo "recover right code:          $(rpc kc_recover "{\"p_username\":\"$N2\",\"p_code\":\"$RC\",\"p_new\":\"Probe-pass-3\"}")"
+echo "same code again (spent):     $(rpc kc_recover "{\"p_username\":\"$N2\",\"p_code\":\"$RC\",\"p_new\":\"Probe-pass-4\"}")"
+L=$(login "$N2" "Probe-pass-3"); echo "login with recovered pw:     $(jq -r 'if .user.id=="'$U1'" then "ok same uid" else . end' <<<"$L")"
+TOK=$(jq -r .access_token <<<"$L")
+# question report: one per player per question; players cannot read reports
+echo "report question:             $(rpc kc_report_question '{"p_q":"سؤال فحص الخادم؟","p_cat":"geo","p_diff":1,"p_answer":"أ","p_reason":"typo","p_note":null}')"
+echo "report again:                $(rpc kc_report_question '{"p_q":"سؤال فحص الخادم؟","p_cat":"geo","p_diff":1,"p_answer":"أ","p_reason":"typo","p_note":null}')"
+echo "players read reports:        $(curl -s "$URL/rest/v1/question_reports?select=id" "${H[@]}" -H "Authorization: Bearer $TOK")"
+echo "hidden list (anon):          $(TOK= rpc kc_hidden_questions '{}' | jq -c 'type')"

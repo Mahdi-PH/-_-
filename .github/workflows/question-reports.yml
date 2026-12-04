@@ -1,0 +1,45 @@
+name: Question reports (review)
+# Run from the Actions tab → "Question reports (review)" → Run workflow.
+#   list    : open reports, grouped by question (default)
+#   accept  : mark the given report ids as reviewed and correct (the question stays hidden until it is fixed in the bank)
+#   reject  : mark the given report ids as wrong reports (they stop counting; the question comes back if fewer than 3 remain)
+#   all     : every report, any status
+on:
+  workflow_dispatch:
+    inputs:
+      action: { description: 'list | accept | reject | all', required: true, default: 'list' }
+      ids:    { description: 'report ids for accept/reject, e.g. 12,15,40', required: false, default: '' }
+permissions: { contents: read }
+concurrency: { group: supabase-probes, cancel-in-progress: false }
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: '${{ secrets.SUPABASE_DB_URL }}'
+      DB_PASS: '${{ secrets.SUPABASE_DB_PASSWORD }}'
+      REF: ersrlbvtlwnhluquxxzr
+      ACTION: ${{ inputs.action }}
+      IDS: ${{ inputs.ids }}
+    steps:
+      - name: Find database connection
+        run: |
+          sudo apt-get -qq install -y postgresql-client >/dev/null 2>&1 || true
+          if [ -n "$DB_URL" ]; then echo "DB=$DB_URL" >> $GITHUB_ENV; exit 0; fi
+          [ -n "$DB_PASS" ] || { echo "No database secret"; exit 1; }
+          P=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['DB_PASS'],safe=''))")
+          for pre in aws-0 aws-1; do for r in eu-central-1 eu-west-1 eu-west-2 eu-west-3 eu-central-2 eu-north-1 ap-south-1 me-central-1 us-east-1 us-east-2 us-west-1 us-west-2 ca-central-1 ap-southeast-1 ap-southeast-2 ap-northeast-1 ap-northeast-2 sa-east-1; do
+            U="postgresql://postgres.$REF:$P@$pre-$r.pooler.supabase.com:5432/postgres?sslmode=require"
+            if [ "$(PGCONNECT_TIMEOUT=8 psql "$U" -tAc "select 'connected'" 2>/dev/null | head -1)" = "connected" ]; then echo "::add-mask::$U"; echo "DB=$U" >> $GITHUB_ENV; exit 0; fi
+          done; done; echo "Could not connect"; exit 1
+      - name: Review
+        run: |
+          case "$ACTION" in
+            accept|reject)
+              [[ "$IDS" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "ids must look like 12,15,40"; exit 1; }
+              ST=$([ "$ACTION" = accept ] && echo accepted || echo rejected)
+              psql "$DB" -v ON_ERROR_STOP=1 -c "update question_reports set status='$ST' where id in ($IDS) returning id, status, left(qtext,60) as question";;
+            all)  psql "$DB" -c "select id, status, reason, cat, diff, left(qtext,70) question, left(answer,30) answer, left(note,60) note, created_at::date from question_reports order by id desc limit 500";;
+            *)    psql "$DB" -c "select string_agg(id::text, ',' order by id) ids, count(distinct uid) players, (count(distinct uid)>=3) hidden, min(cat) cat, min(diff) diff,
+                                       left(min(qtext),70) question, left(min(answer),30) answer, string_agg(distinct reason, ' ') reasons, string_agg(nullif(note,''), ' | ') notes
+                                  from question_reports where status='open' group by md5(qtext) order by players desc, max(created_at) desc limit 300";;
+          esac

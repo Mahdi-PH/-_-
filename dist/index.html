@@ -1620,6 +1620,35 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 .h2 .h2prog{padding:8px 10px;border-radius:14px;background:rgba(3,12,36,.45);border:1px dashed rgba(255,212,92,.4);font:700 .78rem/1.5 system-ui,sans-serif;color:#fff;text-align:center}.h2 .h2prog i{font-style:normal;color:#ffd45c;font-weight:900}
 @media (max-height:400px){#helpBody.h2,#helpBody.h2 .h2p{gap:6px}.h2 .h2c{padding:6px 9px}.h2 .h2c h4{margin-bottom:3px}.h2 .h2c p{line-height:1.4}.h2 .h2gs{gap:2px}.h2 .h2g svg{width:30px;height:30px}.h2 .h2keys{gap:4px 6px}.h2 kbd{line-height:16px}.h2 .h2pt{padding:3px 4px}.h2 .h2pt span{font-size:1.02rem}.h2 .h2goal{padding:6px 10px}.h2 .h2s{padding:6px 4px}.h2 .h2i{width:38px;height:38px}.h2 .h2gc{width:34px;height:34px}.h2 .h2t{padding:7px 6px}.h2 .h2c p{font-size:.72rem}.h2 .h2pt b{font-size:.66rem}.h2 .h2note{font-size:.7rem}}
 @media (max-width:600px){.h2 .h2flow{grid-template-columns:repeat(3,minmax(0,1fr))}.h2 .h2s:nth-child(3)::after{display:none}.h2 .h2cols,.h2 .h2cols.c3{grid-template-columns:1fr}.h2 .h2pts,.h2 .h2tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---------- recovery code ---------- */
+.rcsheet{max-width:440px}.rcsheet .tbody{display:flex;flex-direction:column;gap:10px;padding:12px 16px 16px}
+.rclead{margin:0;text-align:center;color:var(--soft);font-weight:700;font-size:.88rem;line-height:1.6}
+.rccode{align-self:center;padding:10px 18px;border-radius:14px;font:900 clamp(1.15rem,4.2vh,1.45rem)/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--g2);
+ background:#030c24;border:2px dashed rgba(255,214,107,.6);box-shadow:inset 0 2px 8px rgba(0,0,0,.5);user-select:all;-webkit-user-select:all;white-space:nowrap}
+.rcrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.rcrow .mbtn{min-width:130px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.aulrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.aulrow .aulink{font-size:.8rem;padding:0 2px}
+.aurec{flex:none;width:min(600px,100%);margin:4px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-items:end}
+.aurec[hidden]{display:none}.aurec .aulead{grid-column:1/-1}.aurecb{display:flex;align-items:center;justify-content:center;min-height:44px}
+#auth .aupane.aulogin{flex:none}
+@media (max-height:420px){.aurec .aulead{display:none}.aurec{margin-top:0;row-gap:6px}}
+.acrc{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.86rem;font-weight:800;color:var(--soft)}
+.acrc b{color:var(--ivory)}.acrc b.ok{color:#7be28a}.acrc .mbtn.arm{border-color:#ffb347!important;color:#ffe0b0!important}
+/* ---------- report a question ---------- */
+#qmodal .qflag{position:relative;flex:none;display:inline-grid;place-items:center;width:40px;height:28px;padding:0;border-radius:999px;cursor:pointer;touch-action:manipulation;color:#ffb4a6;
+ border:2px solid rgba(255,180,166,.55);background:rgba(90,30,40,.55);box-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .08s}
+#qmodal .qflag::after{content:"";position:absolute;inset:-8px -4px}#qmodal .qflag svg{width:17px;height:17px}
+#qmodal .qflag:active{transform:translateY(2px)}#qmodal .qflag.done{color:#7be28a;border-color:rgba(123,226,138,.5);background:rgba(20,70,40,.5)}
+#qmodal .qflag:focus-visible{outline:2px solid #fff3c4;outline-offset:2px}
+#qrDim{position:absolute;inset:0;z-index:20;border-radius:inherit;background:rgba(2,8,24,.55)}#qrDim[hidden],#qrPop[hidden]{display:none!important}
+#qrPop{position:absolute;z-index:21;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 16px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;
+ border:2px solid transparent;background:linear-gradient(180deg,#123b86,#0a2560) padding-box,linear-gradient(180deg,#ffe9a0,#b07418) border-box;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+#qrPop .qrh b{display:flex;align-items:center;gap:6px;font:400 1.05rem Lalezar,system-ui,sans-serif;color:#ffd45c}#qrPop .qrh svg{width:18px;height:18px;color:#ffb4a6}
+#qrPop .qrr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#qrPop .qrr button{font:800 .8rem system-ui,sans-serif;color:#dbe6ff;padding:8px 6px;border-radius:12px;cursor:pointer;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.12);line-height:1.3}
+#qrPop .qrr button[aria-checked=true]{color:#0b2862;background:linear-gradient(180deg,#ffe9a0,#e0a52a);border-color:#fff4c4}
+#qrPop input{font:inherit;font-weight:700;font-size:.85rem;min-height:36px;padding:4px 12px;border-radius:18px;color:var(--ivory);background:#05213c;border:1.5px solid rgba(255,214,107,.4)}
+#qrPop input:focus{outline:none;border-color:var(--g2)}#qrPop input::placeholder{color:rgba(255,255,255,.4)}
+#qrPop .qrf{display:flex;gap:8px;justify-content:center}#qrPop .qrf .mbtn{min-width:110px;font-size:.95rem!important;min-height:40px}#qrPop .qrf .mbtn[disabled]{opacity:.5}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>
@@ -2453,7 +2482,7 @@ function ask(q,o){return new Promise((resolve,reject)=>{
    b.disabled=done||(G.q&&G.q.hold)||(k==='fifty'&&gone.size>0)||(!n&&!ak);});
   if(typeof akQPaint==='function')akQPaint();}
  function render(){$('#qcat').textContent=CATS[cur.cat][1]+' '+catName(cur.cat);$('#qdiff').textContent='★'.repeat(cur.diff)+'☆'.repeat(3-cur.diff);const qt=$('#qtext');qt.textContent=cur.q;qt.className=cur.ltr?'ltr':'';qt.dir=cur.ltr?'ltr':'rtl';
-  const box=$('#qopts');box.innerHTML='';sel=null;$('#qConfirm').hidden=true;cur.opts.forEach((tx,i)=>{const b=document.createElement('button');b.className='opt';b.dir='rtl';const n=document.createElement('i');n.textContent=i+1;const s=document.createElement('span');s.textContent=tx;b.append(n,s);b.onclick=()=>choose(i);box.appendChild(b);});gone.clear();pw();if(typeof calcSync==='function')calcSync(cur);}
+  const box=$('#qopts');box.innerHTML='';sel=null;$('#qConfirm').hidden=true;cur.opts.forEach((tx,i)=>{const b=document.createElement('button');b.className='opt';b.dir='rtl';const n=document.createElement('i');n.textContent=i+1;const s=document.createElement('span');s.textContent=tx;b.append(n,s);b.onclick=()=>choose(i);box.appendChild(b);});gone.clear();pw();if(typeof calcSync==='function')calcSync(cur);if(typeof qrReset==='function')qrReset();}
  function choose(i){if(done||gone.has(i)||(G.q&&G.q.hold))return;if(!ST.confirmAns){fin(i);return;}sel=i;SND.play('select');[...$('#qopts').children].forEach((b,k)=>b.classList.toggle('sel',k===i));const c=$('#qConfirm');c.textContent=t('confirm');c.hidden=false;}
  function confirmA(){if(sel!=null&&!done)fin(sel);}
  function fin(i,timeout){if(done)return;done=true;clearInterval(iv);const ok=i===cur.ans;$('#qConfirm').hidden=true;
@@ -2462,7 +2491,7 @@ function ask(q,o){return new Promise((resolve,reject)=>{
   SND.play(ok?'correct':'wrong');buzz(ok?25:[40,50,40]);pw();
   const L=[[ok?'g':'b',timeout?t('r_to'):ok?t('r_ok',elapsed.toFixed(1)):t('r_bad')]].concat(o.afterAnswer?o.afterAnswer({correct:ok,time:ok?elapsed:Infinity}):[]);
   const r=$('#qres');r.innerHTML=L.map(x=>'<div class="'+x[0]+'">'+esc(x[1])+'</div>').join('');r.hidden=false;
-  const nb=$('#qNext');nb.textContent=t('next');nb.hidden=false;nb.focus();
+  const nb=$('#qNext');nb.textContent=t('next');nb.hidden=false;nb.focus();if(typeof qrAnswered==='function')qrAnswered(cur);
   G.qnext=()=>{G.qnext=null;G.q=null;m.hidden=true;G.mode=null;G.pending=null;resolve({correct:ok,time:elapsed});};}
  const EFF={fifty:()=>{shuffle([0,1,2,3].filter(x=>x!==cur.ans)).slice(0,2).forEach(x=>{gone.add(x);const b=$('#qopts').children[x];b.disabled=true;b.classList.add('gone');if(sel===x){sel=null;$('#qConfirm').hidden=true;}});},
   time:()=>{left+=10;total=Math.max(total,left);},skip:()=>{cur=pickQ(cur.diff);render();}};
@@ -2961,6 +2990,8 @@ const EMBLEMS=[['🛡️','#2a74e8','#0d3f9e'],['🦁','#c9302c','#7a1410'],['�
 // ===== local demo backend (localStorage + BroadcastChannel) =====
 // login id for Supabase Auth: <username>@players.invalid (reserved TLD, never used for mail)
 const kcLoginEmail=u=>String(u||'').trim().toLowerCase()+'@players.invalid';
+// typed recovery code → its 12 code letters (case, spaces, dashes and the KC prefix do not matter) — same rule as kc_recovery_norm
+const kcRecNorm=c=>{const x=String(c||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();return x.length===14&&x.startsWith('KC')?x.slice(2):x;};
 async function kcPwHash(salt,pw){const txt='kc|'+salt+'|'+pw;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){let h=5381;for(let i=0;i<txt.length;i++)h=(h*33^txt.charCodeAt(i))>>>0;return'h'+h;}}
 const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('kc-bus'):null,subs={};let uid=null,myProfile=null;
  const db=()=>{try{return Object.assign({users:{},tribes:{},msgs:{},rooms:{}},JSON.parse(localStorage.getItem(K)||'{}'));}catch(e){return{users:{},tribes:{},msgs:{},rooms:{}};}};
@@ -2974,6 +3005,20 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async usernameFree(u){u=String(u||'').toLowerCase();return /^[a-z][a-z0-9_]{2,15}$/.test(u)&&!Object.values(db().users).some(x=>(x.username||'').toLowerCase()===u&&x.uid!==uid);},
   async accountState(){const u=db().users[uid];return{secured:!!(u&&u.pw),login:u?u.username:null};},
   async secure(pw){if(!pw||pw.length<6||pw.length>72)return{ok:false,error:'weak'};const d=db(),u=d.users[uid];if(!u)return{ok:false,error:'noprofile'};if(u.pw)return{ok:false,error:'already',login:u.username};u.pw=await kcPwHash(u.uid,pw);put(d);return{ok:true,login:u.username};},
+  // password recovery code (mirror of kc_recovery_new / kc_recovery_state / kc_recover on the server)
+  async recoveryNew(){const d=db(),u=d.users[uid];if(!u||!u.pw)return{ok:false,error:'notsecured'};const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=new Uint8Array(12);crypto.getRandomValues(r);
+   const c=[...r].map(x=>a[x%31]).join('');d.recovery=d.recovery||{};d.recovery[uid]=await kcPwHash('rc|'+uid,c);put(d);return{ok:true,code:'KC-'+c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8)};},
+  async recoveryState(){const d=db();return{has:!!(d.recovery&&d.recovery[uid])};},
+  // question reports (mirror of kc_report_question / kc_hidden_questions; on one device there is one reporter, so nothing gets hidden here)
+  async reportQuestion(r){if(!uid)throw BErr('noprofile');if(!['wrong','unclear','typo','other'].includes(r.reason)||!r.q)return{ok:false,error:'invalid'};const d=db();d.reports=d.reports||[];const day=Date.now()-864e5;
+   if(d.reports.filter(x=>x.uid===uid&&x.at>day).length>=20)return{ok:false,error:'limit'};if(d.reports.some(x=>x.uid===uid&&x.q===r.q))return{ok:false,error:'already'};
+   d.reports.push({q:r.q,cat:r.cat,diff:r.diff,answer:r.answer,reason:r.reason,note:r.note||'',uid,at:Date.now()});put(d);return{ok:true};},
+  async hiddenQuestions(){const d=db(),n={};(d.reports||[]).forEach(x=>{(n[x.q]=n[x.q]||new Set()).add(x.uid);});return Object.keys(n).filter(q=>n[q].size>=3);},
+  async recover(un,code,pw){if(!pw||pw.length<6||pw.length>72)return{ok:false,error:'weak'};un=String(un||'').trim().toLowerCase();const c=kcRecNorm(code);
+   if(!/^[a-z][a-z0-9_]{2,15}$/.test(un)||c.length!==12)return{ok:false,error:'invalid'};const d=db();d.recFails=d.recFails||{};const f=d.recFails[un],now=Date.now();
+   if(f&&f.n>=5&&f.since>now-3600e3)return{ok:false,error:'rate'};const x=Object.values(d.users).find(y=>(y.username||'').toLowerCase()===un&&y.pw);
+   const h=x&&d.recovery&&d.recovery[x.uid];if(!h||h!==await kcPwHash('rc|'+x.uid,c)){d.recFails[un]=f&&f.since>now-3600e3?{n:f.n+1,since:f.since}:{n:1,since:now};put(d);return{ok:false,error:'invalid'};}
+   delete d.recFails[un];delete d.recovery[x.uid];x.pw=await kcPwHash(x.uid,pw);put(d);return{ok:true,login:un};},
   async changePassword(o,n){if(!n||n.length<6||n.length>72)return{ok:false,error:'weak'};const d=db(),u=d.users[uid];if(!u||!u.pw)return{ok:false,error:'notsecured'};if(u.pw!==await kcPwHash(u.uid,o||''))return{ok:false,error:'wrong'};u.pw=await kcPwHash(u.uid,n);put(d);return{ok:true};},
   async register(p,pw){const cur=db().users[uid||(()=>{try{return localStorage.getItem('kc-uid');}catch(e){return null;}})()];if(cur&&cur.pw){try{localStorage.removeItem('kc-uid');}catch(e){}uid=null;window.__kcUid=null;}
    if(!(await this.usernameFree(p.user)))throw BErr('exists');const me=await this.init(p);const r=await this.secure(pw);if(!r.ok&&r.error!=='already')throw BErr(r.error);return me;},
@@ -3101,6 +3146,12 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async accountState(){return Q(sb.rpc('kc_account_state'));},
   async secure(pw){return Q(sb.rpc('kc_account_secure',{p_password:pw}));},
   async changePassword(o,n){return Q(sb.rpc('kc_account_password',{p_old:o,p_new:n}));},
+  async recoveryNew(){return Q(sb.rpc('kc_recovery_new'));},
+  async recoveryState(){return Q(sb.rpc('kc_recovery_state'));},
+  async reportQuestion(r){return Q(sb.rpc('kc_report_question',{p_q:r.q,p_cat:r.cat,p_diff:r.diff,p_answer:r.answer,p_reason:r.reason,p_note:r.note||null}));},
+  async hiddenQuestions(){await this.client();return (await Q(sb.rpc('kc_hidden_questions')))||[];},
+  // works signed out (role anon): the client is created on demand
+  async recover(u,code,pw){await this.client();return Q(sb.rpc('kc_recover',{p_username:u,p_code:code,p_new:pw}));},
   async register(p,pw){await this.client();let s=(await sb.auth.getSession()).data.session;
    // never write a new profile over a different, password-protected account that is still signed in on this device
    if(s){uid=s.user.id;let st=null;try{st=await this.accountState();}catch(e){}if(st&&st.secured){try{await sb.auth.signOut({scope:'local'});}catch(e){}s=null;}}
@@ -4340,6 +4391,171 @@ function navTo(o){if(navBusy())return;
  // the tribe window's Chat button closes the window first; mark where the chat came from
  document.addEventListener('click',e=>{const b=e.target.closest('#tribeModal [data-a="chat"]');if(b)TR.tcFromNext='tribe';},true);
 })();
+
+// ---- Password recovery code: shown once after an account gets a password; "Forgot password?" on the login screen;
+// a new code from the profile; a one-time offer for older accounts that have none ----
+Object.assign(I18N.ar,{rc_title:'رمز الاسترجاع',rc_lead:'احفظ هذا الرمز في مكان آمن: به تستعيد حسابك إذا نسيت كلمة المرور. لن يظهر مرة أخرى.',
+ rc_copy:'نسخ',rc_copied:'تم النسخ ✓',rc_saved:'حفظتُ الرمز',rc_ask:'أنشئ رمزًا تستعيد به حسابك إذا نسيت كلمة المرور.',rc_make:'أنشئ الرمز',
+ rc_forgot:'نسيت كلمة المرور؟',rc_hint:'أدخل اسم المستخدم ورمز الاسترجاع، ثم اختر كلمة مرور جديدة.',rc_code:'رمز الاسترجاع',rc_go:'استرجاع الحساب',
+ rc_back:'رجوع إلى تسجيل الدخول',rc_bad:'اسم المستخدم أو رمز الاسترجاع غير صحيح',rc_rate:'محاولات خاطئة كثيرة، حاول بعد ساعة',rc_busy:'جارٍ استرجاع حسابك…',
+ rc_done:'تم استرجاع حسابك ✓',rc_has:'موجود ✓',rc_none:'غير موجود',rc_regen:'رمز جديد',rc_regen_sure:'اضغط مجددًا: سيتوقف الرمز القديم',rc_fail:'تعذّر إنشاء الرمز، حاول لاحقًا'});
+Object.assign(I18N.en,{rc_title:'Recovery code',rc_lead:'Keep this code somewhere safe: it gets your account back if you forget your password. It will not be shown again.',
+ rc_copy:'Copy',rc_copied:'Copied ✓',rc_saved:'I saved the code',rc_ask:'Create a code that gets your account back if you forget your password.',rc_make:'Create code',
+ rc_forgot:'Forgot your password?',rc_hint:'Enter your username and recovery code, then choose a new password.',rc_code:'Recovery code',rc_go:'Recover account',
+ rc_back:'Back to log in',rc_bad:'Wrong username or recovery code',rc_rate:'Too many wrong tries, try again in an hour',rc_busy:'Recovering your account…',
+ rc_done:'Account recovered ✓',rc_has:'Saved ✓',rc_none:'None yet',rc_regen:'New code',rc_regen_sure:'Tap again: the old code will stop working',rc_fail:'Could not create the code, try again later'});
+const RC={after:null};
+(function(){const _mo=modalOpen;modalOpen=function(){const m=document.getElementById('rcModal');return _mo.apply(this,arguments)||!!(m&&!m.hidden);};})();
+const RC_COPY='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 16V5.5A2.5 2.5 0 0 1 7.5 3H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+async function rcB(){await trInit();if(TR.off&&KC_ONLINE)throw BErr('off');return TR.off?LocalBackend:NB;}
+function rcDom(){if($('#rcModal'))return;const d=document.createElement('div');
+ d.innerHTML='<div id="rcModal" class="modal" hidden><div class="sheet tsheet rcsheet"><div class="shead"><h2></h2><button class="ibtn" id="rcX" type="button" aria-label="close">✕</button></div><div class="tbody" id="rcBody"></div></div></div>';
+ $('#qmodal').parentNode.appendChild(d.firstChild);}
+// mode 'show': the code, must be acknowledged; mode 'ask': offer to create one
+function rcShow(mode,code,after){rcDom();RC.after=after||null;$('#rcModal h2').textContent='🔑 '+t('rc_title');$('#rcX').hidden=mode==='show';
+ $('#rcBody').innerHTML=mode==='show'?
+  '<p class="rclead">'+esc(t('rc_lead'))+'</p><div class="rccode" dir="ltr" id="rcCode">'+esc(code)+'</div>'+
+  '<div class="rcrow"><button type="button" class="mbtn navy sm" id="rcCopy">'+RC_COPY+'<span>'+esc(t('rc_copy'))+'</span></button><button type="button" class="mbtn gold sm" id="rcOk">'+esc(t('rc_saved'))+'</button></div>':
+  '<p class="rclead">'+esc(t('rc_ask'))+'</p><div class="rcrow"><button type="button" class="mbtn navy sm" id="rcLater">'+esc(t('ac_later'))+'</button><button type="button" class="mbtn gold sm" id="rcMake">'+esc(t('rc_make'))+'</button></div><small class="note" id="rcMsg"></small>';
+ show('#rcModal',1);}
+// the daily gift waits while this window is open (akAuto skips when a window is up), so it gets its turn right after
+function rcAfter(){if(typeof akAuto==='function')setTimeout(akAuto,500);}
+function rcClose(){show('#rcModal',0);const f=RC.after;RC.after=null;if(f)f();rcAfter();}
+// make a code and show it (after sign-up, after securing a guest, from the profile, after a recovery)
+async function rcIssue(after){try{const r=await (await rcB()).recoveryNew();if(r&&r.ok&&r.code){SND.play('claim');rcShow('show',r.code,after);return true;}}catch(e){}
+ toast(t('rc_fail'),2200);if(after)after();return false;}
+async function rcCopy(){const c=($('#rcCode')||{}).textContent||'';let ok=false;try{await navigator.clipboard.writeText(c);ok=true;}catch(e){}
+ if(!ok){try{const r=document.createRange();r.selectNodeContents($('#rcCode'));const s=getSelection();s.removeAllRanges();s.addRange(r);ok=document.execCommand('copy');}catch(e){}}
+ const b=$('#rcCopy');if(b&&ok){b.querySelector('span').textContent=t('rc_copied');setTimeout(()=>{if(b.isConnected)b.querySelector('span').textContent=t('rc_copy');},1600);}}
+
+// ---------- login screen: "Forgot your password?" pane ----------
+// the login screen may already be built when this file loads (opened at start-up), so the pane is added either way
+function rcAuthInject(){const lg=$('#auLogin');if(!lg||$('#auForgot'))return;
+  // the link sits on the password label's line, so the login pane needs no extra row
+  const lp=$('#auLLP');const row=document.createElement('div');row.className='aulrow';lp.parentNode.insertBefore(row,lp);row.appendChild(lp);
+  row.insertAdjacentHTML('beforeend','<button type="button" class="aulink" id="auForgot"></button>');
+  lg.insertAdjacentHTML('afterend','<div id="auRec" class="aupane aurec" role="tabpanel" hidden><p class="aulead" id="auRecHint"></p>'+
+   '<div class="auf"><label for="auRU" id="auLRU"></label><span class="aui"><i>@</i><input id="auRU" type="text" maxlength="16" dir="ltr" autocapitalize="off" autocomplete="username" spellcheck="false"></span></div>'+
+   '<div class="auf"><label for="auRC" id="auLRC"></label><span class="aui"><input id="auRC" type="text" maxlength="24" dir="ltr" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="KC-XXXX-XXXX-XXXX"></span></div>'+
+   '<div class="auf"><label for="auRP" id="auLRP"></label><span class="aui"><input id="auRP" type="password" maxlength="72" dir="ltr" autocomplete="new-password">'+auEye('auRP')+'</span></div>'+
+   '<div class="aurecb"><button type="button" class="aulink" id="auRecBack"></button></div></div>');
+  ['#auRU','#auRC','#auRP'].forEach(s=>$(s).addEventListener('input',()=>auMsg('')));}
+(function(){const _dom=auDom;auDom=function(){const r=_dom.apply(this,arguments);rcAuthInject();return r;};
+ if($('#auth')){rcAuthInject();if(!$('#auth').hidden)setTimeout(()=>auPaint(),0);}
+ const _paint=auPaint;auPaint=function(){const rec=AU.tab==='rec';const r=_paint.apply(this,arguments);if(!$('#auRec'))return r;
+  $('#auRec').hidden=!rec;if(rec){$('#auLogin').hidden=true;$('#auGoT').textContent=t('rc_go');}
+  $('#auForgot').textContent=t('rc_forgot');$('#auRecBack').textContent=t('rc_back');$('#auRecHint').textContent=t('rc_hint');
+  $('#auLRU').textContent=t('au_user');$('#auLRC').textContent=t('rc_code');$('#auLRP').textContent=t('ac_new');return r;};
+ const _busy=auBusy;auBusy=function(on,txt){const r=_busy.apply(this,arguments);if(!on&&AU.tab==='rec')$('#auGoT').textContent=t('rc_go');return r;};
+ const _go=auGo;auGo=function(){if(AU.tab==='rec'){if(AU.busy)return;SND.play('click');auRecover();return;}return _go.apply(this,arguments);};
+ // a new account / a newly secured guest gets its code straight away
+ const _cr=auCreate;auCreate=async function(){const r=await _cr.apply(this,arguments);if(AU.sec===true&&$('#auth').hidden)rcIssue();return r;};
+ const _sec=acSecure;acSecure=async function(){const was=AU.sec;const r=await _sec.apply(this,arguments);if(was!==true&&AU.sec===true)rcIssue(()=>{if(!$('#profile').hidden)acRender();});return r;};
+})();
+async function auRecover(){const u=$('#auRU').value.trim().toLowerCase(),c=$('#auRC').value,pw=$('#auRP').value;
+ if(!u||!c.trim()||!pw){auMsg(esc(t('au_fill')),false);return;}if(pw.length<6){auMsg(esc(t('au_bad_pass')),false);return;}
+ auBusy(true,t('rc_busy'));auMsg('');
+ try{const b=auB(),r=await b.recover(u,c,pw);
+  if(!r||!r.ok){auBusy(false);auMsg(esc(t(r&&r.error==='rate'?'rc_rate':r&&r.error==='weak'?'au_bad_pass':r&&r.error==='invalid'?'rc_bad':'au_net')),false);return;}
+  // signed in with the new password; the old code is spent, so a fresh one is shown before the game restarts under this account
+  const me=await b.login(u,pw);if(!me||!me.username)throw BErr('badlogin');auClearAccountData(true);
+  try{localStorage.setItem(Profile.key,JSON.stringify({name:me.name,user:me.username,av:me.av==null?0:me.av}));localStorage.setItem('kc-acct','1');sessionStorage.setItem('kc-title','1');}catch(e){}
+  auBusy(false);toast(t('rc_done'),1600);
+  let shown=false;try{const n=await b.recoveryNew();if(n&&n.ok&&n.code){SND.play('claim');shown=true;rcShow('show',n.code,()=>location.reload());}}catch(e){}
+  if(!shown)setTimeout(()=>location.reload(),450);
+ }catch(e){auBusy(false);auErr(e);}}
+
+// ---------- profile: recovery code row in the account box ----------
+(function(){const _render=acRender;acRender=function(){const r=_render.apply(this,arguments);rcRow();return r;};})();
+async function rcRow(){const box=$('#pfAcc .acbox');if(!box||AU.sec!==true||box.querySelector('.acrc'))return;
+ const row=document.createElement('div');row.className='acrc';row.innerHTML='<span>🔑 '+esc(t('rc_title'))+': <b id="rcState">…</b></span><button type="button" class="mbtn navy sm" data-ac="rc" hidden></button>';
+ const out=box.querySelector('.acout');box.insertBefore(row,out||null);
+ let has=null;try{const s=await (await rcB()).recoveryState();has=!!(s&&s.has);}catch(e){}
+ if(!row.isConnected)return;const st=row.querySelector('#rcState'),b=row.querySelector('[data-ac=rc]');
+ if(has===null){st.textContent='—';return;}st.textContent=t(has?'rc_has':'rc_none');st.className=has?'ok':'';b.hidden=false;b.dataset.has=has?'1':'';b.textContent=t(has?'rc_regen':'rc_make');}
+document.addEventListener('click',e=>{const x=e.target;
+ const b=x.closest('#pfAcc [data-ac=rc]');if(b){if(b.dataset.has&&!b.dataset.arm){b.dataset.arm='1';b.textContent=t('rc_regen_sure');b.classList.add('arm');
+   setTimeout(()=>{if(b.isConnected&&b.dataset.arm){delete b.dataset.arm;b.textContent=t('rc_regen');b.classList.remove('arm');}},3500);return;}
+  b.disabled=true;rcIssue(()=>acRender()).finally(()=>{if(b.isConnected)b.disabled=false;});return;}
+ if(x.closest('#auForgot')){if(AU.busy)return;AU.tab='rec';const u=$('#auLU').value.trim();if(u&&!$('#auRU').value)$('#auRU').value=u;auMsg('');auPaint();setTimeout(()=>$('#auRU').focus(),50);return;}
+ if(x.closest('#auRecBack')){if(AU.busy)return;AU.tab='login';auMsg('');auPaint();return;}
+ if(x.closest('#rcCopy')){rcCopy();return;}
+ if(x.closest('#rcOk')){rcClose();return;}
+ if(x.closest('#rcX')||x.closest('#rcLater')){RC.after=null;show('#rcModal',0);rcAfter();return;}
+ if(x.closest('#rcMake')){show('#rcModal',0);rcIssue();return;}
+ if(x.closest('#akX'))setTimeout(rcOffer,900);});
+
+// ---------- older password-protected accounts without a code: offered once on this device ----------
+function rcOfferKey(){return'kc-rc-ask-'+((Profile.data||{}).user||'');}
+async function rcOffer(force){if(!force&&window.__kcNoAuto)return false;if(!Profile.exists()||AU.sec!==true)return false;
+ let asked='';try{asked=localStorage.getItem(rcOfferKey())||'';}catch(e){}if(asked&&!force)return false;
+ if(!$('#menu')||$('#menu').hidden||modalOpen())return false;
+ let has=true;try{const s=await (await rcB()).recoveryState();has=!!(s&&s.has);}catch(e){return false;}
+ try{localStorage.setItem(rcOfferKey(),'1');}catch(e){}
+ if(has||modalOpen()||$('#menu').hidden)return false;rcShow('ask');return true;}
+(function(){let n=0;const tick=()=>{if(window.__kcNoAuto||n++>12)return;rcOffer().then(sh=>{if(!sh)setTimeout(tick,3000);});};setTimeout(tick,4000);})();
+
+// ---- Report a wrong question: a flag icon in the question window, shown only after answering (never costs answer time);
+// reasons in one tap + optional short note; questions that 3 different players reported stop being asked until reviewed ----
+Object.assign(I18N.ar,{qr_flag:'الإبلاغ عن خطأ في السؤال',qr_title:'الإبلاغ عن السؤال',qr_wrong:'الإجابة الصحيحة خاطئة',qr_unclear:'السؤال غير واضح',
+ qr_typo:'خطأ إملائي',qr_other:'سبب آخر',qr_note:'ملاحظة (اختيارية)',qr_send:'إرسال',qr_cancel:'إلغاء',qr_thanks:'شكرًا، وصل البلاغ ✓',
+ qr_already:'أبلغت عن هذا السؤال من قبل',qr_limit:'وصلت حد البلاغات اليوم',qr_fail:'تعذّر إرسال البلاغ',qr_pick:'اختر السبب'});
+Object.assign(I18N.en,{qr_flag:'Report a mistake in this question',qr_title:'Report question',qr_wrong:'The correct answer is wrong',qr_unclear:'The question is unclear',
+ qr_typo:'Spelling mistake',qr_other:'Other reason',qr_note:'Note (optional)',qr_send:'Send',qr_cancel:'Cancel',qr_thanks:'Thanks, report sent ✓',
+ qr_already:'You already reported this question',qr_limit:'You reached today\'s report limit',qr_fail:'Could not send the report',qr_pick:'Choose a reason'});
+const QR={cur:null,reason:'',sent:new Set(),hidden:new Set()};
+const QR_FLAG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 4h11l-3 4 3 4H7z" fill="currentColor"/></svg>';
+function qrReset(){const b=$('#qFlag');if(b){b.hidden=true;b.classList.remove('done');}qrClose();}
+function qrAnswered(q){QR.cur=q;const b=$('#qFlag');if(!b||!q||!q.q)return;b.hidden=false;b.classList.toggle('done',QR.sent.has(q.q));b.title=t('qr_flag');b.setAttribute('aria-label',t('qr_flag'));}
+function qrOpen(){const q=QR.cur;if(!q)return;if(QR.sent.has(q.q)){toast(t('qr_already'),1600);return;}QR.reason='';
+ const p=$('#qrPop');p.innerHTML='<div class="qrh"><b>'+QR_FLAG+esc(t('qr_title'))+'</b></div><div class="qrr" role="radiogroup">'+
+  ['wrong','unclear','typo','other'].map(k=>'<button type="button" role="radio" aria-checked="false" data-qr="'+k+'">'+esc(t('qr_'+k))+'</button>').join('')+'</div>'+
+  '<input type="text" id="qrNote" maxlength="200" placeholder="'+esc(t('qr_note'))+'">'+
+  '<div class="qrf"><button type="button" class="mbtn navy sm" id="qrCancel">'+esc(t('qr_cancel'))+'</button><button type="button" class="mbtn gold sm" id="qrSend" disabled>'+esc(t('qr_send'))+'</button></div>';
+ p.hidden=false;$('#qrDim').hidden=false;}
+function qrClose(){const p=$('#qrPop');if(p)p.hidden=true;const d=$('#qrDim');if(d)d.hidden=true;}
+async function qrSend(){const q=QR.cur,b=$('#qrSend');if(!q||!QR.reason){toast(t('qr_pick'),1200);return;}b.disabled=true;
+ const r={q:q.q,cat:q.cat,diff:q.diff,answer:(q.opts||[])[q.ans],reason:QR.reason,note:($('#qrNote').value||'').trim()};
+ let res=null;try{await trInit();res=await (TR.off?LocalBackend:NB).reportQuestion(r);}catch(e){}
+ if(res&&(res.ok||res.error==='already')){QR.sent.add(q.q);qrClose();const f=$('#qFlag');if(f)f.classList.add('done');toast(t(res.ok?'qr_thanks':'qr_already'),1600);if(res.ok)SND.play('claim');return;}
+ b.disabled=false;toast(t(res&&res.error==='limit'?'qr_limit':'qr_fail'),1800);}
+// hidden questions are fetched once per match start and skipped by pickQ (see 0898)
+async function qrLoadHidden(){try{await trInit();const l=await (TR.off?LocalBackend:NB).hiddenQuestions();QR.hidden=new Set(l||[]);}catch(e){}}
+(function(){
+ const b=document.createElement('button');b.id='qFlag';b.type='button';b.className='qflag';b.hidden=true;b.innerHTML=QR_FLAG;
+ const anchor=$('#qCalc')||$('#qdiff');anchor.after(b);
+ const sh=$('#qmodal .sheet');const d=document.createElement('div');d.id='qrDim';d.hidden=true;const p=document.createElement('div');p.id='qrPop';p.hidden=true;p.setAttribute('role','dialog');
+ sh.appendChild(d);sh.appendChild(p);
+ b.addEventListener('click',qrOpen);d.addEventListener('click',qrClose);
+ p.addEventListener('click',e=>{const r=e.target.closest('[data-qr]');if(r){QR.reason=r.dataset.qr;p.querySelectorAll('[data-qr]').forEach(x=>x.setAttribute('aria-checked',String(x===r)));$('#qrSend').disabled=false;return;}
+  if(e.target.closest('#qrCancel')){qrClose();return;}if(e.target.closest('#qrSend'))qrSend();});
+ // while the report box is open, keys belong to it (Enter must not jump to the next question)
+ document.addEventListener('keydown',e=>{const p=$('#qrPop');if(!p||p.hidden)return;if(e.key==='Escape'){qrClose();e.preventDefault();e.stopImmediatePropagation();return;}
+  if(e.target&&e.target.id==='qrNote'&&e.key!=='Enter')return;if(e.key==='Enter'&&!$('#qrSend').disabled)qrSend();e.preventDefault();e.stopImmediatePropagation();},true);
+ const _sg=startGame;startGame=function(){qrLoadHidden();return _sg.apply(this,arguments);};
+ qrLoadHidden();
+})();
+
+// ---- No repeats between matches: each account remembers the last 300 questions it was shown (on this device).
+// A question is chosen from unseen ones of the same category and difficulty first; seen ones come back only when those run out.
+// Questions hidden by player reports (QR.hidden) are never asked. ----
+const QS={max:300,key:'',list:[],set:new Set()};
+function qsHash(s){let h=5381;s=String(s||'');for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36);}
+function qsLoad(){const k='kc-seen-q-'+(((typeof Profile!=='undefined'&&Profile.data)||{}).user||'guest');if(QS.key===k)return;QS.key=k;QS.list=[];
+ try{const a=JSON.parse(localStorage.getItem(k)||'[]');if(Array.isArray(a))QS.list=a.slice(-QS.max);}catch(e){}QS.set=new Set(QS.list);}
+function qsSeen(text){qsLoad();return QS.set.has(qsHash(text));}
+function qsMark(text){qsLoad();const h=qsHash(text);if(QS.set.has(h)){QS.list.splice(QS.list.indexOf(h),1);}QS.list.push(h);
+ while(QS.list.length>QS.max)QS.list.shift();QS.set=new Set(QS.list);try{localStorage.setItem(QS.key,JSON.stringify(QS.list));}catch(e){}}
+pickQ=function(diff){const cats=G.cats,hidden=(typeof QR!=='undefined'&&QR.hidden)||new Set();
+ const free=s=>!G.asked.has(s)&&!hidden.has(s);
+ const take=q=>{G.asked.add(q.q);qsMark(q.q);return q;};
+ for(let n=0;n<60;n++){const relax=n>=40,cat=pick(cats),gens=GEN[cat],cur=BY[cat];let q=null;
+  if(gens&&(!cur||Math.random()<.5)){q=pick(gens)(diff);if(!free(q.q)||(!relax&&qsSeen(q.q)))q=null;}
+  else if(cur){for(const d of [diff,diff-1,diff+1,diff-2,diff+2]){if(d<1||d>3)continue;const all=cur[d].filter(r=>free(r[2]));if(!all.length)continue;
+    // unseen of this category and difficulty first; already-seen ones only when none are left
+    const fresh=all.filter(r=>!qsSeen(r[2])),r=pick(fresh.length?fresh:all);q=mk(r[0],r[1],r[2],r[3],r.slice(4));break;}}
+  if(q)return take(q);}
+ return take(genMath(diff));};
 
 // ---------- intro screen: supplied knowledge-castles-intro (artwork + animation unmodified; ids prefixed with kt, stop hook added) ----------
 function enterLobby(){['#tap','#setup','#exitScr'].forEach(s=>show(s,0));if(Profile.exists()){show('#menu',1);renderMenu();}else openProfile('tap');}

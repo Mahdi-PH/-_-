@@ -526,6 +526,85 @@ begin
   update auth.users set encrypted_password=extensions.crypt(p_new, extensions.gen_salt('bf',10)), updated_at=now() where id=me;
   return jsonb_build_object('ok',true);
 end $$;
+-- ---- password recovery: a one-time recovery code shown once to the player (KC-XXXX-XXXX-XXXX), stored only as a bcrypt hash ----
+create table if not exists account_recovery(uid uuid primary key references auth.users on delete cascade, code_hash text not null, created_at timestamptz not null default now());
+alter table account_recovery enable row level security;
+create table if not exists account_recovery_fails(login text primary key, n int not null default 0, since timestamptz not null default now());
+alter table account_recovery_fails enable row level security;
+-- typed code → its 12 code letters: case, spaces, dashes and the KC prefix do not matter
+create or replace function kc_recovery_norm(p_code text) returns text language sql immutable as $$
+  select case when length(c)=14 and left(c,2)='KC' then substr(c,3) else c end
+    from (select upper(regexp_replace(coalesce(p_code,''),'[^A-Za-z0-9]','','g')) c) x $$;
+-- a new code for the signed-in, password-protected account; any older code stops working
+create or replace function kc_recovery_new() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); a text:='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; b bytea; c text:=''; i int;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if not kc_is_secured(me) then return jsonb_build_object('ok',false,'error','notsecured'); end if;
+  b:=extensions.gen_random_bytes(12);
+  for i in 0..11 loop c:=c||substr(a,1+(get_byte(b,i)%31),1); end loop;
+  insert into account_recovery(uid,code_hash,created_at) values(me,extensions.crypt(c,extensions.gen_salt('bf',10)),now())
+    on conflict(uid) do update set code_hash=excluded.code_hash, created_at=now();
+  return jsonb_build_object('ok',true,'code','KC-'||substr(c,1,4)||'-'||substr(c,5,4)||'-'||substr(c,9,4));
+end $$;
+create or replace function kc_recovery_state() returns jsonb language plpgsql stable security definer set search_path=public as $$
+declare me uuid:=auth.uid(); at timestamptz;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  select created_at into at from account_recovery where uid=me;
+  return jsonb_build_object('has',at is not null,'at',at);
+end $$;
+-- forgotten password: username + recovery code → new password. Works without being signed in. 5 wrong tries per username per hour;
+-- the same answer for an unknown username and a wrong code; a used code is spent (the player makes a new one).
+create or replace function kc_recover(p_username text, p_code text, p_new text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare un text:=lower(trim(coalesce(p_username,''))); c text:=kc_recovery_norm(p_code); who uuid; h text; f account_recovery_fails;
+begin
+  if p_new is null or length(p_new)<6 or length(p_new)>72 then return jsonb_build_object('ok',false,'error','weak'); end if;
+  if un !~ '^[a-z][a-z0-9_]{2,15}$' or length(c)<>12 then return jsonb_build_object('ok',false,'error','invalid'); end if;
+  select * into f from account_recovery_fails where login=un;
+  if f.n>=5 and f.since>now()-interval '1 hour' then return jsonb_build_object('ok',false,'error','rate'); end if;
+  select id into who from auth.users where lower(email)=kc_login_email(un) and coalesce(encrypted_password,'')<>'';
+  if who is not null then select code_hash into h from account_recovery where uid=who; end if;
+  if h is null or extensions.crypt(c,h)<>h then
+    insert into account_recovery_fails(login,n,since) values(un,1,now())
+      on conflict(login) do update set n=case when account_recovery_fails.since<now()-interval '1 hour' then 1 else account_recovery_fails.n+1 end,
+                                       since=case when account_recovery_fails.since<now()-interval '1 hour' then now() else account_recovery_fails.since end;
+    return jsonb_build_object('ok',false,'error','invalid');
+  end if;
+  delete from account_recovery_fails where login=un;
+  delete from account_recovery where uid=who;
+  delete from account_pw_fails where uid=who;
+  update auth.users set encrypted_password=extensions.crypt(p_new, extensions.gen_salt('bf',10)), updated_at=now() where id=who;
+  return jsonb_build_object('ok',true,'login',un);
+end $$;
+-- ---- question reports: players flag a wrong question after answering; 3 different players hide it until reviewed ----
+create table if not exists question_reports(id bigserial primary key, qtext text not null, cat text, diff int, answer text, reason text not null,
+  note text, uid uuid not null references auth.users on delete cascade, created_at timestamptz not null default now(), status text not null default 'open');
+alter table question_reports enable row level security;
+do $$ begin
+  alter table question_reports add constraint question_reports_reason check (reason in ('wrong','unclear','typo','other'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table question_reports add constraint question_reports_status check (status in ('open','accepted','rejected'));
+exception when duplicate_object then null; end $$;
+create unique index if not exists question_reports_one_per_player on question_reports(uid, md5(qtext));
+create index if not exists question_reports_q on question_reports(md5(qtext));
+-- players only add reports (no reading or editing): 20 a day each, one per question
+create or replace function kc_report_question(p_q text, p_cat text, p_diff int, p_answer text, p_reason text, p_note text) returns jsonb
+language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); q text:=left(trim(coalesce(p_q,'')),300);
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  if q='' or p_reason is null or p_reason not in ('wrong','unclear','typo','other') then return jsonb_build_object('ok',false,'error','invalid'); end if;
+  if (select count(*) from question_reports where uid=me and created_at>now()-interval '1 day')>=20 then return jsonb_build_object('ok',false,'error','limit'); end if;
+  insert into question_reports(qtext,cat,diff,answer,reason,note,uid) values(q,left(p_cat,16),p_diff,left(p_answer,200),p_reason,nullif(left(trim(coalesce(p_note,'')),200),''),me)
+    on conflict do nothing;
+  if not found then return jsonb_build_object('ok',false,'error','already'); end if;
+  return jsonb_build_object('ok',true);
+end $$;
+-- questions that 3+ different players reported (not rejected on review) stop being asked
+create or replace function kc_hidden_questions() returns text[] language sql stable security definer set search_path=public as $$
+  select coalesce(array_agg(qtext),'{}') from (select min(qtext) qtext from question_reports where status<>'rejected' group by md5(qtext) having count(distinct uid)>=3) x $$;
 -- profile save: server-side username rules + uniqueness; a secured account's login follows its username
 create or replace function kc_save_profile(p_name text, p_username text, p_av int) returns profiles language plpgsql security definer set search_path=public as $$
 declare me uuid:=auth.uid(); r profiles; av int:=coalesce(p_av,0); un text:=lower(coalesce(p_username,'')); cur text;
@@ -549,6 +628,12 @@ end $$;
 revoke execute on function kc_is_secured(uuid) from public, anon, authenticated;
 grant execute on function kc_account_state(), kc_account_secure(text), kc_account_password(text,text), kc_save_profile(text,text,int) to authenticated;
 grant execute on function kc_username_free(text) to anon, authenticated;
+revoke execute on function kc_recovery_new(), kc_recovery_state(), kc_recover(text,text,text) from public;
+grant execute on function kc_recovery_new(), kc_recovery_state() to authenticated;
+grant execute on function kc_recover(text,text,text) to anon, authenticated;
+revoke execute on function kc_report_question(text,text,int,text,text,text), kc_hidden_questions() from public;
+grant execute on function kc_report_question(text,text,int,text,text,text) to authenticated;
+grant execute on function kc_hidden_questions() to anon, authenticated;
 
 -- ===== free frames (phase 8): owned by every player from the start =====
 create or replace function kc_free_items() returns text[] language sql immutable as $$ select array['frame_classic','frame_moon'] $$;

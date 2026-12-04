@@ -5,6 +5,8 @@ const EMBLEMS=[['🛡️','#2a74e8','#0d3f9e'],['🦁','#c9302c','#7a1410'],['�
 // ===== local demo backend (localStorage + BroadcastChannel) =====
 // login id for Supabase Auth: <username>@players.invalid (reserved TLD, never used for mail)
 const kcLoginEmail=u=>String(u||'').trim().toLowerCase()+'@players.invalid';
+// typed recovery code → its 12 code letters (case, spaces, dashes and the KC prefix do not matter) — same rule as kc_recovery_norm
+const kcRecNorm=c=>{const x=String(c||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();return x.length===14&&x.startsWith('KC')?x.slice(2):x;};
 async function kcPwHash(salt,pw){const txt='kc|'+salt+'|'+pw;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){let h=5381;for(let i=0;i<txt.length;i++)h=(h*33^txt.charCodeAt(i))>>>0;return'h'+h;}}
 const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('kc-bus'):null,subs={};let uid=null,myProfile=null;
  const db=()=>{try{return Object.assign({users:{},tribes:{},msgs:{},rooms:{}},JSON.parse(localStorage.getItem(K)||'{}'));}catch(e){return{users:{},tribes:{},msgs:{},rooms:{}};}};
@@ -18,6 +20,20 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async usernameFree(u){u=String(u||'').toLowerCase();return /^[a-z][a-z0-9_]{2,15}$/.test(u)&&!Object.values(db().users).some(x=>(x.username||'').toLowerCase()===u&&x.uid!==uid);},
   async accountState(){const u=db().users[uid];return{secured:!!(u&&u.pw),login:u?u.username:null};},
   async secure(pw){if(!pw||pw.length<6||pw.length>72)return{ok:false,error:'weak'};const d=db(),u=d.users[uid];if(!u)return{ok:false,error:'noprofile'};if(u.pw)return{ok:false,error:'already',login:u.username};u.pw=await kcPwHash(u.uid,pw);put(d);return{ok:true,login:u.username};},
+  // password recovery code (mirror of kc_recovery_new / kc_recovery_state / kc_recover on the server)
+  async recoveryNew(){const d=db(),u=d.users[uid];if(!u||!u.pw)return{ok:false,error:'notsecured'};const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=new Uint8Array(12);crypto.getRandomValues(r);
+   const c=[...r].map(x=>a[x%31]).join('');d.recovery=d.recovery||{};d.recovery[uid]=await kcPwHash('rc|'+uid,c);put(d);return{ok:true,code:'KC-'+c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8)};},
+  async recoveryState(){const d=db();return{has:!!(d.recovery&&d.recovery[uid])};},
+  // question reports (mirror of kc_report_question / kc_hidden_questions; on one device there is one reporter, so nothing gets hidden here)
+  async reportQuestion(r){if(!uid)throw BErr('noprofile');if(!['wrong','unclear','typo','other'].includes(r.reason)||!r.q)return{ok:false,error:'invalid'};const d=db();d.reports=d.reports||[];const day=Date.now()-864e5;
+   if(d.reports.filter(x=>x.uid===uid&&x.at>day).length>=20)return{ok:false,error:'limit'};if(d.reports.some(x=>x.uid===uid&&x.q===r.q))return{ok:false,error:'already'};
+   d.reports.push({q:r.q,cat:r.cat,diff:r.diff,answer:r.answer,reason:r.reason,note:r.note||'',uid,at:Date.now()});put(d);return{ok:true};},
+  async hiddenQuestions(){const d=db(),n={};(d.reports||[]).forEach(x=>{(n[x.q]=n[x.q]||new Set()).add(x.uid);});return Object.keys(n).filter(q=>n[q].size>=3);},
+  async recover(un,code,pw){if(!pw||pw.length<6||pw.length>72)return{ok:false,error:'weak'};un=String(un||'').trim().toLowerCase();const c=kcRecNorm(code);
+   if(!/^[a-z][a-z0-9_]{2,15}$/.test(un)||c.length!==12)return{ok:false,error:'invalid'};const d=db();d.recFails=d.recFails||{};const f=d.recFails[un],now=Date.now();
+   if(f&&f.n>=5&&f.since>now-3600e3)return{ok:false,error:'rate'};const x=Object.values(d.users).find(y=>(y.username||'').toLowerCase()===un&&y.pw);
+   const h=x&&d.recovery&&d.recovery[x.uid];if(!h||h!==await kcPwHash('rc|'+x.uid,c)){d.recFails[un]=f&&f.since>now-3600e3?{n:f.n+1,since:f.since}:{n:1,since:now};put(d);return{ok:false,error:'invalid'};}
+   delete d.recFails[un];delete d.recovery[x.uid];x.pw=await kcPwHash(x.uid,pw);put(d);return{ok:true,login:un};},
   async changePassword(o,n){if(!n||n.length<6||n.length>72)return{ok:false,error:'weak'};const d=db(),u=d.users[uid];if(!u||!u.pw)return{ok:false,error:'notsecured'};if(u.pw!==await kcPwHash(u.uid,o||''))return{ok:false,error:'wrong'};u.pw=await kcPwHash(u.uid,n);put(d);return{ok:true};},
   async register(p,pw){const cur=db().users[uid||(()=>{try{return localStorage.getItem('kc-uid');}catch(e){return null;}})()];if(cur&&cur.pw){try{localStorage.removeItem('kc-uid');}catch(e){}uid=null;window.__kcUid=null;}
    if(!(await this.usernameFree(p.user)))throw BErr('exists');const me=await this.init(p);const r=await this.secure(pw);if(!r.ok&&r.error!=='already')throw BErr(r.error);return me;},
@@ -145,6 +161,12 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async accountState(){return Q(sb.rpc('kc_account_state'));},
   async secure(pw){return Q(sb.rpc('kc_account_secure',{p_password:pw}));},
   async changePassword(o,n){return Q(sb.rpc('kc_account_password',{p_old:o,p_new:n}));},
+  async recoveryNew(){return Q(sb.rpc('kc_recovery_new'));},
+  async recoveryState(){return Q(sb.rpc('kc_recovery_state'));},
+  async reportQuestion(r){return Q(sb.rpc('kc_report_question',{p_q:r.q,p_cat:r.cat,p_diff:r.diff,p_answer:r.answer,p_reason:r.reason,p_note:r.note||null}));},
+  async hiddenQuestions(){await this.client();return (await Q(sb.rpc('kc_hidden_questions')))||[];},
+  // works signed out (role anon): the client is created on demand
+  async recover(u,code,pw){await this.client();return Q(sb.rpc('kc_recover',{p_username:u,p_code:code,p_new:pw}));},
   async register(p,pw){await this.client();let s=(await sb.auth.getSession()).data.session;
    // never write a new profile over a different, password-protected account that is still signed in on this device
    if(s){uid=s.user.id;let st=null;try{st=await this.accountState();}catch(e){}if(st&&st.secured){try{await sb.auth.signOut({scope:'local'});}catch(e){}s=null;}}
