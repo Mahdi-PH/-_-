@@ -1,3 +1,4 @@
+import re
 # Real-browser test of the published game against the real Supabase project (runs on GitHub Actions).
 import asyncio,json,random,os
 from playwright.async_api import async_playwright
@@ -13,6 +14,11 @@ async def boot(b,name,user):
     await pg.fill('#auName',name);await pg.fill('#auUser',user);await pg.fill('#auPass','Probe-pass-1');await pg.wait_for_timeout(1500)
     await pg.select_option('#auCountry','IQ');await pg.click('#auGo');await pg.wait_for_timeout(6000)
     print('create',user,'-> menu:',await pg.is_visible('#menu'),'| msg:',await pg.inner_text('#auMsg') if await pg.is_visible('#auMsg') else '')
+    # a new account is shown its password-recovery code once; it must be acknowledged
+    code=(await pg.inner_text('#rcCode')).strip() if await pg.is_visible('#rcCode') else ''
+    print('recovery code shown:',bool(re.match(r'^KC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$',code)),'| site build:',await pg.evaluate("!!window.__kcSite"))
+    if await pg.is_visible('#rcOk'):await pg.click('#rcOk');await pg.wait_for_timeout(1500)
+    if await pg.is_visible('#akX'):await pg.click('#akX');await pg.wait_for_timeout(500)
     return pg,errs
 async def main():
     async with async_playwright() as p:
