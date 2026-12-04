@@ -4,11 +4,15 @@
 // Hit areas / borders are computed from these centres (see buildPolys). Positions can be tuned in-game:
 // press Shift+C during a game (calibration mode), drag a territory centre, Shift+E copies the JSON.
 const MAP_W=1672,MAP_H=941,SYK=1.7,HEXR=138;
-const PLATE=new Image();PLATE.src='__PLATE_DATA_URI__';
+const PLATE=new Image(),PLATE_SRC='__PLATE_DATA_URI__';
 // big images used from CSS go through short blob: URLs — a multi-MB data: string inside an inherited CSS
 // custom property made every style recalculation (each screen change / tap) re-process it on phones.
-function kcBlobUrl(d){try{const i=d.indexOf(','),m=/^data:([^;,]+)/.exec(d),b=atob(d.slice(i+1)),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return URL.createObjectURL(new Blob([u],{type:m?m[1]:'image/png'}));}catch(e){return d;}}
-const MAP_IMG=new Image();MAP_IMG.src='__MAP_DATA_URI__';const MAP_URL=kcBlobUrl(MAP_IMG.src);
+function kcBlobUrl(d){if(typeof d!=='string'||!d.startsWith('data:'))return d;try{const i=d.indexOf(','),m=/^data:([^;,]+)/.exec(d),b=atob(d.slice(i+1)),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return URL.createObjectURL(new Blob([u],{type:m?m[1]:'image/png'}));}catch(e){return d;}}
+const MAP_IMG=new Image(),MAP_SRC='__MAP_DATA_URI__';const MAP_URL=kcBlobUrl(MAP_SRC);
+// the map and the tile texture are not needed for the title screen or the menu: on the web site they start loading once the page has
+// finished loading (or at once when a match starts), so they never compete with the first screens; inlined builds load them straight away
+function kcLoadDeferred(){if(kcLoadDeferred.done)return;kcLoadDeferred.done=1;MAP_IMG.decoding='async';MAP_IMG.src=MAP_SRC;PLATE.src=PLATE_SRC;}
+if(!window.__kcSite)kcLoadDeferred();
 const TERR=[
 {id:'T01',kind:'home',seat:0,name:'blue',x:400,y:150},{id:'T02',kind:'land',x:610,y:160},{id:'T03',kind:'land',x:840,y:165},{id:'T04',kind:'land',x:1065,y:160},{id:'T05',kind:'home',seat:1,name:'red',x:1270,y:150},
 {id:'T06',kind:'land',x:285,y:260},{id:'T07',kind:'land',x:500,y:255},{id:'T08',kind:'land',x:730,y:255},{id:'T09',kind:'land',x:955,y:260},{id:'T10',kind:'land',x:1180,y:260},{id:'T11',kind:'land',x:1400,y:255},

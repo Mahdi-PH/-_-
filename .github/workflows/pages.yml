@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['dist/index.html', '.github/workflows/pages.yml']
+    paths: ['dist/site/**', '.github/workflows/pages.yml']
 permissions:
   contents: read
   pages: write
@@ -22,7 +22,8 @@ jobs:
       - uses: actions/configure-pages@v6
         with:
           enablement: true
-      - run: mkdir _site && cp dist/index.html _site/index.html
+      # the web build: index.html (code + questions), a/ (pictures and voices, content-hashed names), sw.js
+      - run: mkdir _site && cp -r dist/site/. _site/ && rm -f _site/assets.json && ls _site && du -sh _site
       - name: Serve supabase-js next to the game (the page falls back to CDNs if this copy is missing)
         run: |
           mkdir -p _site/vendor

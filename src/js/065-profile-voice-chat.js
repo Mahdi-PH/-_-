@@ -103,8 +103,11 @@ const VL={items:__VOICE_LIB__,buf:{},cur:null,ld:{},
  get(id){return this.items.find(v=>v.id===id);},
  list(g){return this.items.filter(v=>v.gender===g);},
  dec(id){const v=this.get(id);if(!v)return Promise.reject();if(this.buf[id])return Promise.resolve(this.buf[id]);if(this.ld[id])return this.ld[id];
-  SND.init();const b64=v.src.split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-  return this.ld[id]=new Promise((res,rej)=>SND.ctx.decodeAudioData(u.buffer,x=>{this.buf[id]=x;res(x);},rej));},
+  SND.init();
+  // inlined builds carry the voice as base64; the web site loads the file on first use (then it is cached)
+  const raw=v.src.startsWith('data:')?Promise.resolve().then(()=>{const bin=atob(v.src.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer;})
+   :fetch(v.src).then(r=>{if(!r.ok)throw new Error('voice '+r.status);return r.arrayBuffer();});
+  return this.ld[id]=raw.then(buf=>new Promise((res,rej)=>SND.ctx.decodeAudioData(buf,x=>{this.buf[id]=x;res(x);},rej))).catch(e=>{delete this.ld[id];throw e;});},
  async play(id,force){if(ST.mute&&!force)return 0;try{SND.init();SND.resume();const b=await this.dec(id);this.stop();const c=SND.ctx,src=c.createBufferSource(),g=c.createGain();src.buffer=b;g.gain.value=Math.max(.15,Math.min(1,ST.voiceVol*1.1));src.connect(g);g.connect(SND.sfx);src.start();this.cur=src;src.onended=()=>{if(this.cur===src)this.cur=null;document.querySelectorAll('.vplay.on').forEach(e=>e.classList.remove('on'));};return b.duration;}catch(e){return 0;}},
  stop(){if(this.cur){try{this.cur.stop();}catch(e){}this.cur=null;}}};
 const Chat={transport:null,tab:'greet',open:false,last:0,lastV:-9999,lastAiV:0,seq:0,

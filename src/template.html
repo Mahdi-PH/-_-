@@ -1,5 +1,7 @@
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>قلاع المعرفة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>__HEAD_EXTRA__
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Lalezar&family=Tajawal:wght@500;700;800&family=Reem+Kufi:wght@600;700&display=swap">
 <style>
 :root{--bg:#071B30;--bg2:#102B46;--panel:#142F4B;--glass:rgba(20,47,75,.78);--gold:#F6C443;--gold2:#FFD66B;--gold3:#B98219;--text:#F5F5F5;--muted:#AFC1D2;--line:#355B7D;--good:#4fd16b;--bad:#ff7a6a;--ink:#2a1c05;--bw:2px;color-scheme:dark}
@@ -1649,6 +1651,10 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #qrPop input{font:inherit;font-weight:700;font-size:.85rem;min-height:36px;padding:4px 12px;border-radius:18px;color:var(--ivory);background:#05213c;border:1.5px solid rgba(255,214,107,.4)}
 #qrPop input:focus{outline:none;border-color:var(--g2)}#qrPop input::placeholder{color:rgba(255,255,255,.4)}
 #qrPop .qrf{display:flex;gap:8px;justify-content:center}#qrPop .qrf .mbtn{min-width:110px;font-size:.95rem!important;min-height:40px}#qrPop .qrf .mbtn[disabled]{opacity:.5}
+/* ---------- web site: pictures still loading ---------- */
+img.kcld{background:rgba(255,255,255,.08);animation:kcld .9s ease-in-out infinite alternate}
+@keyframes kcld{from{background-color:rgba(255,255,255,.05)}to{background-color:rgba(255,255,255,.14)}}
+@media (prefers-reduced-motion:reduce){img.kcld{animation:none}}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>
