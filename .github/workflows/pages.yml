@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.dep.outputs.page_url }}
+      url: ${{ steps.dep1.outputs.page_url || steps.dep2.outputs.page_url || steps.dep3.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
         with:
           enablement: true
       - run: mkdir _site && cp dist/index.html _site/index.html
@@ -33,9 +33,23 @@ jobs:
             || rm -f _site/vendor/supabase.min.js
           ls -la _site/vendor || true
           grep -q "createClient" _site/vendor/supabase.min.js || rm -f _site/vendor/supabase.min.js
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
-      - id: dep
-        uses: actions/deploy-pages@v4
+      # GitHub sometimes cannot see the just-uploaded artifact for a few seconds ("No artifacts named github-pages"):
+      # try the deploy up to three times, 30 s apart, before failing the run
+      - id: dep1
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.dep1.outcome == 'failure'
+        run: sleep 30
+      - id: dep2
+        if: steps.dep1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.dep1.outcome == 'failure' && steps.dep2.outcome == 'failure'
+        run: sleep 30
+      - id: dep3
+        if: steps.dep1.outcome == 'failure' && steps.dep2.outcome == 'failure'
+        uses: actions/deploy-pages@v5
 # redeploy

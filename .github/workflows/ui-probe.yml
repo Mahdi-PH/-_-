@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     env: { DB_PASS: '${{ secrets.SUPABASE_DB_PASSWORD }}' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: pip install -q playwright
       - run: mkdir -p shots && python tests/online/ui_probe.py
       - name: Remove test accounts
@@ -18,6 +18,6 @@ jobs:
         run: |
           P=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['DB_PASS'],safe=''))")
           psql "postgresql://postgres.ersrlbvtlwnhluquxxzr:$P@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require" -qc "delete from ranked_queue where uid in (select uid from profiles where username like 'probe%'); delete from rooms where host in (select uid from profiles where username like 'probe%'); delete from tribes where name like 'اختبار%'; delete from auth.users where id in (select uid from profiles where username like 'probe%');" && echo cleaned
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: shots, path: shots }

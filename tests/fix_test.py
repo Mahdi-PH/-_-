@@ -4,6 +4,7 @@ from playwright.async_api import async_playwright
 import importlib.util
 src=open('tests/strat_test.py').read().split('async def main')[0]
 exec(src)
+os.makedirs(O,exist_ok=True)
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
@@ -12,7 +13,9 @@ async def main():
         r=await pg.evaluate("""(()=>{ST.qdiff=0;const tt={owner:-1};const avg=()=>{let s=0;for(let i=0;i<600;i++)s+=tileDiff(tt);return s/600};G.round=1;const a=avg();G.round=G.maxRounds;const z=avg();G.round=Math.ceil(G.maxRounds/2);const m=avg();G.round=1;return[a,m,z,JSON.stringify(chalSteps()),(G.round=G.maxRounds,JSON.stringify(chalSteps()))]})()""")
         print('diff avg early/mid/late',r)
         ck('scaled difficulty rises',r[0]<1.5 and r[1]>r[0] and r[2]>2.5)
-        ck('green challenge harder late',r[4]=='[2,2,3,3,3]')
+        # the Green Castle challenge follows the scaled difficulty: never easier late than early, harder overall, ends on hard
+        early,late=json.loads(r[3]),json.loads(r[4])
+        ck('green challenge harder late',all(l>=e for e,l in zip(early,late)) and sum(late)>sum(early) and late[-1]==3)
         await pg.evaluate("G.round=1;ST.qdiff=0")
         # duel: AI faster
         await setown(pg,{'T02':0,'T08':1});await pg.evaluate("G.selectable=new Set(targetsFor(G.players[0]));window.aiAnswer=d=>({ok:true,time:0.001})")
@@ -38,13 +41,9 @@ async def main():
         print('defend modal', await pg.evaluate("G.mode+' '+$('#qmode').textContent"))
         await pg.close()
         for nm,vp in [('p360x640',{'width':360,'height':640}),('p360x560',{'width':360,'height':560}),('l667',{'width':667,'height':375}),('p412',{'width':412,'height':915})]:
-            pg=await b.new_page(viewport=vp);await pg.goto(URL);await pg.wait_for_timeout(600);await pg.click('#ktw');await pg.wait_for_timeout(1300)
-            if await pg.evaluate("!$('#profile').hidden"):
-                await pg.screenshot(path=O+'f_pf_'+nm+'.png')
-                m=await pg.evaluate("(()=>{const b=$('#profile .setBody');const f=$('#pfSave').getBoundingClientRect();return[b.scrollHeight,b.clientHeight,Math.round(f.bottom),innerHeight]})()")
-                print(nm,'profile body scroll/client, save bottom, vh',m)
-                await pg.evaluate("$('#profile .setBody').scrollTop=999");await pg.wait_for_timeout(200);await pg.screenshot(path=O+'f_pf2_'+nm+'.png')
-                await pg.fill('#pfName','سيف');await pg.fill('#pfUser','saif_1');await pg.wait_for_timeout(600);await pg.click('#pfSave');await pg.wait_for_timeout(400)
+            # new accounts go through the sign-up window now (the old first-run profile screen is gone)
+            pg=await boot(b,vp);await pg.evaluate("window.__kcNoAuto=1;document.querySelectorAll('.modal:not([hidden])').forEach(m=>m.hidden=true)");await pg.wait_for_timeout(300)
+            ck('menu reachable '+nm,await pg.is_visible('#mPlay'))
             await pg.screenshot(path=O+'f_menu_'+nm+'.png')
             await pg.click('#mPlay');await pg.wait_for_timeout(300);await pg.screenshot(path=O+'f_setup_'+nm+'.png')
             await pg.evaluate("ST.speed=.02;ST.opps=3");await pg.click('#sGo');await pg.wait_for_timeout(1200);await pg.screenshot(path=O+'f_game_'+nm+'.png')

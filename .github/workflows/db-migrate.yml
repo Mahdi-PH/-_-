@@ -13,7 +13,7 @@ jobs:
       DB_PASS: '${{ secrets.SUPABASE_DB_PASSWORD }}'
       REF: ersrlbvtlwnhluquxxzr
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Find database connection
         run: |
           sudo apt-get -qq install -y postgresql-client >/dev/null 2>&1 || true
