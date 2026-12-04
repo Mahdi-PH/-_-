@@ -35,7 +35,10 @@ function kcBad(p){const n=kcNorm(p);if(!n)return false;const M=KCW.m;if(M[n]==='
 function kcClean(p){if(p==null)return p;return String(p).split(new RegExp('('+KC_SEP+')')).map((x,i)=>i%2||!x||!kcBad(x)?x:'*'.repeat([...x].length)).join('');}
 // ---------- blocked players (mine only) ----------
 const KCB={set:new Set(),list:[],loaded:false};
-async function kcbLoad(){try{await trInit();if(TR.off&&KC_ONLINE)return;const l=await NB.blocks();KCB.list=l||[];KCB.set=new Set(KCB.list.map(x=>x.uid));KCB.loaded=true;kcbApply();}catch(e){}}
+// one load at a time (trInit is called very often and calls back here); after a failure, try again at most every 30 s
+async function kcbLoad(){if(KCB.loading)return KCB.loading;KCB.at=Date.now();
+ KCB.loading=(async()=>{try{await trInit();if(TR.off&&KC_ONLINE)return;const l=await NB.blocks();KCB.list=l||[];KCB.set=new Set(KCB.list.map(x=>x.uid));KCB.loaded=true;kcbApply();}catch(e){}})();
+ try{await KCB.loading;}finally{KCB.loading=null;}}
 function kcbApply(){if(typeof TR==='undefined'||!TR.msgs)return;TR.msgs=TR.msgs.filter(m=>!KCB.set.has(m.uid));if(TR.chatOpen)tcRender();try{if(typeof ntRefresh==='function')ntRefresh();}catch(e){}}
 const kcShown=m=>!!m&&!KCB.set.has(m.uid);
 const kcCleanMsg=m=>m&&(m.type==='text'||!m.type)?Object.assign({},m,{text:kcClean(m.text)}):m;
@@ -106,5 +109,5 @@ async function blRow(force){const box=$('#pfAcc .acbox');if(!box)return;let row=
  const _send=NB.msgSend.bind(NB);NB.msgSend=async function(tid,m){if(m&&(m.type||'text')==='text')m=Object.assign({},m,{text:kcClean(m.text)});
   try{return await _send(tid,m);}catch(e){if(e&&e.code==='rate'){const er=new Error('rate');er.code='rate';throw er;}throw e;}};   // shown by trErr as e_rate
  const _ar=acRender;acRender=function(){const r=_ar.apply(this,arguments);blRow();return r;};
- const _ti=trInit;trInit=function(){const p=_ti.apply(this,arguments);Promise.resolve(p).then(()=>{if(!KCB.loaded&&!(TR.off&&KC_ONLINE)&&Profile.exists())kcbLoad();}).catch(()=>{});return p;};
+ const _ti=trInit;trInit=function(){const p=_ti.apply(this,arguments);Promise.resolve(p).then(()=>{if(!KCB.loaded&&!KCB.loading&&Date.now()-(KCB.at||0)>30000&&!(TR.off&&KC_ONLINE)&&Profile.exists())kcbLoad();}).catch(()=>{});return p;};
 })();
