@@ -11,6 +11,7 @@ N="probe_acc$RANDOM"
 TOK=""; echo "username free (no session):  $(rpc kc_username_free "{\"p_username\":\"$N\"}")"
 S=$(curl -s -X POST "$URL/auth/v1/signup" "${H[@]}" -d '{}'); TOK=$(jq -r .access_token <<<"$S"); U1=$(jq -r .user.id <<<"$S")
 echo "save profile:                $(rpc kc_save_profile "{\"p_name\":\"اختبار\",\"p_username\":\"$N\",\"p_av\":0}" | jq -c '{username,name}')"
+echo "tutorial reward (once):    $(rpc kc_tutorial_reward '{}' | jq -c '{ok,gain,xp,error}')  again: $(rpc kc_tutorial_reward '{}' | jq -c '{ok,xp,error}')"
 echo "bad username rejected:       $(rpc kc_save_profile '{"p_name":"اختبار","p_username":"Bad Name!","p_av":0}' | jq -c '.message // .')"
 echo "state before:                $(rpc kc_account_state '{}')"
 echo "secure weak:                 $(rpc kc_account_secure '{"p_password":"123"}')"
