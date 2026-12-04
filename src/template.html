@@ -1655,6 +1655,31 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 img.kcld{background:rgba(255,255,255,.08);animation:kcld .9s ease-in-out infinite alternate}
 @keyframes kcld{from{background-color:rgba(255,255,255,.05)}to{background-color:rgba(255,255,255,.14)}}
 @media (prefers-reduced-motion:reduce){img.kcld{animation:none}}
+/* ---- player menu: report / block (0901-safety.js) ---- */
+#puWrap{position:fixed;inset:0;z-index:8600;display:grid;place-items:center;padding:12px}
+#puWrap[hidden]{display:none!important}
+#puWrap .pudim{position:absolute;inset:0;background:rgba(3,10,26,.62)}
+#puPop{position:relative;width:min(360px,94vw);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#1a3570,#0f2552);border:2px solid #e9b949;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.6);padding:10px 12px 12px;color:#fff;display:flex;flex-direction:column;gap:8px}
+#puPop .puh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#puPop .puh b{display:flex;align-items:center;gap:6px;color:#ffd45c;font-weight:800;font-size:1.02rem;min-width:0}
+#puPop .puh b svg,#puPop .mbtn svg{width:18px;height:18px;flex:none}
+#puPop .puh bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#puPop .pubtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#puPop .pubtns .mbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#puPop .mbtn.pubad{background:linear-gradient(180deg,#d8493f,#9e2219);border-color:#ff9a8f;color:#fff}
+#puPop .purr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#puPop .purr button{font:inherit;font-weight:700;font-size:.86rem;padding:6px 8px;border-radius:10px;border:1.5px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:#e9f0ff;cursor:pointer}
+#puPop .purr button[aria-checked=true]{border-color:#ffd45c;background:rgba(255,212,92,.18);color:#ffd45c}
+#puPop .purr button:last-child:nth-child(odd){grid-column:1/-1}
+#puPop input{font:inherit;font-weight:700;width:100%;min-height:38px;padding:4px 12px;border-radius:12px;color:#fff;background:rgba(0,0,0,.28);border:1.5px solid rgba(255,255,255,.25)}
+#puPop .puf{display:flex;gap:8px;justify-content:flex-end}
+#puPop .puf .mbtn{min-width:96px}
+#puPop .bll{display:flex;flex-direction:column;gap:6px}
+#puPop .blr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:10px;background:rgba(0,0,0,.2)}
+#tcList .pname{font:inherit;font-weight:800;color:inherit;background:none;border:0;padding:0 2px;cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.35);text-underline-offset:3px}
+#tcList .mg[data-pu-u]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.rplayers .pumore{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:#e9f0ff;display:grid;place-items:center;cursor:pointer;padding:0}
+.rplayers .pumore svg{width:16px;height:16px;fill:currentColor}
 /* ---- tutorial guide layer (0900-tutorial.js) ---- */
 #tut{position:fixed;inset:0;z-index:9000;pointer-events:none}
 #tut[hidden]{display:none!important}

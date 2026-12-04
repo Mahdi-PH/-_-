@@ -36,8 +36,8 @@ jobs:
           psql "$DB" -tAc "select 'kc functions: '||count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where nspname='public' and proname like 'kc_%'"
       - name: Probe online features
         if: env.SKIP != '1'
-        run: sleep 5 && bash tests/online/api_probe.sh && bash tests/online/ranked_pair.sh && bash tests/online/account_probe.sh
+        run: sleep 5 && bash tests/online/api_probe.sh && bash tests/online/ranked_pair.sh && bash tests/online/account_probe.sh && bash tests/online/safety_probe.sh
       - name: Remove test accounts
         if: always() && env.SKIP != '1'
         run: |
-          psql "$DB" -qc "delete from ranked_queue where uid in (select uid from profiles where username like 'probe%'); delete from auth.users where id in (select uid from profiles where username like 'probe%' or name like 'اختبار%');" && echo cleaned
+          psql "$DB" -qc "delete from ranked_queue where uid in (select uid from profiles where username like 'probe%'); delete from player_reports where reporter in (select uid from profiles where username like 'probe%') or target in (select uid from profiles where username like 'probe%'); delete from auth.users where id in (select uid from profiles where username like 'probe%' or name like 'اختبار%');" && echo cleaned

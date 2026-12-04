@@ -656,3 +656,160 @@ declare me uuid:=auth.uid(); n int; nx int; bx int; begin
   return jsonb_build_object('ok',true,'gain',50,'xp',nx,'before',bx); end $$;
 revoke execute on function kc_tutorial_reward() from public;
 grant execute on function kc_tutorial_reward() to authenticated;
+
+-- ===================== stage 5 (a): safety =====================
+-- ---------- chat word filter: the same list and the same rules as src/js/0901-safety.js (tests/safety_words_test.py checks they match) ----------
+-- modes: x = the whole word only; a = also with Arabic prefixes/suffixes or English endings; c = anywhere inside a word
+create table if not exists chat_words(w text primary key, mode text not null check (mode in ('x','a','c')));
+alter table chat_words enable row level security;   -- no policies: players never read or change it
+do $$ declare src text:=
+ -- KC_WORDS_BEGIN
+ 'كس:x كسك:x كسها:x كسمك:x كسختك:x زب:x زبي:x زبك:x زبه:x عير:x نيك:x انيك:x انيكك:x ينيك:x تنيك:x نيكه:x نيكها:x منيوك:a منيوكه:a منايك:a نياك:a متناك:a طيز:a طياز:a قحب:c كحبه:x شرموط:c شراميط:a عاهره:a عاهر:a عواهر:a كواد:a گواد:a كواده:a ديوث:a معرص:a عرص:x لوطي:a مخنث:a مخانيث:a خنيث:a نغل:x خره:x خرا:x سكس:a سكسي:a انعل:x '
+ 'حقير:a تافه:a وسخ:a قذر:a زباله:a غبي:a اغبياء:a مطي:a زمال:x سرسري:a انچب:a '
+ 'fuck:c shit:c bitch:c cunt:c nigger:c nigga:c faggot:c whore:c slut:c asshole:c bastard:c porn:c '
+ 'ass:a dick:a cock:a pussy:a rape:a retard:a retarded:a wanker:a twat:a prick:a dildo:a boobs:a tits:a sex:a sexy:a fag:a';
+ -- KC_WORDS_END
+begin
+  create temp table _w on commit drop as select split_part(x,':',1) w, split_part(x,':',2) mode from unnest(string_to_array(trim(src),' ')) x where x<>'';
+  insert into chat_words select w,mode from _w on conflict (w) do update set mode=excluded.mode;
+  delete from chat_words where w not in (select w from _w);
+end $$;
+-- one word → its comparison form: lower case, no diacritics/tatweel, unified alef/taa/yaa/waw, look-alike digits (only in Latin words),
+-- letters only, repeated Arabic letters once, 3+ repeated Latin letters twice
+create or replace function kc_norm(p text) returns text language plpgsql immutable as $$ declare s text:=lower(coalesce(p,'')); begin
+  s:=regexp_replace(s,'[ً-ٰٟـ]','','g');
+  s:=translate(s,'أإآٱةىؤئکی','ااااهيويكي');
+  if s ~ '[a-z]' then s:=translate(s,'013457@$','oieastas'); end if;
+  s:=regexp_replace(s,'[^a-zء-يپچگڤ]','','g');
+  s:=regexp_replace(s,'([ء-يپچگڤ])\1+','\1','g');
+  s:=regexp_replace(s,'([a-z])\1{2,}','\1\1','g');
+  return s; end $$;
+create or replace function kc_bad(p text) returns boolean language plpgsql stable security definer set search_path=public as $$
+declare n text:=kc_norm(p); pre text; suf text; core text; rest text; fl text; begin
+  if n='' then return false; end if;
+  if exists(select 1 from chat_words where w=n and mode in ('x','a')) then return true; end if;
+  if n !~ '[a-z]' then
+    foreach pre in array array['','وال','بال','فال','كال','لل','ال','يا','و','ف','ب','ل'] loop
+      if left(n,length(pre))=pre then rest:=substr(n,length(pre)+1);
+        foreach suf in array array['','هم','ها','كم','كن','نا','ات','ين','ون','ان','ه','ك','ي'] loop
+          if length(rest)>length(suf) and right(rest,length(suf))=suf or suf='' then core:=left(rest,length(rest)-length(suf));
+            if length(core)>=2 and exists(select 1 from chat_words where w=core and mode='a') then return true; end if; end if;
+        end loop; end if; end loop;
+  elsif n ~ '^[a-z]+$' then
+    foreach suf in array array['s','es','ed','ing','er','ers','y'] loop
+      if length(n)>length(suf) and right(n,length(suf))=suf then core:=left(n,length(n)-length(suf));
+        if length(core)>=2 and exists(select 1 from chat_words where w=core and mode='a') then return true; end if; end if; end loop;
+  end if;
+  fl:=regexp_replace(n,'([a-z])\1+','\1','g');
+  return exists(select 1 from chat_words where mode='c' and (position(w in n)>0 or (w ~ '^[a-z]+$' and w !~ '(.)\1' and position(w in fl)>0))); end $$;
+-- a message → the same text with every blocked word replaced by stars (one per character); spaces and punctuation stay
+create or replace function kc_clean(p text) returns text language plpgsql stable security definer set search_path=public as $$
+declare m text[]; out text:=''; begin
+  if p is null then return null; end if;
+  for m in select regexp_matches(p,'([^[:space:].,!?؟،؛:;"''()<>_/|*~+=-]+)|([[:space:].,!?؟،؛:;"''()<>_/|*~+=-]+)','g') loop
+    if m[1] is not null then out:=out||case when kc_bad(m[1]) then repeat('*',char_length(m[1])) else m[1] end; else out:=out||m[2]; end if;
+  end loop; return out; end $$;
+revoke execute on function kc_bad(text), kc_clean(text) from public;
+grant execute on function kc_clean(text) to authenticated;
+-- ---------- blocking: hides a player's messages and invites from me only ----------
+create table if not exists player_blocks(uid uuid not null references auth.users on delete cascade, blocked uuid not null references auth.users on delete cascade,
+  created_at timestamptz not null default now(), primary key(uid,blocked));
+alter table player_blocks enable row level security;
+drop policy if exists pb_read on player_blocks; create policy pb_read on player_blocks for select to authenticated using (uid=auth.uid());
+drop policy if exists pb_ins on player_blocks; create policy pb_ins on player_blocks for insert to authenticated with check (uid=auth.uid() and blocked<>auth.uid());
+drop policy if exists pb_del on player_blocks; create policy pb_del on player_blocks for delete to authenticated using (uid=auth.uid());
+drop policy if exists m_read on messages; create policy m_read on messages for select to authenticated using (tribe_id=my_tribe()
+  and not exists(select 1 from player_blocks b where b.uid=auth.uid() and b.blocked=messages.uid));
+-- ---------- every chat message passes here: real name/avatar, length, word filter, at most 5 messages per 10 seconds ----------
+create index if not exists messages_uid_t on messages(uid, created_at desc);
+create or replace function kc_msg_guard() returns trigger language plpgsql security definer set search_path=public as $$ declare p profiles; begin
+  if (select count(*) from messages where uid=new.uid and created_at>now()-interval '10 seconds')>=5 then
+    raise exception 'rate' using errcode='P0001', hint='5 messages per 10 seconds'; end if;
+  select * into p from profiles where uid=new.uid; new.name:=p.name; new.av:=p.av; new.created_at:=now();
+  if new.type not in ('text','room','sys') then new.type:='text'; end if;
+  new.text:=left(new.text,300);
+  if new.type='text' then new.text:=kc_clean(new.text); end if;
+  return new; end $$;
+drop trigger if exists kc_msg_guard_t on messages; create trigger kc_msg_guard_t before insert on messages for each row execute function kc_msg_guard();
+-- ---------- reporting a player: kept with their latest messages as evidence (read in the Supabase dashboard) ----------
+create table if not exists player_reports(id bigserial primary key, reporter uuid not null, target uuid not null, reason text not null, note text, context text,
+  evidence jsonb, status text not null default 'open', created_at timestamptz not null default now());
+alter table player_reports enable row level security;   -- no policies: written only by kc_report_player
+create index if not exists player_reports_by on player_reports(reporter, created_at desc);
+create or replace function kc_report_player(p_target uuid, p_reason text, p_note text default null, p_context text default null) returns jsonb
+language plpgsql security definer set search_path=public as $$ declare me uuid:=auth.uid(); ev jsonb; begin
+  if me is null or not exists(select 1 from profiles where uid=me) then return jsonb_build_object('ok',false,'error','noprofile'); end if;
+  if p_target is null or p_target=me or not exists(select 1 from profiles where uid=p_target) then return jsonb_build_object('ok',false,'error','invalid'); end if;
+  if p_reason not in ('abuse','cheat','name','spam','other') then return jsonb_build_object('ok',false,'error','invalid'); end if;
+  if exists(select 1 from player_reports where reporter=me and target=p_target and created_at>now()-interval '1 day') then return jsonb_build_object('ok',false,'error','already'); end if;
+  if (select count(*) from player_reports where reporter=me and created_at>now()-interval '1 day')>=20 then return jsonb_build_object('ok',false,'error','limit'); end if;
+  select coalesce(jsonb_agg(jsonb_build_object('at',created_at,'type',type,'text',text,'tribe',tribe_id) order by created_at desc),'[]'::jsonb) into ev
+    from (select * from messages where uid=p_target order by created_at desc limit 20) x;
+  insert into player_reports(reporter,target,reason,note,context,evidence) values(me,p_target,p_reason,left(p_note,200),left(p_context,40),ev);
+  return jsonb_build_object('ok',true); end $$;
+revoke execute on function kc_report_player(uuid,text,text,text) from public;
+grant execute on function kc_report_player(uuid,text,text,text) to authenticated;
+-- ---------- tribes: the leader may change only the name, description, emblem and privacy; members, leader, XP and counts change only in functions ----------
+create or replace function lock_profile() returns trigger language plpgsql as $$ begin
+  if current_setting('kc.trusted',true) is distinct from '1' then
+    new.xp:=old.xp; new.rating:=old.rating; new.ranked_matches:=old.ranked_matches; new.ranked_wins:=old.ranked_wins; new.season_id:=old.season_id;
+    new.daily_xp:=old.daily_xp; new.daily_date:=old.daily_date; new.streak:=old.streak; new.last_play:=old.last_play; new.win_day:=old.win_day;
+    new.matches:=old.matches; new.wins:=old.wins; new.week_xp:=old.week_xp; new.week_start:=old.week_start; new.country:=old.country; new.country_changed:=old.country_changed;
+    new.arkan:=old.arkan; new.equipped:=old.equipped; new.tribe_id:=old.tribe_id; new.role:=old.role;
+  end if; return new; end $$;
+create or replace function lock_tribe() returns trigger language plpgsql as $$ begin
+  if current_setting('kc.trusted',true) is distinct from '1' then
+    new.id:=old.id; new.code:=old.code; new.leader:=old.leader; new.matches:=old.matches; new.wins:=old.wins; new.created_at:=old.created_at;
+    new.name:=trim(new.name); new.descr:=left(coalesce(new.descr,''),80);
+    if char_length(new.name) not between 3 and 20 or new.emblem not between 0 and 5 or new.privacy not in ('open','code') then raise exception 'invalid' using errcode='P0001'; end if;
+  end if; return new; end $$;
+drop trigger if exists lock_tribe_t on tribes; create trigger lock_tribe_t before update on tribes for each row execute function lock_tribe();
+drop policy if exists t_ins on tribes;   -- created only by kc_tribe_create
+drop policy if exists t_del on tribes;   -- removed only by kc_tribe_leave (last member)
+drop policy if exists t_upd on tribes; create policy t_upd on tribes for update to authenticated using (leader=auth.uid()) with check (leader=auth.uid());
+create or replace function kc_match_report(p_win boolean) returns void language plpgsql security definer as $$ begin perform set_config('kc.trusted','1',true);
+  update tribes set matches=matches+1, wins=wins+(case when p_win then 1 else 0 end) where id=my_tribe(); end $$;
+create or replace function kc_kick(target uuid) returns void language plpgsql security definer as $$ begin
+  if exists(select 1 from tribes where id=my_tribe() and leader=auth.uid()) and target<>auth.uid() then perform set_config('kc.trusted','1',true);
+    update profiles set tribe_id=null, role=null where uid=target and tribe_id=my_tribe(); end if; end $$;
+create or replace function kc_transfer(target uuid) returns void language plpgsql security definer as $$ begin
+  if exists(select 1 from tribes where id=my_tribe() and leader=auth.uid()) and exists(select 1 from profiles where uid=target and tribe_id=my_tribe()) then
+    perform set_config('kc.trusted','1',true);
+    update tribes set leader=target where id=my_tribe(); update profiles set role='member' where uid=auth.uid(); update profiles set role='leader' where uid=target; end if; end $$;
+create or replace function kc_tribe_create(p_name text, p_descr text, p_emblem int, p_privacy text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me profiles; t tribes; c text; i int:=0; begin
+  select * into me from profiles where uid=auth.uid(); if me.uid is null then return jsonb_build_object('error','noprofile'); end if;
+  if me.tribe_id is not null then return jsonb_build_object('error','member'); end if;
+  p_name:=trim(coalesce(p_name,'')); if char_length(p_name) not between 3 and 20 then return jsonb_build_object('error','invalid'); end if;
+  if exists(select 1 from tribes where lower(name)=lower(p_name)) then return jsonb_build_object('error','exists'); end if;
+  loop c:=(select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789',(1+floor(random()*32))::int,1),'') from generate_series(1,6));
+    exit when not exists(select 1 from tribes where code=c); i:=i+1; if i>20 then return jsonb_build_object('error','error'); end if; end loop;
+  perform set_config('kc.trusted','1',true);
+  insert into tribes(code,name,descr,emblem,privacy,leader) values(c,p_name,left(coalesce(p_descr,''),80),greatest(0,least(5,coalesce(p_emblem,0))),
+    case when p_privacy='code' then 'code' else 'open' end,me.uid) returning * into t;
+  update profiles set tribe_id=t.id, role='leader' where uid=me.uid;
+  return jsonb_build_object('tribe',to_jsonb(t)); end $$;
+create or replace function kc_tribe_join(p_id uuid, p_code text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me profiles; t tribes; begin
+  select * into me from profiles where uid=auth.uid(); if me.uid is null then return jsonb_build_object('error','noprofile'); end if;
+  if me.tribe_id is not null then return jsonb_build_object('error','member'); end if;
+  if coalesce(p_code,'')<>'' then select * into t from tribes where code=upper(trim(p_code)); else select * into t from tribes where id=p_id; end if;
+  if t.id is null then return jsonb_build_object('error','notfound'); end if;
+  if coalesce(p_code,'')='' and t.privacy='code' then return jsonb_build_object('error','forbidden'); end if;
+  if (select count(*) from profiles where tribe_id=t.id)>=50 then return jsonb_build_object('error','full'); end if;
+  perform set_config('kc.trusted','1',true);
+  update profiles set tribe_id=t.id, role='member' where uid=me.uid;
+  insert into messages(tribe_id,uid,type,text,data) values(t.id,me.uid,'sys','join',jsonb_build_object('name',me.name));
+  return jsonb_build_object('tribe',to_jsonb(t)); end $$;
+create or replace function kc_tribe_leave() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me profiles; t tribes; nl uuid; begin
+  select * into me from profiles where uid=auth.uid(); if me.tribe_id is null then return jsonb_build_object('ok',true); end if;
+  select * into t from tribes where id=me.tribe_id for update;
+  perform set_config('kc.trusted','1',true);
+  update profiles set tribe_id=null, role=null where uid=me.uid;
+  select uid into nl from profiles where tribe_id=t.id order by xp desc, uid limit 1;
+  if nl is null then delete from tribes where id=t.id;
+  elsif t.leader=me.uid then update tribes set leader=nl where id=t.id; update profiles set role=case when uid=nl then 'leader' else 'member' end where tribe_id=t.id; end if;
+  return jsonb_build_object('ok',true); end $$;
+revoke execute on function kc_tribe_create(text,text,int,text), kc_tribe_join(uuid,text), kc_tribe_leave() from public;
+grant execute on function kc_tribe_create(text,text,int,text), kc_tribe_join(uuid,text), kc_tribe_leave() to authenticated;

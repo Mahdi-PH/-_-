@@ -176,7 +176,7 @@ function tcRender(){const L=$('#tcList');const me=TR.me&&TR.me.uid;L.innerHTML=T
   if(m.type==='room'){const s=m.data.s||{};return'<div class="mg '+(mine?'me':'')+'"><div class="mh">'+avOf(m.av,18)+'<b>'+esc(m.name)+'</b><small>'+tm+'</small></div><div class="rcard"><b>'+t('chat_room')+'</b><span dir="ltr" class="rcode">'+esc(m.data.code)+'</span><small>👥 '+(s.players||'')+' · 🔁 '+(s.rounds||'')+'</small><button class="mini" data-rjoin="'+esc(m.data.code)+'" type="button">'+t('chat_in')+'</button></div></div>';}
   return'<div class="mg '+(mine?'me':'')+'"><div class="mh">'+avOf(m.av,18)+'<b>'+esc(m.name)+'</b><small>'+tm+'</small></div><p>'+esc(m.text)+'</p></div>';}).join(''):'<p class="tdemo">'+t('chat_empty')+'</p>';L.scrollTop=L.scrollHeight;}
 let _lastSend=0;const BAD=/(?:fuck|shit|bitch)/gi;
-$('#tcForm')&&0;document.addEventListener('submit',async e=>{if(e.target.id!=='tcForm')return;e.preventDefault();const v=$('#tcIn').value.trim();if(!v||!TR.tribe)return;if(Date.now()-_lastSend<700)return;_lastSend=Date.now();$('#tcIn').value='';try{await NB.msgSend(TR.tribe.id,{type:'text',text:v.replace(BAD,'***')});}catch(er){trErr(er);}});
+$('#tcForm')&&0;document.addEventListener('submit',async e=>{if(e.target.id!=='tcForm')return;e.preventDefault();const v=$('#tcIn').value.trim();if(!v||!TR.tribe)return;if(Date.now()-_lastSend<700)return;_lastSend=Date.now();$('#tcIn').value='';try{await NB.msgSend(TR.tribe.id,{type:'text',text:v});}catch(er){trErr(er);}});
 // hooks: init after the menu is shown; keep profile in sync
 const _rm=renderMenu;renderMenu=function(){_rm.apply(this,arguments);pgPaint();trInit().then(()=>trSyncProfile()).then(()=>pgRefresh());};
 

@@ -55,10 +55,8 @@ call ranked_poll POST /rest/v1/rpc/kc_ranked_poll '{}'
 call ranked_leave POST /rest/v1/rpc/kc_ranked_leave '{}'
 call season_hist GET "/rest/v1/season_history?uid=eq.$UID_&select=*"
 TC=$(tr -dc A-Z0-9 </dev/urandom | head -c6)
-call tribe_insert POST /rest/v1/tribes "{\"code\":\"$TC\",\"name\":\"اختبار $TC\",\"descr\":\"\",\"emblem\":0,\"privacy\":\"open\",\"leader\":\"$UID_\"}"
-TID=$(curl -s "$URL/rest/v1/tribes?code=eq.$TC&select=id" "${H[@]}" -H "Authorization: Bearer $TOK" | jq -r '.[0].id // empty')
-[ -n "$TID" ] && call profile_set_tribe PATCH "/rest/v1/profiles?uid=eq.$UID_" "{\"tribe_id\":\"$TID\",\"role\":\"leader\"}"
+call tribe_create POST /rest/v1/rpc/kc_tribe_create "{\"p_name\":\"اختبار $TC\",\"p_descr\":\"\",\"p_emblem\":0,\"p_privacy\":\"open\"}"
+TID=$(curl -s "$URL/rest/v1/tribes?leader=eq.$UID_&select=id" "${H[@]}" -H "Authorization: Bearer $TOK" | jq -r '.[0].id // empty')
 [ -n "$TID" ] && call msg_insert POST /rest/v1/messages "{\"tribe_id\":\"$TID\",\"uid\":\"$UID_\",\"name\":\"x\",\"av\":0,\"type\":\"text\",\"text\":\"probe\"}"
-[ -n "$TID" ] && call profile_leave PATCH "/rest/v1/profiles?uid=eq.$UID_" '{"tribe_id":null,"role":null}'
-[ -n "$TID" ] && call tribe_delete DELETE "/rest/v1/tribes?id=eq.$TID"
+[ -n "$TID" ] && call tribe_leave POST /rest/v1/rpc/kc_tribe_leave '{}'
 echo "=== done"
