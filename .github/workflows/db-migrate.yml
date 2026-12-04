@@ -37,7 +37,7 @@ jobs:
           psql "$DB" -tAc "select 'names with blocked words (left as they are): players '||(select count(*) from profiles where kc_name_bad(name) or kc_name_bad(username))||', tribes '||(select count(*) from tribes where kc_name_bad(name))"
       - name: Probe online features
         if: env.SKIP != '1'
-        run: sleep 5 && bash tests/online/api_probe.sh && bash tests/online/ranked_pair.sh && bash tests/online/account_probe.sh && bash tests/online/safety_probe.sh && bash tests/online/social_probe.sh
+        run: sleep 5 && bash tests/online/api_probe.sh && bash tests/online/ranked_pair.sh && bash tests/online/account_probe.sh && bash tests/online/safety_probe.sh && bash tests/online/social_probe.sh && bash tests/online/missions_probe.sh
       - name: Remove test accounts
         if: always() && env.SKIP != '1'
         run: |

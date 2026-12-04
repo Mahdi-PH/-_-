@@ -70,7 +70,7 @@ const PRG=(()=>{
  const seasonEnds=id=>S0+id*SLEN;
  const softReset=r=>Math.round(1000+(r-1000)*.5);
  const weekStart=ms=>{const d=new Date(ms==null?Date.now():ms);const day=(d.getUTCDay()+6)%7;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-day);};
- const dayKey=ms=>new Date(ms==null?Date.now():ms).toISOString().slice(0,10);
+ const dayKey=ms=>new Date((ms==null?Date.now():ms)+3*36e5).toISOString().slice(0,10);   // the game day: Baghdad (UTC+3, no daylight saving), same as kc_today()
  return{LV,XPC,step,CUM,level,TITLES,titleOf,REWARDS,ITEMS,TRACK,AV_ITEM,AV_HIDDEN,ownedOf,FREE,ownedAll,rewardState,rewardsBetween,matchXp,capDaily,kFor,expect,eloDeltas,applyElo,TIERS,tierOf,rankName,CAL,RK,mmWindow,matchmake,resolveRanked,seasonOf,seasonEnds,softReset,weekStart,dayKey,SLEN};
 })();
 const XPL={level:xp=>PRG.level(xp).level};

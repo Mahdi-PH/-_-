@@ -79,9 +79,12 @@ do $$ declare t text; begin foreach t in array array['profiles','tribes','messag
 create or replace function kc_level(p_xp int) returns int language plpgsql immutable as $$
 declare l int:=1; need int; rem int:=greatest(coalesce(p_xp,0),0); begin
   while l<100 loop need:=round(150*power(l,0.85)); exit when rem<need; rem:=rem-need; l:=l+1; end loop; return l; end $$;
-create or replace function kc_award_match(p_mode text, p_correct int, p_tiles int, p_place int, p_players int, p_won boolean, p_abandoned boolean default false) returns jsonb
+drop function if exists kc_award_match(text,int,int,int,int,boolean,boolean);
+-- p_ticket..p_cats (stage 6): a match ticket from kc_match_begin and what happened in the match; only a valid ticket moves missions, achievements and stats
+create or replace function kc_award_match(p_mode text, p_correct int, p_tiles int, p_place int, p_players int, p_won boolean, p_abandoned boolean default false,
+  p_ticket uuid default null, p_caps int default 0, p_duels int default 0, p_castle boolean default false, p_cats jsonb default null) returns jsonb
 language plpgsql security definer as $$
-declare me profiles; today date:=(now() at time zone 'utc')::date; wk date:=date_trunc('week', now() at time zone 'utc')::date;
+declare me profiles; today date:=kc_today(); wk date:=date_trunc('week', now() at time zone 'utc')::date;
   first boolean; st int; fw boolean; base int; mult numeric; total int; gain int; cnt int; nx int; dx int;
 begin
   select * into me from profiles where uid=auth.uid() for update;
@@ -103,6 +106,7 @@ begin
     matches=coalesce(matches,0)+1, wins=coalesce(wins,0)+(case when p_won then 1 else 0 end),
     week_xp=(case when week_start=wk then coalesce(week_xp,0) else 0 end)+gain, week_start=wk where uid=auth.uid() returning xp into nx;
   insert into xp_log(uid,amount,reason) values(auth.uid(),gain,p_mode);
+  perform kc_progress_report(p_ticket,p_mode,coalesce(p_won,false),p_correct,p_caps,p_duels,p_castle,p_cats,st);
   return jsonb_build_object('gain',gain,'total',total,'capped',gain<total,'xp',nx,'before',me.xp,'streak',st,'first',first,'fw',fw);
 end $$;
 
@@ -301,7 +305,8 @@ create table if not exists daily_claims(uid uuid primary key references profiles
 alter table daily_claims enable row level security; drop policy if exists dc_read on daily_claims; create policy dc_read on daily_claims for select to authenticated using (uid=auth.uid());
 grant select on arkan_tx, tool_uses, daily_claims to authenticated;
 create or replace function kc_tool_price(p_uses int) returns int language sql immutable as $$ select case when coalesce(p_uses,0)<=0 then 0 else (2^least(p_uses-1,30))::int end $$;
-create or replace function kc_today() returns date language sql stable as $$ select (now() at time zone 'utc')::date $$;
+-- the game day starts at midnight in Baghdad (daily gift, daily XP cap, streak, daily missions)
+create or replace function kc_today() returns date language sql stable as $$ select (now() at time zone 'Asia/Baghdad')::date $$;
 create or replace function kc_wallet() returns jsonb language plpgsql security definer set search_path=public as $$
 declare me uuid:=auth.uid(); bal int; d daily_claims; tools jsonb; nd int;
 begin
@@ -312,7 +317,7 @@ begin
   select * into d from daily_claims where uid=me; nd:=(coalesce(d.day,0)%7)+1;
   return jsonb_build_object('balance',bal,'tools',tools,'daily',jsonb_build_object('day',coalesce(d.day,0),'last',d.last_date,'today',kc_today(),
     'can',d.last_date is null or d.last_date<kc_today(),'next',nd,'reward',case when nd=7 then 3 else 1 end,
-    'reset_at',((kc_today()+1)::timestamp at time zone 'utc')),'now',now());
+    'reset_at',((kc_today()+1)::timestamp at time zone 'Asia/Baghdad')),'now',now());
 end $$;
 create or replace function kc_use_tool(p_tool text, p_ref uuid) returns jsonb language plpgsql security definer set search_path=public as $$
 declare me uuid:=auth.uid(); bal int; u int; price int; x arkan_tx;
@@ -345,7 +350,7 @@ begin
   insert into daily_claims(uid) values(me) on conflict do nothing;
   select * into d from daily_claims where uid=me for update;
   if d.last_date is not null and d.last_date>=kc_today() then
-    return jsonb_build_object('error','claimed','day',d.day,'reset_at',((kc_today()+1)::timestamp at time zone 'utc'));
+    return jsonb_build_object('error','claimed','day',d.day,'reset_at',((kc_today()+1)::timestamp at time zone 'Asia/Baghdad'));
   end if;
   nd:=(d.day%7)+1; rw:=case when nd=7 then 3 else 1 end;
   perform set_config('kc.trusted','1',true);
@@ -353,7 +358,7 @@ begin
   perform set_config('kc.trusted','',true);
   update daily_claims set day=nd, last_date=kc_today(), claims=claims+1 where uid=me;
   insert into arkan_tx(uid,delta,reason,ref,balance) values(me,rw,'daily',p_ref,bal+rw);
-  return jsonb_build_object('ok',true,'day',nd,'reward',rw,'balance',bal+rw,'next',(nd%7)+1,'reset_at',((kc_today()+1)::timestamp at time zone 'utc'));
+  return jsonb_build_object('ok',true,'day',nd,'reward',rw,'balance',bal+rw,'next',(nd%7)+1,'reset_at',((kc_today()+1)::timestamp at time zone 'Asia/Baghdad'));
 end $$;
 revoke execute on function kc_tool_price(int) from public; grant execute on function kc_tool_price(int) to authenticated;
 grant execute on function kc_wallet(), kc_use_tool(text,uuid), kc_claim_daily(uuid) to authenticated;
@@ -946,3 +951,176 @@ create or replace function kc_tribe_names_guard() returns trigger language plpgs
   return new; end $$;
 drop trigger if exists kc_tribe_names_t on tribes; create trigger kc_tribe_names_t before insert or update on tribes for each row execute function kc_tribe_names_guard();
 revoke execute on function kc_name_bad(text) from public;
+
+-- ===================== stage 6: missions, achievements, stats =====================
+-- Progress comes only from match reports that carry a valid server ticket (kc_match_begin): one use, a realistic length,
+-- friends/ranked tied to a room the player was really in, and at most 15 matches against the computer a day.
+create table if not exists match_tickets(id uuid primary key default gen_random_uuid(), uid uuid not null references profiles(uid) on delete cascade,
+  mode text not null, room_code text, created_at timestamptz not null default now(), used_at timestamptz);
+create unique index if not exists match_tickets_room on match_tickets(uid, room_code) where room_code is not null;
+create table if not exists player_stats(uid uuid primary key references profiles(uid) on delete cascade, cats jsonb not null default '{}', modes jsonb not null default '{}',
+  lands int not null default 0, duels int not null default 0, castles int not null default 0, best_streak int not null default 0, peak_rating int not null default 0,
+  ai_day date, ai_count int not null default 0);
+create table if not exists missions(uid uuid not null references profiles(uid) on delete cascade, period text not null check (period in ('d','w')), pstart date not null,
+  slot int not null, code text not null, cat text, target int not null, xp int not null, progress int not null default 0, claimed boolean not null default false, last_day date,
+  primary key(uid,period,pstart,slot));
+create table if not exists mission_bonus(uid uuid not null references profiles(uid) on delete cascade, pstart date not null, primary key(uid,pstart));
+create table if not exists achievement_claims(uid uuid not null references profiles(uid) on delete cascade, code text not null, tier int not null check (tier between 1 and 3),
+  claimed_at timestamptz not null default now(), primary key(uid,code,tier));
+alter table profiles add column if not exists badges text[] not null default '{}';
+alter table match_tickets enable row level security; alter table player_stats enable row level security; alter table missions enable row level security;
+alter table mission_bonus enable row level security; alter table achievement_claims enable row level security;   -- read through the functions below only
+-- badges are set only by kc_set_badges
+create or replace function lock_profile() returns trigger language plpgsql as $$ begin
+  if current_setting('kc.trusted',true) is distinct from '1' then
+    new.xp:=old.xp; new.rating:=old.rating; new.ranked_matches:=old.ranked_matches; new.ranked_wins:=old.ranked_wins; new.season_id:=old.season_id;
+    new.daily_xp:=old.daily_xp; new.daily_date:=old.daily_date; new.streak:=old.streak; new.last_play:=old.last_play; new.win_day:=old.win_day;
+    new.matches:=old.matches; new.wins:=old.wins; new.week_xp:=old.week_xp; new.week_start:=old.week_start; new.country:=old.country; new.country_changed:=old.country_changed;
+    new.arkan:=old.arkan; new.equipped:=old.equipped; new.tribe_id:=old.tribe_id; new.role:=old.role; new.badges:=old.badges;
+  end if; return new; end $$;
+-- the mission list: code, period, kind, target, XP, needs friends/ranked
+create or replace function kc_mission_defs() returns table(code text, period text, kind text, target int, xp int, social boolean) language sql immutable as $$ values
+  ('d_play','d','play',3,50,false),('d_win','d','win',2,80,false),('d_correct','d','correct',20,60,false),('d_lands','d','lands',10,60,false),
+  ('d_duel','d','duel',1,50,false),('d_friends','d','friends',1,60,true),('d_ranked','d','ranked',1,60,true),('d_cat','d','cat',5,50,false),
+  ('w_win','w','win',10,250,false),('w_correct','w','correct',120,200,false),('w_lands','w','lands',60,200,false),('w_castle','w','castle',2,250,false),
+  ('w_friends','w','friends',5,200,true),('w_rwin','w','rankwin',3,250,true),('w_duel','w','duel',5,200,false),('w_days','w','days',5,200,false) $$;
+-- weeks start on Saturday (Baghdad day)
+create or replace function kc_week_start() returns date language sql stable as $$ select kc_today()-((extract(dow from kc_today())::int+1)%7) $$;
+-- today's and this week's three missions (picked at random, at most one that needs friends or ranked)
+create or replace function kc_missions_ensure(me uuid) returns void language plpgsql security definer set search_path=public as $$
+declare p text; ps date; d record; n int; soc boolean; begin
+  foreach p in array array['d','w'] loop
+    ps:=case when p='d' then kc_today() else kc_week_start() end;
+    if exists(select 1 from missions where uid=me and period=p and pstart=ps) then continue; end if;
+    n:=0; soc:=false;
+    for d in select * from kc_mission_defs() x where x.period=p order by random() loop
+      if d.social and soc then continue; end if;
+      insert into missions(uid,period,pstart,slot,code,cat,target,xp) values(me,p,ps,n,d.code,
+        case when d.kind='cat' then (array['gen','sci','his','geo','rel','spo','art','tec','math','lang'])[1+floor(random()*10)::int] end,d.target,d.xp)
+        on conflict do nothing;
+      n:=n+1; soc:=soc or d.social; exit when n=3;
+    end loop;
+  end loop; end $$;
+create or replace function kc_missions() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); ws date; begin
+  if me is null or not exists(select 1 from profiles where uid=me) then return jsonb_build_object('error','noprofile'); end if;
+  perform kc_missions_ensure(me); ws:=kc_week_start();
+  return jsonb_build_object(
+    'day',(select jsonb_agg(jsonb_build_object('slot',slot,'code',code,'cat',cat,'target',target,'xp',xp,'progress',progress,'claimed',claimed) order by slot) from missions where uid=me and period='d' and pstart=kc_today()),
+    'week',(select jsonb_agg(jsonb_build_object('slot',slot,'code',code,'cat',cat,'target',target,'xp',xp,'progress',progress,'claimed',claimed) order by slot) from missions where uid=me and period='w' and pstart=ws),
+    'bonus',jsonb_build_object('arkan',2,'claimed',exists(select 1 from mission_bonus where uid=me and pstart=ws)),
+    'day_reset',((kc_today()+1)::timestamp at time zone 'Asia/Baghdad'),'week_reset',((ws+7)::timestamp at time zone 'Asia/Baghdad'),'now',now()); end $$;
+-- mission and achievement XP goes to the level only (not the daily cap, not the weekly ranking)
+create or replace function kc_give(me uuid, p_xp int, p_arkan int, p_reason text) returns void language plpgsql security definer set search_path=public as $$
+declare bal int; begin
+  perform set_config('kc.trusted','1',true);
+  update profiles set xp=xp+greatest(0,p_xp), arkan=arkan+greatest(0,p_arkan) where uid=me returning arkan into bal;
+  if p_xp>0 then insert into xp_log(uid,amount,reason) values(me,p_xp,p_reason); end if;
+  if p_arkan>0 then insert into arkan_tx(uid,delta,reason,ref,balance) values(me,p_arkan,p_reason,gen_random_uuid(),bal); end if; end $$;
+create or replace function kc_mission_claim(p_period text, p_slot int) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); m missions; begin
+  select * into m from missions where uid=me and period=p_period and slot=p_slot and pstart=(case when p_period='d' then kc_today() else kc_week_start() end) for update;
+  if m.uid is null then return jsonb_build_object('error','notfound'); end if;
+  if m.claimed then return jsonb_build_object('error','claimed'); end if;
+  if m.progress<m.target then return jsonb_build_object('error','notdone'); end if;
+  update missions set claimed=true where uid=me and period=m.period and pstart=m.pstart and slot=m.slot;
+  perform kc_give(me,m.xp,0,'mission');
+  return jsonb_build_object('ok',true,'xp',m.xp,'total',(select xp from profiles where uid=me)); end $$;
+create or replace function kc_mission_bonus() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); ws date:=kc_week_start(); n int; begin
+  select count(*) into n from missions where uid=me and period='w' and pstart=ws and claimed;
+  if n<3 then return jsonb_build_object('error','notdone'); end if;
+  insert into mission_bonus(uid,pstart) values(me,ws) on conflict do nothing; get diagnostics n=row_count;
+  if n=0 then return jsonb_build_object('error','claimed'); end if;
+  perform kc_give(me,0,2,'mission_week');
+  return jsonb_build_object('ok',true,'arkan',2,'balance',(select arkan from profiles where uid=me)); end $$;
+-- a match ticket: asked when the match starts
+create or replace function kc_match_begin(p_mode text, p_room text default null) returns uuid language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); r rooms; id uuid; begin
+  if me is null or not exists(select 1 from profiles where uid=me) then return null; end if;
+  p_mode:=case when p_mode in ('ai','friends','ranked') then p_mode else 'ai' end;
+  delete from match_tickets where uid=me and used_at is null and created_at<now()-interval '6 hours';
+  if p_mode='ai' then insert into match_tickets(uid,mode) values(me,'ai') returning match_tickets.id into id; return id; end if;
+  select * into r from rooms where code=p_room;
+  if r.code is null or not exists(select 1 from jsonb_array_elements(r.players) x where x->>'uid'=me::text)
+     or (p_mode='ranked')<>(coalesce(r.settings->>'ranked','false')='true') then return null; end if;
+  insert into match_tickets(uid,mode,room_code) values(me,p_mode,p_room) on conflict (uid,room_code) where room_code is not null do nothing returning match_tickets.id into id;
+  if id is null then select t.id into id from match_tickets t where t.uid=me and t.room_code=p_room and t.used_at is null; end if;
+  return id; end $$;
+-- called from kc_award_match: checks the ticket and the numbers, then moves missions and stats
+create or replace function kc_progress_report(p_ticket uuid, p_mode text, p_won boolean, p_correct int, p_caps int, p_duels int, p_castle boolean, p_cats jsonb, p_streak int)
+returns void language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); tk match_tickets; ps player_stats; k text; v jsonb; a int; c int; sumc int:=0; cats jsonb:='{}'; today date:=kc_today(); m missions; dlt int; begin
+  if p_ticket is null then return; end if;
+  select * into tk from match_tickets where id=p_ticket and uid=me and used_at is null and mode=p_mode for update;
+  if tk.id is null or tk.created_at>now()-interval '45 seconds' or tk.created_at<now()-interval '4 hours' then return; end if;
+  update match_tickets set used_at=now() where id=tk.id;
+  insert into player_stats(uid) values(me) on conflict do nothing;
+  select * into ps from player_stats where uid=me for update;
+  if p_mode='ai' then
+    if ps.ai_day is distinct from today then ps.ai_day:=today; ps.ai_count:=0; end if;
+    if ps.ai_count>=15 then update player_stats set ai_day=ps.ai_day, ai_count=ps.ai_count where uid=me; return; end if;
+    ps.ai_count:=ps.ai_count+1; end if;
+  p_correct:=greatest(0,least(coalesce(p_correct,0),80)); p_caps:=greatest(0,least(coalesce(p_caps,0),60)); p_duels:=greatest(0,least(coalesce(p_duels,0),p_caps));
+  -- answers per category: [asked, correct], correct never more than asked, all together never more than the match's correct answers
+  if jsonb_typeof(p_cats)='object' then
+    for k,v in select * from jsonb_each(p_cats) loop
+      if k not in ('gen','sci','his','geo','rel','spo','art','tec','math','lang') or jsonb_typeof(v)<>'array' then continue; end if;
+      a:=greatest(0,least(coalesce((v->>0)::int,0),40)); c:=greatest(0,least(coalesce((v->>1)::int,0),a)); sumc:=sumc+c; cats:=cats||jsonb_build_object(k,jsonb_build_array(a,c));
+    end loop;
+    if sumc>p_correct then cats:='{}'; end if;
+  end if;
+  select coalesce(jsonb_object_agg(x.key,jsonb_build_array(coalesce((ps.cats->x.key->>0)::int,0)+coalesce((cats->x.key->>0)::int,0),coalesce((ps.cats->x.key->>1)::int,0)+coalesce((cats->x.key->>1)::int,0))),'{}')
+    into ps.cats from (select jsonb_object_keys(ps.cats||cats) key) x;
+  ps.modes:=ps.modes||jsonb_build_object(p_mode,jsonb_build_array(coalesce((ps.modes->p_mode->>0)::int,0)+1,coalesce((ps.modes->p_mode->>1)::int,0)+(case when p_won then 1 else 0 end)));
+  update player_stats set cats=ps.cats, modes=ps.modes, lands=lands+p_caps, duels=duels+p_duels, castles=castles+(case when p_castle then 1 else 0 end),
+    best_streak=greatest(best_streak,coalesce(p_streak,0)), ai_day=ps.ai_day, ai_count=ps.ai_count where uid=me;
+  perform kc_missions_ensure(me);
+  for m in select * from missions where uid=me and not claimed and ((period='d' and pstart=today) or (period='w' and pstart=kc_week_start())) loop
+    dlt:=case (select kind from kc_mission_defs() d where d.code=m.code)
+      when 'play' then 1 when 'win' then (case when p_won then 1 else 0 end) when 'correct' then p_correct when 'lands' then p_caps when 'duel' then p_duels
+      when 'friends' then (case when p_mode='friends' then 1 else 0 end) when 'ranked' then (case when p_mode='ranked' then 1 else 0 end)
+      when 'rankwin' then (case when p_mode='ranked' and p_won then 1 else 0 end) when 'castle' then (case when p_castle then 1 else 0 end)
+      when 'cat' then coalesce((cats->m.cat->>1)::int,0) when 'days' then (case when m.last_day is distinct from today then 1 else 0 end) else 0 end;
+    if dlt>0 then update missions set progress=least(target,progress+dlt), last_day=today where uid=me and period=m.period and pstart=m.pstart and slot=m.slot; end if;
+  end loop; end $$;
+-- achievements: code → three thresholds (bronze, silver, gold)
+create or replace function kc_ach_defs() returns table(code text, t1 int, t2 int, t3 int) language sql immutable as $$ values
+  ('victor',10,50,200),('castle',1,10,50),('conqueror',100,500,2000),('scholar',100,300,1000),('duelist',10,50,200),('companion',5,25,100),('persistent',3,7,30),('ranked',1,2,3) $$;
+create or replace function kc_ach_values(me uuid) returns jsonb language plpgsql security definer set search_path=public as $$
+declare p profiles; ps player_stats; pk int; begin
+  select * into p from profiles where uid=me; insert into player_stats(uid) values(me) on conflict do nothing; select * into ps from player_stats where uid=me;
+  pk:=greatest(ps.peak_rating,case when coalesce(p.ranked_matches,0)>=10 then coalesce(p.rating,0) else 0 end);
+  if pk>ps.peak_rating then update player_stats set peak_rating=pk where uid=me; end if;
+  return jsonb_build_object('victor',coalesce(p.wins,0),'castle',ps.castles,'conqueror',ps.lands,
+    'scholar',coalesce((select max((v->>1)::int) from jsonb_each(ps.cats) x(k,v)),0),'duelist',ps.duels,'companion',coalesce((ps.modes->'friends'->>0)::int,0),
+    'persistent',greatest(ps.best_streak,coalesce(p.streak,0)),'ranked',case when pk>=1900 then 3 when pk>=1300 then 2 when pk>=1000 then 1 else 0 end); end $$;
+create or replace function kc_achievements() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); vals jsonb; begin
+  if me is null or not exists(select 1 from profiles where uid=me) then return jsonb_build_object('error','noprofile'); end if;
+  vals:=kc_ach_values(me);
+  return jsonb_build_object('list',(select jsonb_agg(jsonb_build_object('code',d.code,'value',(vals->>d.code)::int,'tiers',jsonb_build_array(d.t1,d.t2,d.t3),
+      'claimed',coalesce((select jsonb_agg(tier order by tier) from achievement_claims c where c.uid=me and c.code=d.code),'[]'::jsonb))) from kc_ach_defs() d),
+    'badges',to_jsonb((select badges from profiles where uid=me))); end $$;
+create or replace function kc_achievement_claim(p_code text, p_tier int) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); d record; v int; n int; begin
+  select * into d from kc_ach_defs() x where x.code=p_code; if d.code is null or p_tier not between 1 and 3 then return jsonb_build_object('error','invalid'); end if;
+  v:=(kc_ach_values(me)->>p_code)::int;
+  if v<(array[d.t1,d.t2,d.t3])[p_tier] then return jsonb_build_object('error','notdone'); end if;
+  insert into achievement_claims(uid,code,tier) values(me,p_code,p_tier) on conflict do nothing; get diagnostics n=row_count;
+  if n=0 then return jsonb_build_object('error','claimed'); end if;
+  perform kc_give(me,(array[100,250,500])[p_tier],(array[0,1,2])[p_tier],'achievement');
+  return jsonb_build_object('ok',true,'xp',(array[100,250,500])[p_tier],'arkan',(array[0,1,2])[p_tier]); end $$;
+create or replace function kc_set_badges(p_codes text[]) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); c text; out text[]:='{}'; begin
+  foreach c in array coalesce(p_codes,'{}') loop
+    if array_length(out,1)>=3 then exit; end if;
+    if exists(select 1 from achievement_claims where uid=me and code=c) and not c=any(out) then out:=out||c; end if;
+  end loop;
+  perform set_config('kc.trusted','1',true); update profiles set badges=out where uid=me;
+  return jsonb_build_object('ok',true,'badges',to_jsonb(out)); end $$;
+create or replace function kc_stats() returns jsonb language sql stable security definer set search_path=public as $$
+  select coalesce((select jsonb_build_object('cats',cats,'modes',modes) from player_stats where uid=auth.uid()),jsonb_build_object('cats','{}'::jsonb,'modes','{}'::jsonb)) $$;
+revoke execute on function kc_missions_ensure(uuid), kc_give(uuid,int,int,text), kc_progress_report(uuid,text,boolean,int,int,int,boolean,jsonb,int), kc_ach_values(uuid) from public;
+grant execute on function kc_missions(), kc_mission_claim(text,int), kc_mission_bonus(), kc_match_begin(text,text), kc_achievements(), kc_achievement_claim(text,int),
+  kc_set_badges(text[]), kc_stats() to authenticated;

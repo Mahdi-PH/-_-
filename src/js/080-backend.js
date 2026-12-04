@@ -25,6 +25,15 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
    const c=[...r].map(x=>a[x%31]).join('');d.recovery=d.recovery||{};d.recovery[uid]=await kcPwHash('rc|'+uid,c);put(d);return{ok:true,code:'KC-'+c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8)};},
   async recoveryState(){const d=db();return{has:!!(d.recovery&&d.recovery[uid])};},
   // question reports (mirror of kc_report_question / kc_hidden_questions; on one device there is one reporter, so nothing gets hidden here)
+  // missions, achievements, stats: local mirror of the stage-6 server functions (logic in M6L, 0903-missions.js)
+  async matchBegin(mode,room){const d=db();need(d);return M6L.begin(d,uid,mode,room,put);},
+  async missions(){const d=db(),u=need(d);const r=M6L.list(d,u);put(d);return r;},
+  async missionClaim(p,slot){const d=db(),u=need(d);const r=M6L.claim(d,u,p,slot);put(d);return r;},
+  async missionBonus(){const d=db(),u=need(d);const r=M6L.bonus(u);put(d);return r;},
+  async achievements(){const d=db(),u=need(d);return M6L.ach(u);},
+  async achievementClaim(code,tier){const d=db(),u=need(d);const r=M6L.achClaim(u,code,tier);put(d);return r;},
+  async setBadges(codes){const d=db(),u=need(d);const r=M6L.badges(u,codes);put(d);return r;},
+  async stats(){const d=db(),u=need(d);const s=u.st6||{};return{cats:s.cats||{},modes:s.modes||{}};},
   // friends, direct room invites and rematch (server: kc_friends, kc_friend_*, kc_room_invite(s), kc_room_rematch)
   _bl(d,a,b){const x=d.users[a]||{},y=d.users[b]||{};return(x.blocks||[]).includes(b)||(y.blocks||[]).includes(a);},
   _soc(...u){u.forEach(x=>emit('social:'+x,1));},
@@ -122,6 +131,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
    const gain=PRG.capDaily(u.dailyXp,total);if(a.mode==='friends'&&gain>0)u.fLog.push(Date.now());
    u.xp=before+gain;u.dailyXp=(u.dailyXp||0)+gain;u.streak=st;u.lastPlay=today;if(fw)u.winDay=today;u.matches=(u.matches||0)+1;if(a.won)u.wins=(u.wins||0)+1;
    const wk=PRG.dayKey(PRG.weekStart());if(u.weekStart!==wk){u.weekStart=wk;u.weekXp=0;}u.weekXp=(u.weekXp||0)+gain;
+   if(typeof M6L!=='undefined')M6L.report(d,u,a,st);
    put(d);if(u.tribeId)emit('tribe:'+u.tribeId,0);return{gain,total,capped:gain<total,xp:u.xp,before,streak:st,first,fw};},
   // ---- ranked (local demo: same rules as the server functions, shared PRG logic) ----
   _sync(u){const cur=PRG.seasonOf();if(u.season==null)u.season=cur;if(u.season<cur){(u.seasons=u.seasons||[]).push({season:u.season,final:u.rating==null?1000:u.rating,tier:PRG.tierOf(u.rating==null?1000:u.rating).tier,matches:u.rankedMatches||0});u.rating=Math.round(1000+((u.rating==null?1000:u.rating)-1000)*Math.pow(.5,cur-u.season));u.season=cur;}},
@@ -154,7 +164,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   // ---- ARKAN (local demo mirror of kc_wallet / kc_use_tool / kc_claim_daily; UTC calendar day like the server) ----
   _ak(u){u.arkan=u.arkan|0;u.tools=u.tools||{};u.daily=u.daily||{day:0,last:null};u.atx=u.atx||{};return u;},
   _akW(u){const today=PRG.dayKey(),dl=u.daily,nd=(dl.day%7)+1,tools={};['fifty','time','skip'].forEach(k=>{const n=u.tools[k]|0;tools[k]={uses:n,price:ARKP.price(n)};});
-   return{balance:u.arkan,tools,daily:{day:dl.day,last:dl.last,today,can:!dl.last||dl.last<today,next:nd,reward:ARKP.daily(nd),reset_at:new Date(Date.parse(today+'T00:00:00Z')+864e5).toISOString()},now:new Date().toISOString()};},
+   return{balance:u.arkan,tools,daily:{day:dl.day,last:dl.last,today,can:!dl.last||dl.last<today,next:nd,reward:ARKP.daily(nd),reset_at:new Date(Date.parse(today+'T00:00:00+03:00')+864e5).toISOString()},now:new Date().toISOString()};},
   async wallet(){const d=db(),u=this._ak(need(d));put(d);return this._akW(u);},
   async useTool(tool,ref,match,expect){const d=db(),u=this._ak(need(d));if(!['fifty','time','skip'].includes(tool)||!ref||!match)return{error:'invalid'};u.tm=u.tm||{};const mk=match+':'+tool;
    const x=u.atx[ref];if(x){const n=u.tm[x.mk]|0;return{ok:true,replay:true,tool:x.tool,cost:-x.delta,balance:u.arkan,uses:n,next:ARKP.price(n)};}
@@ -204,6 +214,15 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
    const p=await Q(sb.from('profiles').select('uid,name,username').in('uid',ids));return ids.map(b=>{const x=p.find(y=>y.uid===b)||{};return{uid:b,name:x.name||'',username:x.username||''};});},
   async block(target){const r=await sb.from('player_blocks').insert({uid,blocked:target});if(r.error&&!/duplicate|unique/i.test(r.error.message||''))throw BErr('error');},
   async unblock(target){await Q(sb.from('player_blocks').delete().eq('uid',uid).eq('blocked',target));},
+  // missions, achievements, stats (stage 6)
+  async matchBegin(mode,room){return Q(sb.rpc('kc_match_begin',{p_mode:mode,p_room:room||null}));},
+  async missions(){const r=await Q(sb.rpc('kc_missions'));if(r&&r.error)throw BErr(r.error);return r;},
+  async missionClaim(p,slot){return Q(sb.rpc('kc_mission_claim',{p_period:p,p_slot:slot}));},
+  async missionBonus(){return Q(sb.rpc('kc_mission_bonus'));},
+  async achievements(){const r=await Q(sb.rpc('kc_achievements'));if(r&&r.error)throw BErr(r.error);return r;},
+  async achievementClaim(code,tier){return Q(sb.rpc('kc_achievement_claim',{p_code:code,p_tier:tier}));},
+  async setBadges(codes){return Q(sb.rpc('kc_set_badges',{p_codes:codes}));},
+  async stats(){return Q(sb.rpc('kc_stats'));},
   async friends(){const l=await Q(sb.rpc('kc_friends'));return(l||[]).map(x=>Object.assign({},x,{at:x.at?Date.parse(x.at):0}));},
   async friendRequest(name){const r=await Q(sb.rpc('kc_friend_request',{p_username:String(name||'').trim()}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
   async friendRespond(from,ok){const r=await Q(sb.rpc('kc_friend_respond',{p_from:from,p_accept:!!ok}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
@@ -260,7 +279,8 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   roomsSub(tid,f){const c=chan('rms'+tid+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'tribe_id=eq.'+tid},()=>f()).subscribe();return un(c);},
   _g:{},gameSend(code,m){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});c.subscribe();}c.send({type:'broadcast',event:'g',payload:m});},
   gameSub(code,f){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});}c.on('broadcast',{event:'g'},e=>f(e.payload));if(c.state!=='joined'&&c.state!=='joining')c.subscribe();return()=>{try{sb.removeChannel(c);}catch(e){}delete this._g[code];};},
-  async awardMatch(a){const r=await Q(sb.rpc('kc_award_match',{p_mode:a.mode,p_correct:a.correct|0,p_tiles:a.tiles|0,p_place:a.place|0,p_players:a.players|0,p_won:!!a.won,p_abandoned:!!a.abandoned}));if(r&&r.error)throw BErr(r.error);return r;},
+  async awardMatch(a){const x={p_mode:a.mode,p_correct:a.correct|0,p_tiles:a.tiles|0,p_place:a.place|0,p_players:a.players|0,p_won:!!a.won,p_abandoned:!!a.abandoned};
+   if(a.ticket)Object.assign(x,{p_ticket:a.ticket,p_caps:a.caps|0,p_duels:a.duels|0,p_castle:!!a.castle,p_cats:a.cats||{}});const r=await Q(sb.rpc('kc_award_match',x));if(r&&r.error)throw BErr(r.error);return r;},
   async rankedJoin(){const r=await Q(sb.rpc('kc_ranked_join'));if(r&&r.error){const e=BErr(r.error);e.detail='ranked: '+r.error;throw e;}return r;},
   async rankedLeave(){await sb.rpc('kc_ranked_leave');},
   async rankedPoll(){const r=await Q(sb.rpc('kc_ranked_poll'));if(r&&r.room)r.room=rr(r.room);return r;},
