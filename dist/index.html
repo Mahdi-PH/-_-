@@ -3240,6 +3240,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async reportQuestion(r){if(!uid)throw BErr('noprofile');if(!['wrong','unclear','typo','other'].includes(r.reason)||!r.q)return{ok:false,error:'invalid'};const d=db();d.reports=d.reports||[];const day=Date.now()-864e5;
    if(d.reports.filter(x=>x.uid===uid&&x.at>day).length>=20)return{ok:false,error:'limit'};if(d.reports.some(x=>x.uid===uid&&x.q===r.q))return{ok:false,error:'already'};
    d.reports.push({q:r.q,cat:r.cat,diff:r.diff,answer:r.answer,reason:r.reason,note:r.note||'',uid,at:Date.now()});put(d);return{ok:true};},
+  async questionFixes(){return (db().qfix||[]).slice();},
   async hiddenQuestions(){const d=db(),n={};(d.reports||[]).forEach(x=>{(n[x.q]=n[x.q]||new Set()).add(x.uid);});return Object.keys(n).filter(q=>n[q].size>=3);},
   async recover(un,code,pw){if(!pw||pw.length<6||pw.length>72)return{ok:false,error:'weak'};un=String(un||'').trim().toLowerCase();const c=kcRecNorm(code);
    if(!/^[a-z][a-z0-9_]{2,15}$/.test(un)||c.length!==12)return{ok:false,error:'invalid'};const d=db();d.recFails=d.recFails||{};const f=d.recFails[un],now=Date.now();
@@ -3408,7 +3409,8 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   socialSub(f){const c=chan('soc'+uid+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'friend_requests',filter:'to_uid=eq.'+uid},()=>f())
    .on('postgres_changes',{event:'*',schema:'public',table:'friends',filter:'uid=eq.'+uid},()=>f()).on('postgres_changes',{event:'*',schema:'public',table:'room_invites',filter:'uid=eq.'+uid},()=>f()).subscribe();return un(c);},
   async reportPlayer(r){return Q(sb.rpc('kc_report_player',{p_target:r.target,p_reason:r.reason,p_note:r.note||null,p_context:r.context||null}));},
-  async reportQuestion(r){return Q(sb.rpc('kc_report_question',{p_q:r.q,p_cat:r.cat,p_diff:r.diff,p_answer:r.answer,p_reason:r.reason,p_note:r.note||null}));},
+  async reportQuestion(r){return Q(sb.rpc('kc_report_question',{p_q:r.q,p_cat:r.cat,p_diff:r.diff,p_answer:r.answer,p_reason:r.reason,p_note:r.note||null,p_opts:Array.isArray(r.opts)?r.opts.slice(0,4):null}));},
+  async questionFixes(){await this.client();return (await Q(sb.rpc('kc_question_fixes')))||[];},
   async hiddenQuestions(){await this.client();return (await Q(sb.rpc('kc_hidden_questions')))||[];},
   // works signed out (role anon): the client is created on demand
   async recover(u,code,pw){await this.client();return Q(sb.rpc('kc_recover',{p_username:u,p_code:code,p_new:pw}));},
@@ -3454,7 +3456,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   _g:{},gameSend(code,m){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});c.subscribe();}c.send({type:'broadcast',event:'g',payload:m});},
   gameSub(code,f){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});}c.on('broadcast',{event:'g'},e=>f(e.payload));if(c.state!=='joined'&&c.state!=='joining')c.subscribe();return()=>{try{sb.removeChannel(c);}catch(e){}delete this._g[code];};},
   async awardMatch(a){const x={p_mode:a.mode,p_correct:a.correct|0,p_tiles:a.tiles|0,p_place:a.place|0,p_players:a.players|0,p_won:!!a.won,p_abandoned:!!a.abandoned};
-   if(a.ticket)Object.assign(x,{p_ticket:a.ticket,p_caps:a.caps|0,p_duels:a.duels|0,p_castle:!!a.castle,p_cats:a.cats||{}});const r=await Q(sb.rpc('kc_award_match',x));if(r&&r.error)throw BErr(r.error);return r;},
+   if(a.ticket)Object.assign(x,{p_ticket:a.ticket,p_caps:a.caps|0,p_duels:a.duels|0,p_castle:!!a.castle,p_cats:a.cats||{}},Array.isArray(a.qs)&&a.qs.length?{p_qs:a.qs.slice(0,60)}:{});const r=await Q(sb.rpc('kc_award_match',x));if(r&&r.error)throw BErr(r.error);return r;},
   async rankedJoin(){const r=await Q(sb.rpc('kc_ranked_join'));if(r&&r.error){const e=BErr(r.error);e.detail='ranked: '+r.error;throw e;}return r;},
   async rankedLeave(){await sb.rpc('kc_ranked_leave');},
   async rankedPoll(){const r=await Q(sb.rpc('kc_ranked_poll'));if(r&&r.room)r.room=rr(r.room);return r;},
@@ -4773,7 +4775,7 @@ function qrOpen(){const q=QR.cur;if(!q)return;if(QR.sent.has(q.q)){toast(t('qr_a
  p.hidden=false;$('#qrDim').hidden=false;}
 function qrClose(){const p=$('#qrPop');if(p)p.hidden=true;const d=$('#qrDim');if(d)d.hidden=true;}
 async function qrSend(){const q=QR.cur,b=$('#qrSend');if(!q||!QR.reason){toast(t('qr_pick'),1200);return;}b.disabled=true;
- const r={q:q.q,cat:q.cat,diff:q.diff,answer:(q.opts||[])[q.ans],reason:QR.reason,note:($('#qrNote').value||'').trim()};
+ const r={q:q.q,cat:q.cat,diff:q.diff,answer:(q.opts||[])[q.ans],opts:(q.opts||[]).slice(0,4),reason:QR.reason,note:($('#qrNote').value||'').trim()};
  let res=null;try{await trInit();res=await (TR.off?LocalBackend:NB).reportQuestion(r);}catch(e){}
  if(res&&(res.ok||res.error==='already')){QR.sent.add(q.q);qrClose();const f=$('#qFlag');if(f)f.classList.add('done');toast(t(res.ok?'qr_thanks':'qr_already'),1600);if(res.ok)SND.play('claim');return;}
  b.disabled=false;toast(t(res&&res.error==='limit'?'qr_limit':'qr_fail'),1800);}
@@ -5520,13 +5522,13 @@ async function m6Stats(){const P=$('#pfSt');if(!M6.s){P.innerHTML='<div class="r
    trInit().then(()=>NB.matchBegin(mode,room)).then(id=>{g.m6.ticket=id||null;}).catch(()=>{});}
   return r;};
  const _ask=ask;ask=function(q,o){if(!G||!G.m6||!q)return _ask.apply(this,arguments);const g=G,af=o&&o.afterAnswer;
-  const o2=Object.assign({},o,{afterAnswer:r=>{const c=q.cat;if(c&&M6_CATS.includes(c)){const v=g.m6.cats[c]=g.m6.cats[c]||[0,0];v[0]++;if(r&&r.correct)v[1]++;}return af?af(r):[];}});
+  const o2=Object.assign({},o,{afterAnswer:r=>{const c=q.cat;if(c&&M6_CATS.includes(c)){const v=g.m6.cats[c]=g.m6.cats[c]||[0,0];v[0]++;if(r&&r.correct)v[1]++;}const qs=g.m6.qs=g.m6.qs||[];if(qs.length<60&&q.q)qs.push([String(q.q).slice(0,300),r&&r.correct?1:0,c||'']);return af?af(r):[];}});
   return _ask.call(this,q,o2);};
  const _aa=applyAct;applyAct=async function(a){const r=await _aa.apply(this,arguments);if(G&&G.m6&&a&&a.p===0&&a.ok){
    if(a.kind==='claim')G.m6.caps++;else if(a.kind==='attack'){G.m6.caps++;G.m6.duels++;}else if(a.kind==='challenge'){G.m6.caps++;G.m6.castle=true;}}return r;};
  // both stores: a match may end while the server is out of reach (then the local store is used and the server ticket is simply not found)
  [NB,LocalBackend].filter((b,i,A)=>A.indexOf(b)===i).forEach(B=>{const _aw=B.awardMatch.bind(B);B.awardMatch=async function(a){
-  if(a&&!a.abandoned&&G&&G.m6&&G.m6.ticket)a=Object.assign({},a,{ticket:G.m6.ticket,caps:G.m6.caps,duels:G.m6.duels,castle:G.m6.castle,cats:G.m6.cats});
+  if(a&&!a.abandoned&&G&&G.m6&&G.m6.ticket)a=Object.assign({},a,{ticket:G.m6.ticket,caps:G.m6.caps,duels:G.m6.duels,castle:G.m6.castle,cats:G.m6.cats,qs:G.m6.qs||[]});
   const r=await _aw(a);M6.s=null;setTimeout(()=>m6Load(true),600);return r;};});
  // UI events
  document.addEventListener('click',e=>{const x=e.target;
@@ -5603,6 +5605,26 @@ function pnMuteBox(){const i=$('#tcIn'),s=$('#tcSend');if(!i)return;const m=PN.m
  const _to=tcOpen;tcOpen=function(){const r=_to.apply(this,arguments);pnMuteBox();pnLoad();return r;};
  // a modal hidden by another screen's "close all" comes back while the ban lasts
  setInterval(()=>{if(PN.ban&&$('#pnBan').hidden)pnApply();if(PN.mute&&Date.parse(PN.mute.until)<=Date.now()){PN.mute=null;pnMuteBox();}},3000);
+})();
+
+// ---- Question fixes from the admin page: a fixed question is asked with its corrected text and answers, a deleted one is never asked.
+// The list comes with the hidden questions at each match start and is kept on this device for offline play. ----
+const QF={map:new Map(),key:'kc-qfix'};
+function qfSet(list){QF.map=new Map();(list||[]).forEach(f=>{if(f&&f.q)QF.map.set(f.q,f);});}
+try{qfSet(JSON.parse(localStorage.getItem(QF.key)||'[]'));}catch(e){}
+async function qfLoad(){try{await trInit();const l=await (TR.off?LocalBackend:NB).questionFixes();if(Array.isArray(l)){qfSet(l);try{localStorage.setItem(QF.key,JSON.stringify(l));}catch(e){}}}catch(e){}qfHide();}
+// deleted questions join the hidden ones, so the bank never offers them
+function qfHide(){if(typeof QR==='undefined')return;QF.map.forEach(f=>{if(f.del)QR.hidden.add(f.q);});}
+function qfApply(q,f){const old=q.opts||[],right=f.a,oldRight=old[q.ans];
+ const wrongs=Array.isArray(f.w)&&f.w.length===3?f.w:(old.includes(right)?old.filter(x=>x!==right):old.filter(x=>x!==oldRight));
+ const m=mk(q.cat,q.diff,f.nq||q.q,right,wrongs);return Object.assign({},q,{q:m.q,opts:m.opts,ans:m.ans,fixed:true});}
+(function(){
+ const _pq=pickQ;pickQ=function(){for(let n=0;n<8;n++){let q=_pq.apply(this,arguments),seen=new Set();
+   while(q&&QF.map.has(q.q)&&!seen.has(q.q)){const f=QF.map.get(q.q);seen.add(q.q);if(f.del){q=null;break;}q=qfApply(q,f);}
+   if(q)return q;}
+  return genMath(arguments[0]);};
+ const _qh=qrLoadHidden;qrLoadHidden=async function(){await Promise.all([_qh.apply(this,arguments),qfLoad()]);qfHide();};
+ qfLoad();
 })();
 
 </script>

@@ -17,13 +17,13 @@ const R=[{id:1,target:'u1',reporter:'علي',reporter_user:'ali',reason:'abuse',
  {id:3,target:'u2',reporter:'سجاد',reporter_user:'sajjad',reason:'name',note:'',context:'room',status:'open',at:H(-3),evidence:[]},
  {id:4,target:'u3',reporter:'حسن',reporter_user:'hasan',reason:'cheat',note:'يجاوب بسرعة خيالية',context:'game',status:'open',at:H(-5),evidence:[]},
  {id:5,target:'me',reporter:'x',reporter_user:'x',reason:'other',note:'',context:'chat',status:'open',at:H(-9),evidence:[]}];
-const PEN=[],LOG=[],ARK={};let pid=10,logged=false;
+const PEN=[],LOG=[],ARK={};const QREP=[{q:'ما عاصمة أستراليا؟',cat:'geo',diff:1,answer:'سيدني',opts:['سيدني','كانبرا','ملبورن','بيرث'],players:3,reasons:['wrong'],notes:[{n:'العاصمة كانبرا مو سيدني',at:H(-2)}],hidden:true,asked:412,right:156,last:H(-1)},{q:'من كتب «الأيام»؟',cat:'art',diff:2,answer:'طه حسين',opts:null,players:1,reasons:['typo'],notes:[],hidden:false,asked:null,right:null,last:H(-3)}];QREP.forEach(x=>x.qh='h'+x.q.length);const QFIX=[];const WORDS=[{w:'غبي',mode:'a',admin:false},{w:'كلب',mode:'a',admin:false}],WOFF=[];const TRB=[{id:'t1',code:'AB12CD',name:'الحراس',descr:'وصف عادي',privacy:'open',members:12,leader:'علي',leader_user:'ali.kk',matches:40,wins:22,created:H(-500),bad:false,last_msg:H(-1),reports:2},{id:'t2',code:'ZX99QQ',name:'قبيلة مسيئة',descr:'',privacy:'open',members:3,leader:'ابو حيدر',leader_user:'abu_haider',matches:2,wins:0,created:H(-50),bad:true,last_msg:null,reports:0}];let pid=10,logged=false;
 const M=window.__adminMock={calls:[],
  async login(u,pw){if(pw!=='secret12')throw Object.assign(new Error('bad'),{status:400});logged=u;},
  async rpc(fn,a){M.calls.push(fn);if(!logged)throw Object.assign(new Error('nosession'),{code:'nosession'});
   const act=u=>PEN.filter(x=>x.uid===u&&!x.lifted&&(x.kind==='ban'||x.kind==='mute')&&(x.until==null||Date.parse(x.until)>Date.now()));
   const banU=u=>{const b=act(u).filter(x=>x.kind==='ban');return b.length?(b.some(x=>!x.until)?'infinity':b[0].until):null},muteU=u=>{const m=act(u).filter(x=>x.kind==='mute');return m.length?m[0].until:null};
-  if(fn==='kc_admin_me')return logged==='player'?{admin:false}:{admin:true,role:'owner',name:'مهدي',username:'mahdi',open_reports:new Set(R.filter(r=>r.status==='open').map(r=>r.target)).size,active_penalties:PEN.filter(x=>act(x.uid).includes(x)).length};
+  if(fn==='kc_admin_me')return logged==='player'?{admin:false}:{admin:true,role:'owner',name:'مهدي',username:'mahdi',open_reports:new Set(R.filter(r=>r.status==='open').map(r=>r.target)).size,open_questions:QREP.length,active_penalties:PEN.filter(x=>act(x.uid).includes(x)).length};
   if(fn==='kc_admin_reports'){const f=r=>a.p_status==='done'?r.status!=='open':a.p_status==='all'?true:r.status==='open';const g={};R.filter(f).forEach(r=>{(g[r.target]=g[r.target]||[]).push(r);});
    return Object.entries(g).map(([t,L])=>({target:t,username:P[t].username,name:P[t].name,tribe:P[t].tribe,reports:L.length,reporters:new Set(L.map(r=>r.reporter)).size,reasons:[...new Set(L.map(r=>r.reason))],
     last:L.map(r=>r.at).sort().pop(),resolution:L.map(r=>r.resolution).filter(Boolean).pop()||null,ban:banU(t),mute:muteU(t)})).sort((x,y)=>y.last.localeCompare(x.last));}
@@ -39,6 +39,18 @@ const M=window.__adminMock={calls:[],
   if(fn==='kc_admin_lift'){const x=PEN.find(y=>y.id===a.p_id);x.lifted=H(0);LOG.unshift({id:LOG.length+1,at:H(0),admin:'مهدي',action:'lift',target:P[x.uid].username,reason:'',data:{}});return{ok:true};}
   if(fn==='kc_admin_penalties')return PEN.filter(x=>act(x.uid).includes(x)).map(x=>Object.assign({username:P[x.uid].username,name:P[x.uid].name},x));
   if(fn==='kc_admin_log')return LOG.filter(x=>x.action);
+  if(fn==='kc_admin_questions'){if(a.p_view==='fixes')return QFIX.slice();if(a.p_view==='hard')return[{qh:'hz',q:'كم عدد عظام جسم الإنسان البالغ؟',cat:'sci',asked:240,correct:31,fixed:false}];return QREP.slice();}
+  if(fn==='kc_admin_qfix'){M.lastQ=a;const i=QREP.findIndex(x=>x.q===a.p_q);if(a.p_action==='fix'){if(!String(a.p_answer||'').trim())return{ok:false,error:'answer'};QFIX.push({qh:'f'+QFIX.length,q:a.p_q,nq:a.p_new_q===a.p_q?null:a.p_new_q,a:a.p_answer,w:a.p_wrongs,del:false,at:H(0),by:'مهدي'});}
+   if(a.p_action==='delete')QFIX.push({qh:'f'+QFIX.length,q:a.p_q,del:true,at:H(0),by:'مهدي'});if(a.p_action==='unfix')QFIX.splice(QFIX.findIndex(x=>x.q===a.p_q),1);if(i>=0&&a.p_action!=='unfix')QREP.splice(i,1);
+   LOG.unshift({id:LOG.length+1,at:H(0),admin:'مهدي',action:'q'+a.p_action,target:a.p_q,reason:null,data:{}});return{ok:true};}
+  if(fn==='kc_admin_economy'){M.edays=a.p_days;return{days:a.p_days,given:2140,spent:1705,taken:0,avg_balance:14.2,total_balance:9120,xp_given:612000,sources:[{k:'daily',n:1100},{k:'mission_week',n:450},{k:'achievement',n:390},{k:'admin',n:200}],spends:[{k:'fifty',n:750},{k:'time',n:530},{k:'skip',n:425}],top:[{uid:'u3',username:'ali.kk',name:'علي الكعبي',arkan:140}]};}
+  if(fn==='kc_admin_words')return{words:WORDS.slice(),off:WOFF.slice()};
+  if(fn==='kc_admin_word'){M.lastW=a;if(/\s/.test(a.p_w))return{ok:false,error:'invalid'};if(a.p_action==='add')WORDS.unshift({w:a.p_w,mode:a.p_mode,admin:true});if(a.p_action==='remove'){const i=WORDS.findIndex(x=>x.w===a.p_w);const x=WORDS.splice(i,1)[0];if(!x.admin)WOFF.push(x.w);}if(a.p_action==='restore')WOFF.splice(WOFF.indexOf(a.p_w),1);
+   LOG.unshift({id:LOG.length+1,at:H(0),admin:'مهدي',action:'word_'+a.p_action,target:a.p_w,reason:null,data:{}});return{ok:true};}
+  if(fn==='kc_admin_word_test'){let t=a.p_text;WORDS.forEach(w=>{t=t.split(w.w).join('*'.repeat(w.w.length));});return{clean:t,name_bad:t!==a.p_text};}
+  if(fn==='kc_admin_tribes')return TRB.filter(t=>!a.p_q||t.name.includes(a.p_q)||t.code===a.p_q.toUpperCase());
+  if(fn==='kc_admin_tribe'){M.lastT=a;const i=TRB.findIndex(t=>t.id===a.p_id);let nn=null;if(a.p_action==='rename'){nn='قبيلة 5521';TRB[i].name=nn;TRB[i].bad=false;}if(a.p_action==='cleardesc')TRB[i].descr='';if(a.p_action==='dissolve')TRB.splice(i,1);
+   LOG.unshift({id:LOG.length+1,at:H(0),admin:'مهدي',action:'tribe_'+a.p_action,target:'قبيلة مسيئة',reason:a.p_reason,data:{}});return{ok:true,name:nn};}
   if(fn==='kc_admin_overview'){M.days=a.p_days;const days=[...Array(a.p_days===30?30:14)].map((_,i,A)=>({day:new Date(Date.now()-(A.length-1-i)*864e5).toISOString().slice(0,10),players:20+Math.round(12*Math.sin(i/2))+i,new:3+(i%4)}));
    return{days:a.p_days,online:7,active_today:41,players:a.p_days*30,players_prev:a.p_days*26,new:a.p_days*4,new_prev:a.p_days*5,matches:a.p_days*120,matches_prev:a.p_days*100,d7:34,open_reports:new Set(R.filter(r=>r.status==='open').map(r=>r.target)).size,
     daily:days,modes:{ai:610,friends:240,ranked:150},avg_secs:400,tutorial:78,hours:[4,2,1,1,0,1,2,5,8,10,12,15,18,16,14,17,22,30,41,52,60,48,30,12],
@@ -83,6 +95,10 @@ async def run(b,w,h,full):
   if not full:
     await pg.evaluate("$('#det').scrollIntoView()");await pg.wait_for_timeout(200);await pg.screenshot(path=O+'ad_%d_detail.png'%w)
     await pg.click('#det [data-player]');await pg.wait_for_timeout(700)
+    for tab in ['qs','ec','wd','tr']:
+      await pg.click('nav [data-go=%s]'%tab);await pg.wait_for_timeout(500);await pg.screenshot(path=O+'ad_%d_%s.png'%(w,tab))
+    ck('%d: questions, economy, words, tribes pages open'%w,await pg.evaluate("!!$('#main h1')"))
+    await pg.click('nav [data-go=rp]');await pg.wait_for_timeout(500);await pg.click('tr[data-t="u1"]');await pg.wait_for_timeout(400);await pg.click('#det [data-player]');await pg.wait_for_timeout(600)
     ck('%d: player page opens from the report, full width'%w,await pg.evaluate("$('#pld').textContent.includes('ابو حيدر')&&$('#plr').offsetParent===null"));await pg.screenshot(path=O+'ad_%d_player.png'%w)
     ck('%d: no page errors %s'%(w,errs[:2]),not errs);await ctx.close();return
   # empty reason → refused before calling the server
@@ -139,8 +155,55 @@ async def run(b,w,h,full):
   await pg.click('nav [data-go=rp]');await pg.wait_for_timeout(400);await pg.click('[data-st=all]');await pg.wait_for_timeout(400);await pg.click('tr[data-t="u2"]');await pg.wait_for_timeout(400)
   await pg.click('#det [data-player]');await pg.wait_for_timeout(600)
   ck('report → «صفحة اللاعب» opens that player',await pg.evaluate("location.hash==='#pl'&&$('#pld').textContent.includes('لاعب 4821')"))
+  # questions: the report with its options; make «كانبرا» the right answer; save; it leaves the list; the fix shows; then delete the other one
+  await pg.click('nav [data-go=qs]');await pg.wait_for_timeout(600)
+  ck('questions: 2 reported, the first open with its options and stats',await pg.evaluate("document.querySelectorAll('#main tr[data-q]').length===2&&document.querySelectorAll('#det .opts div').length===4&&$('#det').textContent.includes('أُجيب 412 مرة · الصح 38%')&&$('#det').textContent.includes('موقوف')"))
+  await pg.screenshot(path=O+'ad_%d_questions.png'%w)
+  await pg.click('#det [data-mkright="كانبرا"]');await pg.wait_for_timeout(200)
+  ck('«اجعلها الصحيحة» swaps the right and wrong answer',await pg.evaluate("$('#fa').value==='كانبرا'&&[...document.querySelectorAll('#det .fw')].map(i=>i.value).sort().join()===['بيرث','سيدني','ملبورن'].sort().join()&&$('#det details.fix').open"))
+  await pg.screenshot(path=O+'ad_%d_qfix.png'%w)
+  await pg.click('#det [data-qa=fix]');await pg.wait_for_timeout(700)
+  ck('fix saved: answer كانبرا with the three wrong ones',await pg.evaluate("__adminMock.lastQ.p_action==='fix'&&__adminMock.lastQ.p_answer==='كانبرا'&&__adminMock.lastQ.p_wrongs.length===3&&document.querySelectorAll('#main tr[data-q]').length===1"))
+  await pg.click('#det [data-qa=delete]');await pg.wait_for_timeout(150)
+  ck('delete needs a second tap',await pg.evaluate("__adminMock.lastQ.p_action==='fix'"))
+  await pg.click('#det [data-qa=delete]');await pg.wait_for_timeout(600)
+  ck('deleted → nothing left to review',await pg.evaluate("__adminMock.lastQ.p_action==='delete'&&!document.querySelector('#main tr[data-q]')"))
+  await pg.click('[data-qv=fixes]');await pg.wait_for_timeout(500)
+  ck('fixes list: the fix and the deletion',await pg.evaluate("$('#main').textContent.includes('كانبرا')&&$('#main').textContent.includes('محذوف')"))
+  await pg.click('[data-qv=hard]');await pg.wait_for_timeout(500)
+  ck('hardest questions with their right-answer share',await pg.evaluate("$('#main').textContent.includes('13%')"))
+  # economy
+  await pg.click('nav [data-go=ec]');await pg.wait_for_timeout(500)
+  ck('economy: figures, where ARKAN come from and go, top balances',await pg.evaluate("document.querySelectorAll('.kpi').length===5&&$('#main').textContent.includes('الهدية اليومية')&&$('#main').textContent.includes('حذف إجابتين')&&!!$('#main tr[data-player]')"))
+  await pg.screenshot(path=O+'ad_%d_economy.png'%w)
+  await pg.click('[data-erange="30"]');await pg.wait_for_timeout(400)
+  ck('economy range 30 days',await pg.evaluate("__adminMock.edays===30"))
+  # words: add, test, switch a built-in one off, bring it back
+  await pg.click('nav [data-go=wd]');await pg.wait_for_timeout(500)
+  await pg.fill('#wn','خرنگعيم');await pg.select_option('#wm','x');await pg.click('#wadd');await pg.wait_for_timeout(500)
+  ck('word added with its mode',await pg.evaluate("__adminMock.lastW.p_action==='add'&&__adminMock.lastW.p_mode==='x'&&$('#main').textContent.includes('كلمات أضفتها (1)')"))
+  await pg.fill('#wt','انت خرنگعيم');await pg.wait_for_timeout(700)
+  ck('test sentence shows the stars',await pg.evaluate("$('#wtr').textContent.startsWith('انت *******')"))
+  await pg.click('[data-wdel="غبي"]');await pg.wait_for_timeout(500)
+  ck('built-in word switched off, listed with «إرجاع»',await pg.evaluate("!!$('[data-wres=\"غبي\"]')"))
+  await pg.screenshot(path=O+'ad_%d_words.png'%w)
+  await pg.click('[data-wres="غبي"]');await pg.wait_for_timeout(500)
+  ck('restore',await pg.evaluate("__adminMock.lastW.p_action==='restore'"))
+  # tribes: the offending one first is flagged; rename needs a reason and a second tap; dissolve
+  await pg.click('nav [data-go=tr]');await pg.wait_for_timeout(500)
+  await pg.click('tr[data-tr=t2]');await pg.wait_for_timeout(300)
+  ck('tribe flagged «مخالفة»',await pg.evaluate("$('tr[data-tr=t2]').textContent.includes('مخالفة')&&$('#det').textContent.includes('قبيلة مسيئة')"))
+  await pg.click('#det [data-ta=rename]');await pg.wait_for_timeout(200)
+  ck('tribe action needs a reason',await pg.evaluate("$('#toast').textContent==='اكتب السبب أولًا'&&!__adminMock.lastT"))
+  await pg.fill('#trsn','اسم مسيء');await pg.click('#det [data-ta=rename]');await pg.click('#det [data-ta=rename]');await pg.wait_for_timeout(600)
+  ck('tribe renamed',await pg.evaluate("__adminMock.lastT.p_action==='rename'&&$('#main').textContent.includes('قبيلة 5521')"))
+  await pg.screenshot(path=O+'ad_%d_tribes.png'%w)
+  await pg.click('tr[data-tr=t2]');await pg.wait_for_timeout(300);await pg.fill('#trsn','قبيلة مسيئة');await pg.click('#det [data-ta=dissolve]');await pg.click('#det [data-ta=dissolve]');await pg.wait_for_timeout(600)
+  ck('tribe dissolved',await pg.evaluate("__adminMock.lastT.p_action==='dissolve'&&!$('tr[data-tr=t2]')"))
   await pg.click('nav [data-go=lg]');await pg.wait_for_timeout(500)
-  ck('log: newest first, with the rename names',await pg.evaluate("[...document.querySelectorAll('#main tbody tr')].map(r=>r.children[2].textContent).join(',')==='تحذير,تعديل الأركان,رفع عقوبة,كتم ٢٤ س,تغيير الاسم,حظر دائم'&&$('#main').textContent.includes('«زينب» ← «لاعب 4821»')"))
+  ck('log names the new actions, no @ before questions or tribes',await pg.evaluate("$('#main').textContent.includes('حل قبيلة')&&$('#main').textContent.includes('تصحيح سؤال')&&$('#main').textContent.includes('إضافة كلمة')&&!$('#main').textContent.includes('@ما عاصمة')"))
+  await pg.screenshot(path=O+'ad_%d_log.png'%w)
+  ck('log: newest first, with the rename names',await pg.evaluate("[...document.querySelectorAll('#main tbody tr')].map(r=>r.children[2].textContent).slice(-6).join(',')==='تحذير,تعديل الأركان,رفع عقوبة,كتم ٢٤ س,تغيير الاسم,حظر دائم'&&$('#main').textContent.includes('«زينب» ← «لاعب 4821»')"))
   await pg.screenshot(path=O+'ad_%d_log.png'%w)
   await pg.click('#out');await pg.wait_for_timeout(200)
   ck('log out → back to the login form',await pg.is_visible('#lf'))

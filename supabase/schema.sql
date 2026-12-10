@@ -81,8 +81,9 @@ declare l int:=1; need int; rem int:=greatest(coalesce(p_xp,0),0); begin
   while l<100 loop need:=round(150*power(l,0.85)); exit when rem<need; rem:=rem-need; l:=l+1; end loop; return l; end $$;
 drop function if exists kc_award_match(text,int,int,int,int,boolean,boolean);
 -- p_ticket..p_cats (stage 6): a match ticket from kc_match_begin and what happened in the match; only a valid ticket moves missions, achievements and stats
+drop function if exists kc_award_match(text,int,int,int,int,boolean,boolean,uuid,int,int,boolean,jsonb);
 create or replace function kc_award_match(p_mode text, p_correct int, p_tiles int, p_place int, p_players int, p_won boolean, p_abandoned boolean default false,
-  p_ticket uuid default null, p_caps int default 0, p_duels int default 0, p_castle boolean default false, p_cats jsonb default null) returns jsonb
+  p_ticket uuid default null, p_caps int default 0, p_duels int default 0, p_castle boolean default false, p_cats jsonb default null, p_qs jsonb default null) returns jsonb
 language plpgsql security definer as $$
 declare me profiles; today date:=kc_today(); wk date:=date_trunc('week', now() at time zone 'utc')::date;
   first boolean; st int; fw boolean; base int; mult numeric; total int; gain int; cnt int; nx int; dx int;
@@ -108,6 +109,7 @@ begin perform kc_guard_banned();
   insert into xp_log(uid,amount,reason) values(auth.uid(),gain,p_mode);
   perform kc_match_log_add(auth.uid(),p_mode,coalesce(p_won,false),p_correct,p_tiles,p_place,p_players,gain,p_ticket);
   perform kc_progress_report(p_ticket,p_mode,coalesce(p_won,false),p_correct,p_caps,p_duels,p_castle,p_cats,st);
+  perform kc_qstats_add(auth.uid(),p_ticket,p_qs);
   return jsonb_build_object('gain',gain,'total',total,'capped',gain<total,'xp',nx,'before',me.xp,'streak',st,'first',first,'fw',fw);
 end $$;
 
@@ -667,6 +669,9 @@ grant execute on function kc_tutorial_reward() to authenticated;
 -- ---------- chat word filter: the same list and the same rules as src/js/0901-safety.js (tests/safety_words_test.py checks they match) ----------
 -- modes: x = the whole word only; a = also with Arabic prefixes/suffixes or English endings; c = anywhere inside a word
 create table if not exists chat_words(w text primary key, mode text not null check (mode in ('x','a','c')));
+alter table chat_words add column if not exists by_admin boolean not null default false;   -- added from the admin page
+create table if not exists chat_words_off(w text primary key);   -- built-in words the admin switched off
+alter table chat_words_off enable row level security;
 alter table chat_words enable row level security;   -- no policies: players never read or change it
 do $$ declare src text:=
  -- KC_WORDS_BEGIN
@@ -677,8 +682,8 @@ do $$ declare src text:=
  -- KC_WORDS_END
 begin
   create temp table _w on commit drop as select split_part(x,':',1) w, split_part(x,':',2) mode from unnest(string_to_array(trim(src),' ')) x where x<>'';
-  insert into chat_words select w,mode from _w on conflict (w) do update set mode=excluded.mode;
-  delete from chat_words where w not in (select w from _w);
+  insert into chat_words(w,mode) select w,mode from _w where w not in (select w from chat_words_off) on conflict (w) do update set mode=excluded.mode where not chat_words.by_admin;
+  delete from chat_words where not by_admin and (w not in (select w from _w) or w in (select w from chat_words_off));
 end $$;
 -- one word → its comparison form: lower case, no diacritics/tatweel, unified alef/taa/yaa/waw, look-alike digits (only in Latin words),
 -- letters only, repeated Arabic letters once, 3+ repeated Latin letters twice
@@ -1344,3 +1349,156 @@ declare me uuid:=kc_admin_check(); p profiles; rs text:=left(trim(coalesce(p_rea
   insert into admin_log(admin,action,target,target_text,reason,data) values(me,'arkan',p_target,p.username,rs,jsonb_build_object('delta',p_delta,'balance',bal));
   return jsonb_build_object('ok',true,'balance',bal); end $$;
 grant execute on function kc_admin_overview(int), kc_admin_players(text), kc_admin_player(uuid), kc_admin_arkan(uuid,int,text) to authenticated;
+-- ================= admin (phase 3): questions (live fixes + answer stats), economy, chat words, tribes =================
+-- ---------- questions ----------
+alter table question_reports add column if not exists opts text[];
+drop function if exists kc_report_question(text,text,int,text,text,text);
+create or replace function kc_report_question(p_q text, p_cat text, p_diff int, p_answer text, p_reason text, p_note text, p_opts text[] default null) returns jsonb
+language plpgsql security definer set search_path=public as $$
+declare me uuid:=auth.uid(); q text:=left(trim(coalesce(p_q,'')),300);
+begin perform kc_guard_banned();
+  if me is null then raise exception 'not_authenticated'; end if;
+  if q='' or p_reason is null or p_reason not in ('wrong','unclear','typo','other') then return jsonb_build_object('ok',false,'error','invalid'); end if;
+  if (select count(*) from question_reports where uid=me and created_at>now()-interval '1 day')>=20 then return jsonb_build_object('ok',false,'error','limit'); end if;
+  insert into question_reports(qtext,cat,diff,answer,reason,note,uid,opts) values(q,left(p_cat,16),p_diff,left(p_answer,200),p_reason,nullif(left(trim(coalesce(p_note,'')),200),''),me,
+    (select array_agg(left(o,200)) from unnest(p_opts[1:4]) o))
+    on conflict do nothing;
+  if not found then return jsonb_build_object('ok',false,'error','already'); end if;
+  return jsonb_build_object('ok',true);
+end $$;
+-- a fix replaces a question for every player at once (text, right answer, and the wrong answers if given) or removes it
+create table if not exists question_fixes(qh text primary key, qtext text not null, new_q text, answer text, wrongs text[], deleted boolean not null default false,
+  by_uid uuid, at timestamptz not null default now());
+alter table question_fixes enable row level security;   -- read through kc_question_fixes()
+create or replace function kc_question_fixes() returns jsonb language sql stable security definer set search_path=public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('q',qtext,'nq',new_q,'a',answer,'w',wrongs,'del',deleted)),'[]'::jsonb) from question_fixes $$;
+-- fixed questions are no longer hidden by their old reports
+create or replace function kc_hidden_questions() returns text[] language sql stable security definer set search_path=public as $$
+  select coalesce(array_agg(qtext),'{}') from (select min(qtext) qtext from question_reports r where status<>'rejected' and not exists(select 1 from question_fixes f where f.qh=md5(r.qtext))
+    group by md5(qtext) having count(distinct uid)>=3) x $$;
+-- how often each question is answered and answered right (from counted matches only)
+create table if not exists question_stats(qh text primary key, qtext text not null, cat text, asked int not null default 0, correct int not null default 0, at timestamptz not null default now());
+alter table question_stats enable row level security;
+create or replace function kc_qstats_add(me uuid, p_ticket uuid, p_qs jsonb) returns void language plpgsql security definer set search_path=public as $$ begin
+  if p_ticket is null or p_qs is null or jsonb_typeof(p_qs)<>'array' then return; end if;
+  -- only a match the server has just counted (its ticket was used by this report)
+  if not exists(select 1 from match_tickets where id=p_ticket and uid=me and used_at>now()-interval '1 minute') then return; end if;
+  insert into question_stats as s(qh,qtext,cat,asked,correct)
+    select md5(q),q,c,1,k from (select distinct on (md5(left(e->>0,300))) left(e->>0,300) q,left(e->>2,16) c,case when (e->>1) in ('1','true') then 1 else 0 end k
+      from jsonb_array_elements(p_qs) with ordinality a(e,i) where i<=60 and jsonb_typeof(e)='array' and coalesce(trim(e->>0),'')<>'' order by md5(left(e->>0,300))) z
+    on conflict (qh) do update set asked=s.asked+1, correct=s.correct+excluded.correct, at=now(); end $$;
+revoke execute on function kc_qstats_add(uuid,uuid,jsonb) from public, anon, authenticated;
+-- admin: reported questions grouped, the hardest ones, the fixes
+create or replace function kc_admin_questions(p_view text default 'open') returns jsonb language plpgsql stable security definer set search_path=public as $$ begin
+  perform kc_admin_check();
+  if p_view='hard' then
+    return coalesce((select jsonb_agg(jsonb_build_object('qh',qh,'q',qtext,'cat',cat,'asked',asked,'correct',correct,'fixed',exists(select 1 from question_fixes f where f.qh=s.qh)) order by correct::numeric/asked, asked desc)
+      from (select * from question_stats where asked>=10 order by correct::numeric/asked limit 60) s),'[]'::jsonb);
+  elsif p_view='fixes' then
+    return coalesce((select jsonb_agg(jsonb_build_object('qh',f.qh,'q',f.qtext,'nq',f.new_q,'a',f.answer,'w',f.wrongs,'del',f.deleted,'at',f.at,'by',(select name from profiles where uid=f.by_uid)) order by f.at desc) from question_fixes f),'[]'::jsonb);
+  end if;
+  return coalesce((select jsonb_agg(g order by (g->>'players')::int desc, g->>'last' desc) from (
+    select jsonb_build_object('qh',md5(r.qtext),'q',min(r.qtext),'cat',min(r.cat),'diff',min(r.diff),'answer',(array_agg(r.answer order by r.created_at desc))[1],
+      'opts',(array_agg(to_jsonb(r.opts) order by r.opts is null, r.created_at desc))[1],
+      'players',count(distinct r.uid),'reasons',jsonb_agg(distinct r.reason),'notes',coalesce(jsonb_agg(jsonb_build_object('n',r.note,'at',r.created_at)) filter (where r.note is not null),'[]'::jsonb),
+      'last',max(r.created_at),'hidden',count(distinct r.uid)>=3,'ids',jsonb_agg(r.id),
+      'asked',(select asked from question_stats s where s.qh=md5(min(r.qtext))),'right',(select correct from question_stats s where s.qh=md5(min(r.qtext)))) g
+    from question_reports r where r.status='open' group by md5(r.qtext) limit 200) z),'[]'::jsonb); end $$;
+-- fix | keep | delete a reported (or any) question; unfix removes a fix
+create or replace function kc_admin_qfix(p_q text, p_action text, p_new_q text default null, p_answer text default null, p_wrongs text[] default null) returns jsonb
+language plpgsql security definer set search_path=public as $$ declare me uuid:=kc_admin_check(); q text:=left(trim(coalesce(p_q,'')),300); h text; nq text; a text; w text[]; begin
+  if q='' or p_action not in ('fix','keep','delete','unfix') then return jsonb_build_object('ok',false,'error','invalid'); end if; h:=md5(q);
+  if p_action='fix' then
+    nq:=nullif(left(trim(coalesce(p_new_q,'')),300),''); a:=nullif(left(trim(coalesce(p_answer,'')),200),'');
+    select array_agg(x) into w from (select left(trim(x),200) x from unnest(coalesce(p_wrongs,'{}')) x where trim(x)<>'') z;
+    if a is null then return jsonb_build_object('ok',false,'error','answer'); end if;
+    if w is not null and (array_length(w,1)<>3 or a=any(w) or (select count(distinct x) from unnest(w) x)<>3) then return jsonb_build_object('ok',false,'error','wrongs'); end if;
+    insert into question_fixes(qh,qtext,new_q,answer,wrongs,deleted,by_uid) values(h,q,case when nq=q then null else nq end,a,w,false,me)
+      on conflict (qh) do update set new_q=excluded.new_q, answer=excluded.answer, wrongs=excluded.wrongs, deleted=false, by_uid=me, at=now();
+    update question_reports set status='accepted' where md5(qtext)=h and status='open';
+  elsif p_action='delete' then
+    insert into question_fixes(qh,qtext,deleted,by_uid) values(h,q,true,me) on conflict (qh) do update set deleted=true, by_uid=me, at=now();
+    update question_reports set status='accepted' where md5(qtext)=h and status='open';
+  elsif p_action='keep' then update question_reports set status='rejected' where md5(qtext)=h and status='open';
+  else delete from question_fixes where qh=h; end if;
+  insert into admin_log(admin,action,target_text,reason,data) values(me,'q'||p_action,left(q,120),null,
+    jsonb_build_object('new_q',nq,'answer',a,'wrongs',w));
+  return jsonb_build_object('ok',true); end $$;
+
+-- ---------- economy ----------
+create or replace function kc_admin_economy(p_days int default 7) returns jsonb language plpgsql stable security definer set search_path=public as $$
+declare d int:=case when p_days in (1,7,30) then p_days else 7 end; t0 timestamptz; begin
+  perform kc_admin_check(); t0:=(kc_today()-(d-1))::timestamp at time zone 'Asia/Baghdad';
+  return jsonb_build_object('days',d,
+    'given',(select coalesce(sum(delta),0) from arkan_tx where delta>0 and created_at>=t0),
+    'spent',(select coalesce(-sum(delta),0) from arkan_tx where delta<0 and reason<>'admin' and created_at>=t0),
+    'taken',(select coalesce(-sum(delta),0) from arkan_tx where delta<0 and reason='admin' and created_at>=t0),
+    'avg_balance',(select round(avg(coalesce(arkan,0)),1) from profiles where seen>now()-interval '30 days'),
+    'total_balance',(select coalesce(sum(arkan),0) from profiles),
+    'xp_given',(select coalesce(sum(amount),0) from xp_log where amount>0 and created_at>=t0),
+    'sources',(select coalesce(jsonb_agg(jsonb_build_object('k',reason,'n',n) order by n desc),'[]'::jsonb) from (select reason,sum(delta) n from arkan_tx where delta>0 and created_at>=t0 group by reason) s),
+    'spends',(select coalesce(jsonb_agg(jsonb_build_object('k',k,'n',n) order by n desc),'[]'::jsonb) from (select coalesce(tool,reason) k,-sum(delta) n from arkan_tx where delta<0 and reason<>'admin' and created_at>=t0 group by 1) s),
+    'top',(select coalesce(jsonb_agg(jsonb_build_object('uid',uid,'username',username,'name',name,'arkan',arkan) order by arkan desc),'[]'::jsonb) from (select uid,username,name,arkan from profiles where coalesce(arkan,0)>0 order by arkan desc limit 5) t)); end $$;
+
+-- ---------- chat words (the list in the code stays; the admin adds words or switches built-in ones off, and deploys keep that) ----------
+create or replace function kc_admin_words() returns jsonb language plpgsql stable security definer set search_path=public as $$ begin
+  perform kc_admin_check();
+  return jsonb_build_object('words',coalesce((select jsonb_agg(jsonb_build_object('w',w,'mode',mode,'admin',by_admin) order by by_admin desc, w) from chat_words),'[]'::jsonb),
+    'off',coalesce((select jsonb_agg(w order by w) from chat_words_off),'[]'::jsonb)); end $$;
+create or replace function kc_admin_word(p_w text, p_action text, p_mode text default 'a') returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=kc_admin_check(); ww text:=lower(trim(coalesce(p_w,''))); was_admin boolean; begin
+  if ww='' or length(ww)>30 or ww ~ '\s' or p_action not in ('add','remove','restore') then return jsonb_build_object('ok',false,'error','invalid'); end if;
+  if p_action='add' then
+    if p_mode not in ('x','a','c') then return jsonb_build_object('ok',false,'error','invalid'); end if;
+    delete from chat_words_off o where o.w=ww;
+    insert into chat_words as c(w,mode,by_admin) values(ww,p_mode,true) on conflict (w) do update set mode=excluded.mode, by_admin=true;
+  elsif p_action='remove' then
+    delete from chat_words c where c.w=ww returning c.by_admin into was_admin;
+    if was_admin is null then return jsonb_build_object('ok',false,'error','notfound'); end if;
+    if not was_admin then insert into chat_words_off(w) values(ww) on conflict do nothing; end if;
+  else delete from chat_words_off o where o.w=ww;   -- a switched-off built-in word comes back with the next deploy
+  end if;
+  insert into admin_log(admin,action,target_text,data) values(me,'word_'||p_action,ww,jsonb_build_object('mode',p_mode));
+  return jsonb_build_object('ok',true); end $$;
+create or replace function kc_admin_word_test(p_text text) returns jsonb language plpgsql stable security definer set search_path=public as $$ begin
+  perform kc_admin_check(); return jsonb_build_object('clean',kc_clean(left(coalesce(p_text,''),300)),'name_bad',kc_name_bad(left(coalesce(p_text,''),60))); end $$;
+
+-- ---------- tribes ----------
+create or replace function kc_admin_tribes(p_q text default '') returns jsonb language plpgsql stable security definer set search_path=public as $$
+declare q text:=lower(trim(coalesce(p_q,''))); begin
+  perform kc_admin_check();
+  return coalesce((select jsonb_agg(jsonb_build_object('id',t.id,'code',t.code,'name',t.name,'descr',t.descr,'privacy',t.privacy,'members',(select count(*) from profiles p where p.tribe_id=t.id),
+      'leader',(select name from profiles p where p.uid=t.leader),'leader_user',(select username from profiles p where p.uid=t.leader),'matches',t.matches,'wins',t.wins,'created',t.created_at,
+      'bad',kc_name_bad(t.name) or kc_bad(coalesce(t.descr,'')),'last_msg',(select max(created_at) from messages m where m.tribe_id=t.id),
+      'reports',(select count(distinct r.reporter) from player_reports r join profiles p on p.uid=r.target where p.tribe_id=t.id and r.status='open'))
+     order by kc_name_bad(t.name) or kc_bad(coalesce(t.descr,'')) desc, t.created_at desc)
+    from (select * from tribes where q='' or lower(name) like '%'||replace(q,'%','')||'%' or lower(code)=q order by created_at desc limit 100) t),'[]'::jsonb); end $$;
+-- rename (to «قبيلة ####»), clear the description, or dissolve (members leave; its chat and rooms go)
+create or replace function kc_admin_tribe(p_id uuid, p_action text, p_reason text default '') returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=kc_admin_check(); t tribes; rs text:=left(trim(coalesce(p_reason,'')),200); nn text; n int; begin
+  if p_action not in ('rename','cleardesc','dissolve') then return jsonb_build_object('ok',false,'error','invalid'); end if;
+  if rs='' then return jsonb_build_object('ok',false,'error','reason'); end if;
+  select * into t from tribes where id=p_id for update; if t.id is null then return jsonb_build_object('ok',false,'error','notfound'); end if;
+  perform set_config('kc.trusted','1',true);
+  if p_action='rename' then
+    loop nn:='قبيلة '||lpad((floor(random()*9000)+1000)::int::text,4,'0'); exit when not exists(select 1 from tribes where name=nn); end loop;
+    update tribes set name=nn where id=p_id;
+    insert into messages(tribe_id,uid,name,av,type,text) values(p_id,null,'',0,'sys','غيّرت الإدارة اسم القبيلة إلى «'||nn||'»');
+  elsif p_action='cleardesc' then update tribes set descr='' where id=p_id;
+  else
+    select count(*) into n from profiles where tribe_id=p_id;
+    update profiles set tribe_id=null, role=null where tribe_id=p_id;
+    delete from tribes where id=p_id;
+  end if;
+  insert into admin_log(admin,action,target_text,reason,data) values(me,'tribe_'||p_action,t.name,rs,jsonb_build_object('tribe',t.id,'old_name',t.name,'new_name',nn,'members',n));
+  return jsonb_build_object('ok',true,'name',nn); end $$;
+grant execute on function kc_question_fixes(), kc_report_question(text,text,int,text,text,text,text[]), kc_admin_questions(text), kc_admin_qfix(text,text,text,text,text[]),
+  kc_admin_economy(int), kc_admin_words(), kc_admin_word(text,text,text), kc_admin_word_test(text), kc_admin_tribes(text), kc_admin_tribe(uuid,text,text) to authenticated;
+-- the admin's counters now include reported questions
+create or replace function kc_admin_me() returns jsonb language plpgsql stable security definer set search_path=public as $$ declare p profiles; begin
+  if not kc_is_admin() then return jsonb_build_object('admin',false); end if;
+  select * into p from profiles where uid=auth.uid();
+  return jsonb_build_object('admin',true,'role',(select role from admins where uid=auth.uid()),'name',p.name,'username',p.username,
+    'open_reports',(select count(distinct target) from player_reports where status='open'),
+    'open_questions',(select count(distinct md5(qtext)) from question_reports where status='open'),
+    'active_penalties',(select count(*) from player_penalties where lifted_at is null and kind in ('ban','mute') and (until is null or until>now()))); end $$;

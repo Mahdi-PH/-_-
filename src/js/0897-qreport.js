@@ -18,7 +18,7 @@ function qrOpen(){const q=QR.cur;if(!q)return;if(QR.sent.has(q.q)){toast(t('qr_a
  p.hidden=false;$('#qrDim').hidden=false;}
 function qrClose(){const p=$('#qrPop');if(p)p.hidden=true;const d=$('#qrDim');if(d)d.hidden=true;}
 async function qrSend(){const q=QR.cur,b=$('#qrSend');if(!q||!QR.reason){toast(t('qr_pick'),1200);return;}b.disabled=true;
- const r={q:q.q,cat:q.cat,diff:q.diff,answer:(q.opts||[])[q.ans],reason:QR.reason,note:($('#qrNote').value||'').trim()};
+ const r={q:q.q,cat:q.cat,diff:q.diff,answer:(q.opts||[])[q.ans],opts:(q.opts||[]).slice(0,4),reason:QR.reason,note:($('#qrNote').value||'').trim()};
  let res=null;try{await trInit();res=await (TR.off?LocalBackend:NB).reportQuestion(r);}catch(e){}
  if(res&&(res.ok||res.error==='already')){QR.sent.add(q.q);qrClose();const f=$('#qFlag');if(f)f.classList.add('done');toast(t(res.ok?'qr_thanks':'qr_already'),1600);if(res.ok)SND.play('claim');return;}
  b.disabled=false;toast(t(res&&res.error==='limit'?'qr_limit':'qr_fail'),1800);}

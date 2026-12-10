@@ -76,6 +76,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async reportQuestion(r){if(!uid)throw BErr('noprofile');if(!['wrong','unclear','typo','other'].includes(r.reason)||!r.q)return{ok:false,error:'invalid'};const d=db();d.reports=d.reports||[];const day=Date.now()-864e5;
    if(d.reports.filter(x=>x.uid===uid&&x.at>day).length>=20)return{ok:false,error:'limit'};if(d.reports.some(x=>x.uid===uid&&x.q===r.q))return{ok:false,error:'already'};
    d.reports.push({q:r.q,cat:r.cat,diff:r.diff,answer:r.answer,reason:r.reason,note:r.note||'',uid,at:Date.now()});put(d);return{ok:true};},
+  async questionFixes(){return (db().qfix||[]).slice();},
   async hiddenQuestions(){const d=db(),n={};(d.reports||[]).forEach(x=>{(n[x.q]=n[x.q]||new Set()).add(x.uid);});return Object.keys(n).filter(q=>n[q].size>=3);},
   async recover(un,code,pw){if(!pw||pw.length<6||pw.length>72)return{ok:false,error:'weak'};un=String(un||'').trim().toLowerCase();const c=kcRecNorm(code);
    if(!/^[a-z][a-z0-9_]{2,15}$/.test(un)||c.length!==12)return{ok:false,error:'invalid'};const d=db();d.recFails=d.recFails||{};const f=d.recFails[un],now=Date.now();
@@ -244,7 +245,8 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   socialSub(f){const c=chan('soc'+uid+rcode(3)).on('postgres_changes',{event:'*',schema:'public',table:'friend_requests',filter:'to_uid=eq.'+uid},()=>f())
    .on('postgres_changes',{event:'*',schema:'public',table:'friends',filter:'uid=eq.'+uid},()=>f()).on('postgres_changes',{event:'*',schema:'public',table:'room_invites',filter:'uid=eq.'+uid},()=>f()).subscribe();return un(c);},
   async reportPlayer(r){return Q(sb.rpc('kc_report_player',{p_target:r.target,p_reason:r.reason,p_note:r.note||null,p_context:r.context||null}));},
-  async reportQuestion(r){return Q(sb.rpc('kc_report_question',{p_q:r.q,p_cat:r.cat,p_diff:r.diff,p_answer:r.answer,p_reason:r.reason,p_note:r.note||null}));},
+  async reportQuestion(r){return Q(sb.rpc('kc_report_question',{p_q:r.q,p_cat:r.cat,p_diff:r.diff,p_answer:r.answer,p_reason:r.reason,p_note:r.note||null,p_opts:Array.isArray(r.opts)?r.opts.slice(0,4):null}));},
+  async questionFixes(){await this.client();return (await Q(sb.rpc('kc_question_fixes')))||[];},
   async hiddenQuestions(){await this.client();return (await Q(sb.rpc('kc_hidden_questions')))||[];},
   // works signed out (role anon): the client is created on demand
   async recover(u,code,pw){await this.client();return Q(sb.rpc('kc_recover',{p_username:u,p_code:code,p_new:pw}));},
@@ -290,7 +292,7 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   _g:{},gameSend(code,m){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});c.subscribe();}c.send({type:'broadcast',event:'g',payload:m});},
   gameSub(code,f){let c=this._g[code];if(!c){c=this._g[code]=chan('game'+code,{config:{broadcast:{self:false}}});}c.on('broadcast',{event:'g'},e=>f(e.payload));if(c.state!=='joined'&&c.state!=='joining')c.subscribe();return()=>{try{sb.removeChannel(c);}catch(e){}delete this._g[code];};},
   async awardMatch(a){const x={p_mode:a.mode,p_correct:a.correct|0,p_tiles:a.tiles|0,p_place:a.place|0,p_players:a.players|0,p_won:!!a.won,p_abandoned:!!a.abandoned};
-   if(a.ticket)Object.assign(x,{p_ticket:a.ticket,p_caps:a.caps|0,p_duels:a.duels|0,p_castle:!!a.castle,p_cats:a.cats||{}});const r=await Q(sb.rpc('kc_award_match',x));if(r&&r.error)throw BErr(r.error);return r;},
+   if(a.ticket)Object.assign(x,{p_ticket:a.ticket,p_caps:a.caps|0,p_duels:a.duels|0,p_castle:!!a.castle,p_cats:a.cats||{}},Array.isArray(a.qs)&&a.qs.length?{p_qs:a.qs.slice(0,60)}:{});const r=await Q(sb.rpc('kc_award_match',x));if(r&&r.error)throw BErr(r.error);return r;},
   async rankedJoin(){const r=await Q(sb.rpc('kc_ranked_join'));if(r&&r.error){const e=BErr(r.error);e.detail='ranked: '+r.error;throw e;}return r;},
   async rankedLeave(){await sb.rpc('kc_ranked_leave');},
   async rankedPoll(){const r=await Q(sb.rpc('kc_ranked_poll'));if(r&&r.room)r.room=rr(r.room);return r;},

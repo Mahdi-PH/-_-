@@ -58,6 +58,7 @@ async def run(b,w,h,full,lang='ar'):
       await pg.evaluate("onTileTap(%d)"%i);await answer(pg,True)
     await pg.wait_for_timeout(1200)
     ck('captures and answers per category tracked',await pg.evaluate("G.m6.caps===2&&G.m6.cats.gen[1]>=2"))
+    ck('answers per question kept for the stats (text, right, category)',await pg.evaluate("G.m6.qs.length>=2&&G.m6.qs.every(x=>x.length===3&&x[0]==='س؟'&&(x[1]===0||x[1]===1))"))
     xp0=await pg.evaluate(U+".xp||0")
     await pg.evaluate("G.over=true;endGame()");await until(pg,"!$('#endModal').hidden",9000);await pg.wait_for_timeout(1500)
     u=await pg.evaluate(U)

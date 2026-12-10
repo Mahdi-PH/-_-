@@ -167,13 +167,13 @@ async function m6Stats(){const P=$('#pfSt');if(!M6.s){P.innerHTML='<div class="r
    trInit().then(()=>NB.matchBegin(mode,room)).then(id=>{g.m6.ticket=id||null;}).catch(()=>{});}
   return r;};
  const _ask=ask;ask=function(q,o){if(!G||!G.m6||!q)return _ask.apply(this,arguments);const g=G,af=o&&o.afterAnswer;
-  const o2=Object.assign({},o,{afterAnswer:r=>{const c=q.cat;if(c&&M6_CATS.includes(c)){const v=g.m6.cats[c]=g.m6.cats[c]||[0,0];v[0]++;if(r&&r.correct)v[1]++;}return af?af(r):[];}});
+  const o2=Object.assign({},o,{afterAnswer:r=>{const c=q.cat;if(c&&M6_CATS.includes(c)){const v=g.m6.cats[c]=g.m6.cats[c]||[0,0];v[0]++;if(r&&r.correct)v[1]++;}const qs=g.m6.qs=g.m6.qs||[];if(qs.length<60&&q.q)qs.push([String(q.q).slice(0,300),r&&r.correct?1:0,c||'']);return af?af(r):[];}});
   return _ask.call(this,q,o2);};
  const _aa=applyAct;applyAct=async function(a){const r=await _aa.apply(this,arguments);if(G&&G.m6&&a&&a.p===0&&a.ok){
    if(a.kind==='claim')G.m6.caps++;else if(a.kind==='attack'){G.m6.caps++;G.m6.duels++;}else if(a.kind==='challenge'){G.m6.caps++;G.m6.castle=true;}}return r;};
  // both stores: a match may end while the server is out of reach (then the local store is used and the server ticket is simply not found)
  [NB,LocalBackend].filter((b,i,A)=>A.indexOf(b)===i).forEach(B=>{const _aw=B.awardMatch.bind(B);B.awardMatch=async function(a){
-  if(a&&!a.abandoned&&G&&G.m6&&G.m6.ticket)a=Object.assign({},a,{ticket:G.m6.ticket,caps:G.m6.caps,duels:G.m6.duels,castle:G.m6.castle,cats:G.m6.cats});
+  if(a&&!a.abandoned&&G&&G.m6&&G.m6.ticket)a=Object.assign({},a,{ticket:G.m6.ticket,caps:G.m6.caps,duels:G.m6.duels,castle:G.m6.castle,cats:G.m6.cats,qs:G.m6.qs||[]});
   const r=await _aw(a);M6.s=null;setTimeout(()=>m6Load(true),600);return r;};});
  // UI events
  document.addEventListener('click',e=>{const x=e.target;

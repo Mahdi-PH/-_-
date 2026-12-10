@@ -97,9 +97,19 @@ svg.ch{width:100%;height:auto;max-height:200px;display:block}.pls.noq{grid-templ
 .ark .in{width:120px;flex:none}
 @media (max-width:1100px){#pld .plcol{grid-template-columns:1fr}.pls{grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr)}}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2,.grid3{grid-template-columns:1fr}}
+.q{font-size:14px;font-weight:800;color:#fff;margin:2px 0 6px}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+.opts div{background:rgba(0,0,0,.22);border-radius:9px;padding:4px 8px;font-size:12.5px;border:1px solid transparent;display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.opts .cur{border-color:rgba(95,224,138,.6)}.opts .btn{min-height:24px;padding:1px 8px;font-size:10.5px}
+details.fix{margin-top:8px;border:1px dashed var(--ln);border-radius:12px;padding:6px 10px}details.fix summary{cursor:pointer;font-weight:800;color:var(--g)}
+.w3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.btn.grn{background:rgba(95,224,138,.14);color:#9ff2bb;border-color:rgba(95,224,138,.55)}
+.wl{display:flex;flex-wrap:wrap;gap:5px}.wchip{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.25);border:1px solid var(--ln);border-radius:10px;padding:2px 4px 2px 8px;font-size:12px}
+.wchip small{color:var(--mut);font-size:10px}.wchip .btn{min-height:22px;padding:0 7px}
+select.in{appearance:auto}
 @media (max-height:420px){nav .who small{display:none}.brand{padding-bottom:5px}nav a{padding:4px 9px}main{padding-top:8px}}
 @media (max-width:800px) and (min-width:701px){.rl th:nth-child(4),.rl td:nth-child(4){display:none}}
-@media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pls{grid-template-columns:1fr}.kv4{grid-template-columns:auto 1fr}.app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+@media (max-width:700px){.w3{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pls{grid-template-columns:1fr}.kv4{grid-template-columns:auto 1fr}.app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
  nav{flex-direction:row;align-items:center;border-inline-start:0;border-bottom:1px solid var(--ln);padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
  .brand{border:0;margin:0;padding:0}.brand span{display:none}nav .who{margin:0;margin-inline-start:auto;border:0;padding:0}nav .who span{display:none}
  .split{grid-template-columns:1fr}main{padding:10px max(12px,env(safe-area-inset-left)) 10px max(12px,env(safe-area-inset-right))}}
@@ -116,14 +126,18 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const SHIELD='<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l16 6v12c0 10-7 18-16 22C11 38 4 30 4 20V8z" fill="#f0b432" stroke="#8a5a10" stroke-width="2"/><path d="M20 12l3 6 6 .8-4.5 4.2 1.2 6.5L20 26.4l-5.7 3.1 1.2-6.5L11 18.8l6-.8z" fill="#123a86"/></svg>';
 const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/>',
  user:'<circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c.8-4.5 4-7 8-7s7.2 2.5 8 7z" fill="currentColor"/>',
+ q:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+ tribe:'<path d="M4 21V9h3v3h2V7h2v3h2V7h2v5h2V9h3v12z" fill="currentColor"/>',
+ eco:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v10M9 9.5h4.5a1.8 1.8 0 0 1 0 3.5h-3a1.8 1.8 0 0 0 0 3.5H15" stroke="currentColor" stroke-width="2" fill="none"/>',
+ words:'<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9l8 4M16 9l-8 4" stroke="currentColor" stroke-width="2"/>',
  flag:'<path d="M5 21V4h11l-1.5 3.5L16 11H7v10z" fill="currentColor"/>',
  lock:'<rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/>',
  log:'<path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 11h7M9 15h7M9 7h4" stroke="currentColor" stroke-width="2"/>'};
 const ic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';
 const REASON={abuse:'شتم أو إساءة',name:'اسم غير لائق',spam:'إزعاج أو تكرار',cheat:'غش',other:'سبب آخر'};
 const RTAG={abuse:'t-r',name:'t-y',spam:'t-b',cheat:'t-y',other:'t-m'};
-const ACT={dismiss:'رفض البلاغ',warn:'تحذير',mute:'كتم ٢٤ س',ban7:'حظر ٧ أيام',ban:'حظر دائم',rename:'تغيير الاسم',lift:'رفع عقوبة',arkan:'تعديل الأركان',grant:'منح الإدارة',revoke:'سحب الإدارة'};
-const ATAG={dismiss:'t-m',warn:'t-y',mute:'t-b',ban7:'t-r',ban:'t-r',rename:'t-y',lift:'t-g',arkan:'t-y',grant:'t-b',revoke:'t-m'};
+const ACT={dismiss:'رفض البلاغ',warn:'تحذير',mute:'كتم ٢٤ س',ban7:'حظر ٧ أيام',ban:'حظر دائم',rename:'تغيير الاسم',lift:'رفع عقوبة',arkan:'تعديل الأركان',qfix:'تصحيح سؤال',qkeep:'إبقاء سؤال',qdelete:'حذف سؤال',qunfix:'إلغاء تصحيح',word_add:'إضافة كلمة',word_remove:'إيقاف كلمة',word_restore:'إرجاع كلمة',tribe_rename:'تغيير اسم قبيلة',tribe_cleardesc:'مسح وصف قبيلة',tribe_dissolve:'حل قبيلة',grant:'منح الإدارة',revoke:'سحب الإدارة'};
+const ATAG={dismiss:'t-m',warn:'t-y',mute:'t-b',ban7:'t-r',ban:'t-r',rename:'t-y',lift:'t-g',arkan:'t-y',qfix:'t-g',qkeep:'t-m',qdelete:'t-r',qunfix:'t-m',word_add:'t-b',word_remove:'t-m',word_restore:'t-m',tribe_rename:'t-y',tribe_cleardesc:'t-y',tribe_dissolve:'t-r',grant:'t-b',revoke:'t-m'};
 const CATN={gen:'🌍 عام',sci:'🔬 علوم',his:'🏛️ تاريخ',geo:'🗺️ جغرافيا',rel:'🕌 دين وثقافة',spo:'⚽ رياضة',art:'🎭 أدب وفنون',tec:'💻 تقنية',math:'➗ حساب',lang:'📖 لغة عربية'};
 const MODE={ai:'ضد الذكاء',friends:'مع الأصدقاء',ranked:'مصنّف'};const TIER=['برونز','فضة','ذهب','بلاتين','ماسي','أسطوري'];
 const MIS={d_play:'العب ٣ مباريات',d_win:'اربح مباراتين',d_correct:'٢٠ إجابة صحيحة',d_lands:'١٠ أراضٍ',d_duel:'مبارزة على أرض خصم',d_friends:'مباراة مع الأصدقاء',d_ranked:'مباراة مصنّفة',d_cat:'٥ إجابات في تصنيف',w_win:'اربح ١٠ مباريات',w_correct:'١٢٠ إجابة صحيحة',w_lands:'٦٠ أرضًا',w_castle:'القلعة الخضراء مرتين',w_friends:'٥ مباريات مع الأصدقاء',w_rwin:'٣ انتصارات مصنّفة',w_duel:'٥ مبارزات',w_days:'العب في ٥ أيام'};
@@ -162,12 +176,12 @@ async function start(){gate('load');
  try{S.me=await API.rpc('kc_admin_me');}catch(e){S.me=null;if(e.code==='nosession'){gate('login');return;}gate('login','تعذّر الاتصال، حاول مرة ثانية.');return;}
  if(!S.me||!S.me.admin){gate('no');return;}
  $('#gate').hidden=true;$('#app').hidden=false;go(S.tab);}
-function navPaint(){const m=S.me||{};const N=[['ov','نظرة عامة','home'],['rp','البلاغات','flag',m.open_reports],['pl','اللاعبون','user'],['pn','العقوبات','lock',m.active_penalties],['lg','سجل الإدارة','log']];
+function navPaint(){const m=S.me||{};const N=[['ov','نظرة عامة','home'],['rp','البلاغات','flag',m.open_reports],['qs','الأسئلة','q',m.open_questions],['pl','اللاعبون','user'],['tr','القبائل','tribe'],['ec','الاقتصاد','eco'],['wd','الكلمات','words'],['pn','العقوبات','lock',m.active_penalties],['lg','سجل الإدارة','log']];
  $('#nav').innerHTML='<div class="brand">'+SHIELD+'<span><b>قلاع المعرفة</b><small>لوحة الإدارة</small></span></div>'+
   N.map(([k,l,i,n])=>'<a data-go="'+k+'" class="'+(k===S.tab?'on':'')+'" role="button" tabindex="0">'+ic(i)+l+(n?'<span class="n">'+n+'</span>':'')+'</a>').join('')+
   '<div class="who"><span>مسجّل باسم <b>'+esc(m.name||'')+'</b><small>@'+esc(m.username||'')+'</small></span><button type="button" id="out">خروج</button></div>';}
 async function go(tab){S.tab=tab;location.hash=tab;navPaint();const M=$('#main');M.innerHTML='<div class="spin"></div>';
- try{if(tab==='ov')await ovPage();else if(tab==='pl')await plPage();else if(tab==='pn')await penPage();else if(tab==='lg')await logPage();else await repPage();}catch(e){if(e.code==='nosession')return gate('login','انتهت الجلسة، ادخل مرة ثانية.');M.innerHTML='<p class="empty">تعذّر التحميل. <button class="btn sm" data-go="'+tab+'">إعادة المحاولة</button></p>';}}
+ try{if(tab==='qs')await qsPage();else if(tab==='ec')await ecPage();else if(tab==='wd')await wdPage();else if(tab==='tr')await trPage();else if(tab==='ov')await ovPage();else if(tab==='pl')await plPage();else if(tab==='pn')await penPage();else if(tab==='lg')await logPage();else await repPage();}catch(e){if(e.code==='nosession')return gate('login','انتهت الجلسة، ادخل مرة ثانية.');M.innerHTML='<p class="empty">تعذّر التحميل. <button class="btn sm" data-go="'+tab+'">إعادة المحاولة</button></p>';}}
 async function refreshMe(){try{S.me=await API.rpc('kc_admin_me');navPaint();}catch(e){}}
 // reports: list grouped by player + the selected player's reports, evidence, past penalties and the actions
 async function repPage(){S.list=await API.rpc('kc_admin_reports',{p_status:S.status})||[];
@@ -225,7 +239,7 @@ async function penPage(){const L=await API.rpc('kc_admin_penalties')||[];
 // the admin log: append-only
 async function logPage(){const L=await API.rpc('kc_admin_log',{p_limit:200})||[];
  $('#main').innerHTML='<div class="top"><h1>سجل الإدارة</h1><span class="sp"></span><span class="note">لا يُحذف ولا يُعدَّل</span></div><div class="card">'+(L.length?
-  '<div class="tw"><table><thead><tr><th>الوقت</th><th>المدير</th><th>الإجراء</th><th>على</th><th>السبب</th></tr></thead><tbody>'+L.map(x=>'<tr><td class="note">'+dt(x.at)+'</td><td>'+esc(x.admin||'')+'</td><td><span class="tag '+(ATAG[x.action]||'t-m')+'">'+esc(ACT[x.action]||x.action)+'</span></td><td dir="auto">'+(x.target?'@'+esc(x.target):'—')+
+  '<div class="tw"><table><thead><tr><th>الوقت</th><th>المدير</th><th>الإجراء</th><th>على</th><th>السبب</th></tr></thead><tbody>'+L.map(x=>'<tr><td class="note">'+dt(x.at)+'</td><td>'+esc(x.admin||'')+'</td><td><span class="tag '+(ATAG[x.action]||'t-m')+'">'+esc(ACT[x.action]||x.action)+'</span></td><td dir="auto">'+(x.target?(/^(dismiss|warn|mute|ban7|ban|rename|lift|arkan|grant|revoke)$/.test(x.action)?'@':'')+esc(x.target):'—')+
    (x.action==='rename'&&x.data&&x.data.old_name?'<small>«'+esc(x.data.old_name)+'» ← «'+esc(x.data.new_name)+'»</small>':'')+'</td><td>'+esc(x.reason||'—')+'</td></tr>').join('')+'</tbody></table></div>'
   :'<p class="empty">السجل فارغ.</p>')+'</div>';}
 // ---------- overview ----------
@@ -301,6 +315,115 @@ async function plArkan(btn){if(S.busy)return;const v=Math.trunc(+($('#akd')||{})
   if(r&&r.ok){toast('تم: الرصيد الآن '+r.balance);await plLoad();}else toast(r&&r.error==='negative'?'الرصيد لا يكفي ('+r.balance+')':r&&r.error==='reason'?'اكتب السبب أولًا':'تعذّر التنفيذ',true);}
  catch(e){toast('تعذّر الاتصال',true);}finally{S.busy=false;btn.disabled=false;}}
 document.addEventListener('input',e=>{if(e.target.id==='pq')plSearch(e.target.value);});
+// ---------- questions: reported ones, the hardest ones, the fixes ----------
+const DIFF={1:'سهل',2:'متوسط',3:'صعب'};
+const QREASON={wrong:'الإجابة خاطئة',unclear:'غير واضح',typo:'خطأ إملائي',other:'سبب آخر'},QRT={wrong:'t-r',unclear:'t-y',typo:'t-b',other:'t-m'};
+async function qsPage(){const v=S.qv||'open';S.qlist=await API.rpc('kc_admin_questions',{p_view:v})||[];
+ if(S.qsel!=null&&!S.qlist.some(x=>x.qh===S.qsel))S.qsel=null;if(S.qsel==null&&v!=='fixes'&&S.qlist.length&&matchMedia('(min-width:701px)').matches)S.qsel=S.qlist[0].qh;qsPaint();}
+function qsPaint(){const v=S.qv||'open',L=S.qlist,m=S.me||{};
+ const chips=[['open','بانتظار المراجعة'+(m.open_questions?' '+m.open_questions:'')],['hard','أصعب الأسئلة'],['fixes','التصحيحات']];
+ let list;
+ if(v==='fixes')list=L.length?'<div class="tw"><table><thead><tr><th>السؤال</th><th>صار</th><th></th></tr></thead><tbody>'+L.map(x=>'<tr><td>'+esc(x.q)+'<small>'+esc(x.by||'')+' · '+dt(x.at)+'</small></td><td>'+
+   (x.del?'<span class="tag t-r">محذوف</span>':(x.nq?'«'+esc(x.nq)+'»<br>':'')+'الإجابة: <b>'+esc(x.a)+'</b>'+(x.w?'<small>الخاطئة: '+x.w.map(esc).join('، ')+'</small>':''))+'</td>'+
+   '<td><button type="button" class="btn sm" data-unfix="'+esc(x.q)+'">إلغاء</button></td></tr>').join('')+'</tbody></table></div>':'<p class="empty">ماكو تصحيحات بعد.</p>';
+ else if(v==='hard')list=L.length?'<div class="tw"><table class="rl"><thead><tr><th>السؤال</th><th>أُجيب</th><th>الصح</th></tr></thead><tbody>'+L.map(x=>'<tr data-q="'+esc(x.qh)+'" class="'+(x.qh===S.qsel?'sel':'')+'"><td>'+esc(x.q)+(x.fixed?' <span class="tag t-g">مُصحَّح</span>':'')+'<small>'+esc(CATN[x.cat]||x.cat||'')+'</small></td><td>'+x.asked+'</td><td class="dn">'+Math.round(100*x.correct/x.asked)+'%</td></tr>').join('')+'</tbody></table></div>':'<p class="empty">يحتاج كل سؤال ١٠ إجابات على الأقل ليظهر هنا. الإحصاء يبدأ من تحديث المرحلة الثالثة.</p>';
+ else list=L.length?'<div class="tw"><table class="rl"><thead><tr><th>السؤال</th><th>السبب</th><th>مبلِّغون</th></tr></thead><tbody>'+L.map(x=>'<tr data-q="'+esc(x.qh)+'" class="'+(x.qh===S.qsel?'sel':'')+'"><td>'+esc(x.q)+(x.hidden?' <span class="tag t-r">موقوف</span>':'')+'</td><td>'+
+   (x.reasons||[]).map(r=>'<span class="tag '+(QRT[r]||'t-m')+'">'+esc(QREASON[r]||r)+'</span>').join(' ')+'</td><td>'+x.players+'</td></tr>').join('')+'</tbody></table></div>':'<p class="empty">ماكو أسئلة مبلَّغ عنها 👍</p>';
+ $('#main').innerHTML='<div class="top"><h1>الأسئلة</h1><span class="sp"></span>'+chips.map(([k,l])=>'<button type="button" class="chip'+(k===v?' on':'')+'" data-qv="'+k+'">'+l+'</button>').join('')+'</div>'+
+  (v==='fixes'?'<div class="card">'+list+'<p class="note" style="margin:6px 0 0">التصحيح يوصل لكل اللاعبين من بداية مباراتهم التالية، بدون تحديث التطبيق.</p></div>':
+  '<div class="split"><div class="card">'+list+(v==='open'?'<p class="note" style="margin:6px 0 0">السؤال الذي يبلّغ عنه ٣ لاعبين يتوقف عن الظهور تلقائيًا لحين مراجعته.</p>':'')+'</div><div class="card" id="det">'+qDet()+'</div></div>');}
+function qDet(){const x=(S.qlist||[]).find(y=>y.qh===S.qsel);if(!x)return'<p class="empty">اختر سؤالًا من القائمة.</p>';
+ const open=(S.qv||'open')==='open',opts=Array.isArray(x.opts)?x.opts:null,ans=open?x.answer:'',asked=open?x.asked:x.asked,right=open?x.right:x.correct;
+ let h='<h3>'+esc(CATN[x.cat]||x.cat||'')+(x.diff?' · '+(DIFF[x.diff]||''):'')+'<small>'+(asked?'أُجيب '+asked+' مرة · الصح <bdi dir="ltr">'+Math.round(100*right/asked)+'%</bdi>':'لا إحصاء بعد')+'</small></h3><div class="q">'+esc(x.q)+'</div>';
+ if(opts)h+='<div class="opts">'+opts.map(o=>'<div class="'+(o===ans?'cur':'')+'">'+esc(o)+(o===ans?' ✓ <small>(الحالية)</small>':'<button type="button" class="btn sm" data-mkright="'+esc(o)+'">اجعلها الصحيحة</button>')+'</div>').join('')+'</div>';
+ else if(ans)h+='<div class="kv"><span>الإجابة الحالية</span><b>'+esc(ans)+'</b></div>';
+ if(open){h+='<div class="kv" style="margin-top:6px"><span>المبلِّغون</span><b>'+x.players+(x.hidden?' — موقوف لحين المراجعة':'')+'</b></div>';
+  h+=(x.notes||[]).map(n=>'<div class="msg">«'+esc(n.n)+'» <small>'+ago(n.at)+'</small></div>').join('');}
+ const wr=opts?opts.filter(o=>o!==ans):['','',''];
+ h+='<details class="fix"'+(S.qform?' open':'')+'><summary>تصحيح السؤال</summary><label class="sub" for="fq">نص السؤال</label><input class="in" id="fq" maxlength="300" value="'+esc(x.q)+'">'+
+  '<label class="sub" for="fa">الإجابة الصحيحة</label><input class="in" id="fa" maxlength="200" value="'+esc(ans||'')+'">'+
+  '<div class="sub">الإجابات الخاطئة الثلاث <span class="note">(اتركها فارغة لإبقاء خيارات السؤال الحالية)</span></div><div class="w3">'+[0,1,2].map(i=>'<input class="in fw" maxlength="200" value="'+esc(wr[i]||'')+'">').join('')+'</div>'+
+  '<div class="acts"><button type="button" class="btn grn" data-qa="fix">حفظ التصحيح</button></div></details>';
+ h+='<div class="acts">'+(open?'<button type="button" class="btn" data-qa="keep">الإبقاء كما هو</button>':'')+'<button type="button" class="btn red" data-qa="delete" data-arm="1">حذف السؤال</button></div>'+
+  '<p class="note" style="margin:6px 0 0">التصحيح والحذف يوصلان لكل اللاعبين بدون تحديث التطبيق.</p>';
+ return h;}
+async function qAct(btn){if(S.busy)return;const a=btn.dataset.qa,x=(S.qlist||[]).find(y=>y.qh===S.qsel);if(!x)return;
+ if(btn.dataset.arm&&!btn.classList.contains('arm')){btn.dataset.lb=btn.textContent;btn.classList.add('arm');btn.textContent='تأكيد: '+btn.dataset.lb;setTimeout(()=>{if(btn.isConnected&&btn.classList.contains('arm')){btn.classList.remove('arm');btn.textContent=btn.dataset.lb;}},4000);return;}
+ const args={p_q:x.q,p_action:a};
+ if(a==='fix'){const ws=[...document.querySelectorAll('#det .fw')].map(i=>i.value.trim()),filled=ws.filter(Boolean);
+  if(!$('#fa').value.trim()){toast('اكتب الإجابة الصحيحة',true);$('#fa').focus();return;}
+  if(filled.length&&filled.length!==3){toast('اكتب الإجابات الخاطئة الثلاث أو اتركها كلها فارغة',true);return;}
+  Object.assign(args,{p_new_q:$('#fq').value,p_answer:$('#fa').value,p_wrongs:filled.length?filled:null});}
+ S.busy=true;btn.disabled=true;
+ try{const r=await API.rpc('kc_admin_qfix',args);if(r&&r.ok){toast({fix:'تم حفظ التصحيح',keep:'أُبقي السؤال كما هو',delete:'حُذف السؤال'}[a]);S.qform=false;await refreshMe();await qsPage();}
+  else toast(r&&r.error==='answer'?'اكتب الإجابة الصحيحة':r&&r.error==='wrongs'?'الإجابات الخاطئة لازم ٣ ومختلفة عن الصحيحة':'تعذّر التنفيذ',true);}
+ catch(e){toast('تعذّر الاتصال',true);}finally{S.busy=false;btn.disabled=false;}}
+async function qUnfix(btn){if(S.busy)return;if(!btn.classList.contains('arm')){btn.dataset.lb=btn.textContent;btn.classList.add('arm');btn.textContent='تأكيد الإلغاء';setTimeout(()=>{if(btn.isConnected){btn.classList.remove('arm');btn.textContent=btn.dataset.lb;}},4000);return;}
+ S.busy=true;try{const r=await API.rpc('kc_admin_qfix',{p_q:btn.dataset.unfix,p_action:'unfix'});toast(r&&r.ok?'أُلغي التصحيح':'تعذّر التنفيذ',!(r&&r.ok));await qsPage();}catch(e){toast('تعذّر الاتصال',true);}finally{S.busy=false;}}
+// ---------- economy ----------
+const SRC={daily:'الهدية اليومية',mission_week:'مكافأة المهام الأسبوعية',achievement:'الإنجازات',admin:'الإدارة',season:'جوائز المواسم',mission:'المهام',tool:'الأدوات',
+ fifty:'حذف إجابتين',time:'وقت إضافي',skip:'تخطّي السؤال'};
+async function ecPage(){const o=await API.rpc('kc_admin_economy',{p_days:S.erange||7});const d=o.days,lbl=d===1?'اليوم':d===7?'٧ أيام':'٣٠ يومًا';
+ const list=(L,c)=>{const t=L.reduce((a,x)=>a+x.n,0);return L.length?'<div class="bars">'+L.map(x=>bar(SRC[x.k]||x.k,Math.round(100*x.n/t),c)+'').join('')+'</div><p class="note">المجموع '+fmt(t)+' أركان</p>':'<p class="empty">لا حركة بهالفترة.</p>';};
+ $('#main').innerHTML='<div class="top"><h1>الاقتصاد</h1><span class="sp"></span>'+[[1,'اليوم'],[7,'٧ أيام'],[30,'٣٠ يومًا']].map(([k,l])=>'<button type="button" class="chip'+(k===d?' on':'')+'" data-erange="'+k+'">'+l+'</button>').join('')+'</div>'+
+  '<div class="kpis">'+[['أركان مُنحت · '+lbl,fmt(o.given)],['أركان صُرفت · '+lbl,fmt(o.spent)],['متوسط الرصيد (النشطين)',o.avg_balance==null?'—':o.avg_balance],['كل الأركان عند اللاعبين',fmt(o.total_balance)],['خبرة مُنحت · '+lbl,fmt(o.xp_given)]]
+   .map(k=>'<div class="card kpi"><small>'+k[0]+'</small><b>'+k[1]+'</b></div>').join('')+'</div>'+
+  '<div class="grid3"><div class="card"><h3>من أين تأتي الأركان<small>'+lbl+'</small></h3>'+list(o.sources||[])+'</div><div class="card"><h3>أين تُصرف<small>'+lbl+'</small></h3>'+list(o.spends||[],'#ffd45c')+
+   (o.taken?'<p class="note">سحبتها الإدارة: '+fmt(o.taken)+'</p>':'')+'</div>'+
+   '<div class="card"><h3>أكبر الأرصدة</h3>'+((o.top||[]).length?'<div class="tw"><table><tbody>'+o.top.map(x=>'<tr data-player="'+esc(x.uid)+'" style="cursor:pointer"><td><b>'+esc(x.name)+'</b><small dir="ltr">@'+esc(x.username)+'</small></td><td>'+fmt(x.arkan)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="empty">لا أرصدة بعد.</p>')+'</div></div>';}
+// ---------- chat words ----------
+const WMODE={x:'الكلمة كاملة فقط',a:'مع البادئات واللواحق',c:'داخل أي كلمة'};
+async function wdPage(){S.words=await API.rpc('kc_admin_words')||{words:[],off:[]};wdPaint();}
+function wdPaint(){const W=S.words,ad=W.words.filter(w=>w.admin),bi=W.words.filter(w=>!w.admin),f=(S.wf||'').trim().toLowerCase(),bif=f?bi.filter(w=>w.w.includes(f)):bi;
+ const chip=w=>'<span class="wchip"><b dir="auto">'+esc(w.w)+'</b><small>'+esc(WMODE[w.mode]||'')+'</small><button type="button" class="btn sm" data-wdel="'+esc(w.w)+'" aria-label="إيقاف">✕</button></span>';
+ $('#main').innerHTML='<div class="top"><h1>الكلمات الممنوعة</h1><span class="sp"></span><span class="note">تُستبدل بنجوم في الدردشة، وتُرفض في الأسماء</span></div>'+
+  '<div class="split"><div class="card"><h3>إضافة كلمة</h3><div class="row"><input class="in" id="wn" maxlength="30" placeholder="الكلمة" style="flex:1 1 140px;width:auto">'+
+   '<select class="in" id="wm" style="flex:1 1 170px;width:auto">'+Object.entries(WMODE).map(([k,l])=>'<option value="'+k+'"'+(k==='a'?' selected':'')+'>'+l+'</option>').join('')+'</select><button type="button" class="btn gold" id="wadd">إضافة</button></div>'+
+   '<h3 style="margin-top:10px">جرّب جملة</h3><input class="in" id="wt" maxlength="300" placeholder="اكتب جملة لترى كيف تظهر في الدردشة"><div class="msg" id="wtr" hidden></div>'+
+   '<h3 style="margin-top:10px">كلمات أضفتها ('+ad.length+')</h3>'+(ad.length?'<div class="wl">'+ad.map(chip).join('')+'</div>':'<p class="note">لا يوجد.</p>')+
+   (W.off.length?'<h3 style="margin-top:10px">كلمات أساسية أوقفتها ('+W.off.length+')</h3><div class="wl">'+W.off.map(w=>'<span class="wchip"><b dir="auto">'+esc(w)+'</b><button type="button" class="btn sm" data-wres="'+esc(w)+'">إرجاع</button></span>').join('')+'</div><p class="note">ترجع الكلمة مع التحديث القادم للعبة.</p>':'')+'</div>'+
+  '<div class="card"><h3>الكلمات الأساسية ('+bi.length+')<small>من كود اللعبة</small></h3><input class="in" id="wf" placeholder="ابحث في القائمة" value="'+esc(S.wf||'')+'"><div class="wl" style="margin-top:6px">'+bif.slice(0,200).map(chip).join('')+'</div></div></div>';}
+async function wdAct(action,w,mode){if(S.busy)return;S.busy=true;try{const r=await API.rpc('kc_admin_word',{p_w:w,p_action:action,p_mode:mode||'a'});
+  if(r&&r.ok){toast(action==='add'?'أُضيفت «'+w+'»':action==='remove'?'أُوقفت «'+w+'»':'سترجع «'+w+'» مع التحديث القادم');await wdPage();}else toast(r&&r.error==='invalid'?'كلمة واحدة بدون مسافات، حتى ٣٠ حرفًا':'تعذّر التنفيذ',true);}
+ catch(e){toast('تعذّر الاتصال',true);}finally{S.busy=false;}}
+let wtT=null;function wdTest(v){clearTimeout(wtT);wtT=setTimeout(async()=>{const o=$('#wtr');if(!o)return;if(!v.trim()){o.hidden=true;return;}
+ try{const r=await API.rpc('kc_admin_word_test',{p_text:v});o.hidden=false;o.innerHTML=esc(r.clean)+'<small>'+(r.name_bad?'مرفوض كاسم':'مقبول كاسم')+'</small>';}catch(e){}},350);}
+// ---------- tribes ----------
+async function trPage(){S.tribes=await API.rpc('kc_admin_tribes',{p_q:S.tq||''})||[];if(S.tsel&&!S.tribes.some(t=>t.id===S.tsel))S.tsel=null;trPaint();}
+function trPaint(){const L=S.tribes;
+ $('#main').innerHTML='<div class="top"><h1>القبائل</h1><span class="sp"></span><input type="search" class="in srch" id="tq" placeholder="ابحث باسم القبيلة أو رمزها…" value="'+esc(S.tq||'')+'" autocomplete="off"></div>'+
+  '<div class="split"><div class="card">'+(L.length?'<div class="tw"><table class="rl"><thead><tr><th>القبيلة</th><th>الأعضاء</th><th>القائد</th><th></th></tr></thead><tbody>'+L.map(t=>'<tr data-tr="'+esc(t.id)+'" class="'+(t.id===S.tsel?'sel':'')+'"><td><b>'+esc(t.name)+'</b><small dir="ltr">'+esc(t.code)+'</small></td><td>'+t.members+'</td><td>'+esc(t.leader||'—')+'</td><td>'+
+   (t.bad?'<span class="tag t-r">مخالفة</span>':'')+(t.reports?' <span class="tag t-y">'+t.reports+' بلاغ</span>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="empty">ماكو قبائل'+(S.tq?' بهالاسم':'')+'.</p>')+
+  '<p class="note" style="margin:6px 0 0">«مخالفة»: الاسم أو الوصف فيه كلمة ممنوعة. «بلاغ»: بلاغات مفتوحة على أعضائها.</p></div><div class="card" id="det">'+trDet()+'</div></div>';}
+function trDet(){const t=(S.tribes||[]).find(x=>x.id===S.tsel);if(!t)return'<p class="empty">اختر قبيلة.</p>';
+ return'<h3>'+esc(t.name)+' <small dir="ltr" style="margin:0">'+esc(t.code)+'</small>'+(t.bad?'<span class="tag t-r">مخالفة</span>':'')+'<small>'+(t.privacy==='open'?'مفتوحة':'بطلب انضمام')+'</small></h3>'+
+  '<div class="kv"><span>الوصف</span><b>'+(t.descr?esc(t.descr):'—')+'</b><span>الأعضاء</span><b>'+t.members+'</b><span>القائد</span><b>'+esc(t.leader||'—')+(t.leader_user?' <button type="button" class="btn sm" data-tlead="'+esc(t.leader_user)+'">صفحته</button>':'')+'</b>'+
+  '<span>المباريات</span><b>'+(t.matches||0)+' · فوز '+(t.wins||0)+'</b><span>أُنشئت</span><b>'+dt(t.created)+'</b><span>آخر رسالة</span><b>'+(t.last_msg?ago(t.last_msg):'—')+'</b></div>'+
+  '<div class="sub">السبب (يُكتب في السجل):</div><input class="in" id="trsn" maxlength="200" placeholder="مثال: اسم مسيء">'+
+  '<div class="acts"><button type="button" class="btn" data-ta="rename" data-arm="1">تغيير الاسم</button>'+(t.descr?'<button type="button" class="btn" data-ta="cleardesc">مسح الوصف</button>':'')+'<button type="button" class="btn red" data-ta="dissolve" data-arm="1">حل القبيلة</button></div>'+
+  '<p class="note" style="margin:6px 0 0">تغيير الاسم يجعلها «قبيلة ####» ويصل الأعضاء إشعار في دردشتها. الحل يُخرج الأعضاء ويحذف دردشتها وغرفها، ولا يمكن التراجع عنه.</p>';}
+async function trAct(btn){if(S.busy)return;const a=btn.dataset.ta,reason=(($('#trsn')||{}).value||'').trim();if(!reason){toast('اكتب السبب أولًا',true);$('#trsn').focus();return;}
+ if(btn.dataset.arm&&!btn.classList.contains('arm')){btn.dataset.lb=btn.textContent;btn.classList.add('arm');btn.textContent='تأكيد: '+btn.dataset.lb;setTimeout(()=>{if(btn.isConnected&&btn.classList.contains('arm')){btn.classList.remove('arm');btn.textContent=btn.dataset.lb;}},4000);return;}
+ S.busy=true;btn.disabled=true;try{const r=await API.rpc('kc_admin_tribe',{p_id:S.tsel,p_action:a,p_reason:reason});
+  if(r&&r.ok){toast(a==='rename'?'الاسم الجديد «'+r.name+'»':a==='dissolve'?'حُلّت القبيلة':'مُسح الوصف');if(a==='dissolve')S.tsel=null;await trPage();}else toast('تعذّر التنفيذ',true);}
+ catch(e){toast('تعذّر الاتصال',true);}finally{S.busy=false;btn.disabled=false;}}
+let tqT=null;
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='wt')wdTest(e.target.value);
+ else if(id==='wf'){S.wf=e.target.value;const p=e.target.selectionStart;wdPaint();const n=$('#wf');n.focus();try{n.setSelectionRange(p,p);}catch(_){}}
+ else if(id==='tq'){S.tq=e.target.value;clearTimeout(tqT);tqT=setTimeout(async()=>{await trPage();const n=$('#tq');n.focus();const l=n.value.length;try{n.setSelectionRange(l,l);}catch(_){}},350);}});
+document.addEventListener('click',e=>{const x=e.target;
+ const qv=x.closest('[data-qv]');if(qv){S.qv=qv.dataset.qv;S.qsel=null;go('qs');return;}
+ const qr=x.closest('tr[data-q]');if(qr){S.qsel=qr.dataset.q;S.qform=false;document.querySelectorAll('tr.sel').forEach(r=>r.classList.remove('sel'));qr.classList.add('sel');$('#det').innerHTML=qDet();if(!matchMedia('(min-width:701px)').matches)$('#det').scrollIntoView({behavior:'smooth'});return;}
+ const mr=x.closest('[data-mkright]');if(mr){const v=mr.dataset.mkright,cur=$('#fa').value,ws=[...document.querySelectorAll('#det .fw')];$('#fa').value=v;ws.forEach(i=>{if(i.value===v)i.value=cur;});$('#det details.fix').open=true;toast('غيّرها ثم اضغط «حفظ التصحيح»');return;}
+ const qa=x.closest('[data-qa]');if(qa){qAct(qa);return;}
+ const uf=x.closest('[data-unfix]');if(uf){qUnfix(uf);return;}
+ const er=x.closest('[data-erange]');if(er){S.erange=+er.dataset.erange;go('ec');return;}
+ if(x.closest('#wadd')){const w=$('#wn').value.trim();if(!w){$('#wn').focus();return;}wdAct('add',w,$('#wm').value);return;}
+ const wd=x.closest('[data-wdel]');if(wd){wdAct('remove',wd.dataset.wdel);return;}
+ const wr=x.closest('[data-wres]');if(wr){wdAct('restore',wr.dataset.wres);return;}
+ const tr=x.closest('tr[data-tr]');if(tr){S.tsel=tr.dataset.tr;document.querySelectorAll('tr.sel').forEach(r=>r.classList.remove('sel'));tr.classList.add('sel');$('#det').innerHTML=trDet();if(!matchMedia('(min-width:701px)').matches)$('#det').scrollIntoView({behavior:'smooth'});return;}
+ const ta=x.closest('[data-ta]');if(ta){trAct(ta);return;}
+ const tl=x.closest('[data-tlead]');if(tl){S.q=tl.dataset.tlead;S.pl=null;(async()=>{S.found=await API.rpc('kc_admin_players',{p_q:S.q})||[];const m=S.found.find(f=>f.username===S.q);if(m)S.pl=m.uid;go('pl');})();return;}});
 // ---------- events ----------
 document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();const b=$('#lgo'),er=$('#le');b.disabled=true;er.textContent='';
  try{await API.login($('#lu').value,$('#lp').value);await start();}catch(x){er.textContent=x.status===400||x.status===401?'اسم المستخدم أو كلمة المرور غير صحيحة.':x.status===429?'محاولات كثيرة، انتظر قليلًا.':'تعذّر الاتصال، حاول مرة ثانية.';b.disabled=false;}});
@@ -316,6 +439,6 @@ document.addEventListener('click',e=>{const x=e.target;
  const tr=x.closest('tr[data-t]');if(tr){S.sel=tr.dataset.t;(async()=>{document.querySelectorAll('tr.sel').forEach(r=>r.classList.remove('sel'));tr.classList.add('sel');$('#det').innerHTML='<div class="spin"></div>';
   try{S.detail=await API.rpc('kc_admin_report_detail',{p_target:S.sel});$('#det').innerHTML=detHTML();if(!matchMedia('(min-width:701px)').matches)$('#det').scrollIntoView({behavior:'smooth'});}catch(err){$('#det').innerHTML='<p class="empty">تعذّر التحميل.</p>';}})();}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('nav a[data-go]')){e.preventDefault();e.target.click();}});
-S.tab=['ov','rp','pl','pn','lg'].includes(location.hash.slice(1))?location.hash.slice(1):'ov';
+S.tab=['ov','rp','qs','pl','tr','ec','wd','pn','lg'].includes(location.hash.slice(1))?location.hash.slice(1):'ov';
 API.load();if(API.s||window.__adminMock)start();else gate('login');
 </script></body></html>

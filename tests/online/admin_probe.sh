@@ -31,6 +31,11 @@ ck "player: overview refused" "$(rpc "$TA" kc_admin_overview '{"p_days":7}' | ms
 ck "player: player search refused" "$(rpc "$TA" kc_admin_players '{"p_q":"probe"}' | msg)" "forbidden"
 ck "player: ARKAN to himself refused" "$(rpc "$TA" kc_admin_arkan "{\"p_target\":\"$UA\",\"p_delta\":50,\"p_reason\":\"x\"}" | msg)" "forbidden"
 ck "player: cannot read match_log" "$(rest "$TA" GET "match_log?select=id" | jq -r 'if type=="array" then length else "refused" end')" "0"
+ck "player: questions refused" "$(rpc "$TA" kc_admin_questions '{"p_view":"open"}' | msg)" "forbidden"
+ck "player: words refused" "$(rpc "$TA" kc_admin_word '{"p_w":"xx","p_action":"add","p_mode":"a"}' | msg)" "forbidden"
+ck "player: tribes refused" "$(rpc "$TA" kc_admin_tribes '{"p_q":""}' | msg)" "forbidden"
+ck "player: reads the question fixes list" "$(rpc "$TA" kc_question_fixes '{}' | jq -r 'type')" "array"
+ck "player: question report with its options" "$(rpc "$TC" kc_report_question '{"p_q":"سؤال اختبار المسبار؟","p_cat":"geo","p_diff":1,"p_answer":"أ","p_reason":"wrong","p_note":null,"p_opts":["أ","ب","ج","د"]}' | jq -r .ok)" "true"
 ck "player: admin log refused" "$(rpc "$TA" kc_admin_log '{"p_limit":5}' | msg)" "forbidden"
 ck "player: cannot make himself admin" "$(rest "$TA" POST admins "{\"uid\":\"$UA\"}" | jq -r 'if type=="array" then "WRITTEN" else "refused" end')" "refused"
 ck "player: cannot read the penalties table" "$(rest "$TB" GET "player_penalties?select=id" | jq -r 'if type=="array" then length else "refused" end')" "0"
@@ -78,8 +83,17 @@ insert into pr(step,got,want) select 'search finds B', (select count(*) from jso
 insert into pr(step,got,want) select 'player page: last match', kc_admin_player(current_setting('kc.b')::uuid)->'matches_list'->0->>'mode', 'ai';
 insert into pr(step,got,want) select 'ARKAN +5', kc_admin_arkan(current_setting('kc.b')::uuid,5,'تعويض')->>'ok', 'true';
 insert into pr(step,got,want) select 'ARKAN below zero refused', kc_admin_arkan(current_setting('kc.b')::uuid,-100,'x')->>'error', 'negative';
+insert into pr(step,got,want) select 'the probe question is in the open list with its options', (select x->'opts'->>1 from jsonb_array_elements(kc_admin_questions('open')) x where x->>'q'='سؤال اختبار المسبار؟'), 'ب';
+insert into pr(step,got,want) select 'fix the question', kc_admin_qfix('سؤال اختبار المسبار؟','fix',null,'ب',null)->>'ok', 'true';
+insert into pr(step,got,want) select 'players get the fix', (select x->>'a' from jsonb_array_elements(kc_question_fixes()) x where x->>'q'='سؤال اختبار المسبار؟'), 'ب';
+insert into pr(step,got,want) select 'economy answers', (kc_admin_economy(7) ? 'sources')::text, 'true';
+insert into pr(step,got,want) select 'add a chat word', kc_admin_word('مسبارتجريبي','add','a')->>'ok', 'true';
+insert into pr(step,got,want) select 'the word is cleaned', kc_admin_word_test('هذا مسبارتجريبي')->>'clean', 'هذا ***********';
+insert into pr(step,got,want) select 'tribe listed', (select x->>'members' from jsonb_array_elements(kc_admin_tribes('اختبار')) x where x->>'id'=current_setting('kc.t')), '1';
+insert into pr(step,got,want) select 'tribe renamed', (kc_admin_tribe(current_setting('kc.t')::uuid,'rename','اسم مخالف')->>'name') ~ '^قبيلة [0-9]{4}$', 'true';
 insert into pr(step,got,want) select 'rename', (kc_admin_act(current_setting('kc.b')::uuid,'rename','اسم مسيء',null)->>'name') ~ '^لاعب [0-9]{4}$', 'true';
 insert into pr(step,got,want) select 'log holds every action', (select string_agg(x->>'action',',' order by (x->>'id')::bigint) from jsonb_array_elements(kc_admin_log(50)) x where x->>'target' like 'probe_adb%'), 'warn,mute,ban7,lift,arkan,rename';
+insert into pr(step,got,want) select 'log holds the question, word and tribe actions', (select string_agg(x->>'action',',' order by (x->>'id')::bigint) from jsonb_array_elements(kc_admin_log(80)) x where x->>'action' in ('qfix','word_add','tribe_rename') and (x->>'target' like 'سؤال اختبار المسبار%' or x->>'target'='مسبارتجريبي' or x->>'target' like 'اختبار %')), 'qfix,word_add,tribe_rename';
 reset role;
 do $$ begin begin update admin_log set reason='x' where id=(select max(id) from admin_log); insert into pr(step,got,want) values('log cannot be edited','edited','refused');
   exception when others then insert into pr(step,got,want) values('log cannot be edited',case when sqlerrm like '%append-only%' then 'refused' else sqlerrm end,'refused'); end; end $$;
@@ -88,6 +102,7 @@ rollback;
 SQL
 )
 echo "$OUT"; grep -q "^FAIL\|ERROR" <<<"$OUT" && FAIL=1
-[ "$(grep -c '^PASS' <<<"$OUT")" -ge 25 ] || { echo "FAIL admin part did not run fully"; FAIL=1; }
-ck "nothing kept from the admin part" "$(psql "$DB" -X -tAc "select (select count(*) from admins where uid='$UA')+(select count(*) from player_penalties where uid='$UB')+(select count(*) from admin_log where target='$UB')")" "0"
+[ "$(grep -c '^PASS' <<<"$OUT")" -ge 34 ] || { echo "FAIL admin part did not run fully"; FAIL=1; }
+ck "nothing kept from the admin part" "$(psql "$DB" -X -tAc "select (select count(*) from admins where uid='$UA')+(select count(*) from player_penalties where uid='$UB')+(select count(*) from admin_log where target='$UB' or target_text in ('مسبارتجريبي','سؤال اختبار المسبار؟'))+(select count(*) from chat_words where w='مسبارتجريبي')+(select count(*) from question_fixes where qtext='سؤال اختبار المسبار؟')")" "0"
+psql "$DB" -X -qc "delete from question_reports where qtext='سؤال اختبار المسبار؟'" || true
 exit $FAIL
