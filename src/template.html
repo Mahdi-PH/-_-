@@ -858,6 +858,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 @keyframes drGlow{50%{box-shadow:0 0 0 3px rgba(255,226,138,.45),0 0 26px rgba(255,210,90,.8)}}
 #drClaim{margin:12px 14px 4px;width:calc(100% - 28px)}
 .drwait{text-align:center;margin:12px 14px 4px;font-weight:800;color:#ffe9a8}
+.drline{text-align:center;margin:8px 14px 0;font-weight:800;font-size:.84rem;line-height:1.35}.drbroke{color:#ffb4a8;margin:0 14px 8px}.drwarn{color:#ffd36b}
 @media (max-height:340px){.drc{padding:4px 1px}.drc .akc{width:24px;height:24px}.drc.big .akc{width:30px;height:30px}#drClaim{margin-top:6px;min-height:34px}.aksheet .tdemo{display:none}}
 @media (prefers-reduced-motion:reduce){.drc.now,.akdot,.aktag.on{animation:none}}
 
@@ -1247,7 +1248,7 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app #mSetTop svg,#app #gearBtn svg{width:58%;height:58%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 
 #app[dir=rtl] #menu #mProfile #mUser{text-align:right}
-#app[dir=ltr] #menu #mProfile #mUser{text-align:left}
+#app[dir=ltr] #menu #mProfile #mUser{text-align:right}   /* stage 8: same layout as Arabic */
 
 /* ================= tribe screen v2 ================= */
 #app #tribeModal .tbody{display:flex;flex-direction:column;gap:9px}
@@ -1860,6 +1861,15 @@ small.on{color:#7dff9b!important}small.on .frdot{background:#3fe06a;box-shadow:0
 #app #menu #mMis .m6cnt{font-style:normal;font-weight:900;font-size:calc(var(--hud)*.27);color:#fff;background:#8a5a1c;border-radius:9px;padding:0 6px;line-height:1.5;text-shadow:none;unicode-bidi:isolate}
 #app #menu #mMis .m6cnt[hidden]{display:none}
 #app #menu #mMis .mdot{width:12px;height:12px;background:radial-gradient(circle at 35% 35%,#ff6b6b,#b3121e 70%);border:2px solid #fff}
+/* stage 8: in English the main menu keeps the Arabic layout (column on the left, ARKAN book under settings on the left,
+   name, missions and trophy on the right); only the words change. Text inside each button reads left to right as usual. */
+#app[dir=ltr] #menu .mbox{direction:rtl}
+#app[dir=ltr] #menu :is(.mbtn,#mMis,.stats,.tagline,#bankInfo,.titleText){direction:ltr}
+#app[dir=ltr] #menu #mProfile .pcol :is(b,small){unicode-bidi:plaintext;text-align:right}
+/* stage 8: kcMenuFit (0906-menufit.js) starts the column below the ARKAN book when it would come too close (e.g. with
+   «continue the game» shown) and, on short screens, shrinks the column, stats and line under them together */
+#app #menu .mbox.mfit{align-content:start}
+#app #menu .mbox.mfit :is(.menubtns,.stats,.sub){zoom:var(--mfz,1)}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>

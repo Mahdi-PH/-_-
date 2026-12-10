@@ -3,9 +3,9 @@
 // with an idempotency key, so retries after a network failure can never charge or reward twice.
 const ARKAN_IMG='__ARKAN_DATA_URI__';
 Object.assign(I18N.ar,{ak_name:'أركان',ak_free:'مجاني',ak_confirm:'اضغط مجددًا للتأكيد',ak_paid:'تم الخصم: {0} أركان',ak_freeUsed:'استخدمت المحاولة المجانية',ak_insufficient:'رصيدك من الأركان غير كافٍ (تحتاج {0})',ak_net:'تعذّر الاتصال — لم يُخصم شيء، حاول مجددًا',ak_off:'الأركان تحتاج اتصالًا بالخادم',ak_repriced:'السعر الحالي {0} أركان — اضغط مرة أخرى للتأكيد',ak_rate:'محاولات كثيرة، حاول لاحقًا',
- dr_title:'المكافآت اليومية',dr_day:'اليوم {0}',dr_claim:'استلم المكافأة',dr_claimed:'تم الاستلام',dr_next:'المكافأة التالية بعد {0}',dr_got:'+{0} أركان!',dr_already:'استلمت مكافأة اليوم بالفعل',dr_note:'مكافأة واحدة كل يوم. اليوم السابع: 3 أركان، ثم تبدأ دورة جديدة.',dr_bal:'رصيدك',dr_week:'المجموع الأسبوعي: 9 أركان',ak_bal:'رصيد الأركان'});
+ dr_title:'المكافآت اليومية',dr_day:'اليوم {0}',dr_claim:'استلم المكافأة',dr_claimed:'تم الاستلام',dr_next:'المكافأة التالية بعد {0}',dr_got:'+{0} أركان!',dr_already:'استلمت مكافأة اليوم بالفعل',dr_note:'استلم 7 أيام متتالية. إذا فاتك يوم تبدأ من اليوم الأول.',dr_broke:'انقطعت السلسلة، بدأتَ من جديد.',dr_warn:'استلم الآن، تنقطع السلسلة بعد {0}',dr_bal:'رصيدك',dr_week:'المجموع الأسبوعي: 9 أركان',ak_bal:'رصيد الأركان'});
 Object.assign(I18N.en,{ak_name:'ARKAN',ak_free:'Free',ak_confirm:'Tap again to confirm',ak_paid:'Charged {0} ARKAN',ak_freeUsed:'Free use spent',ak_insufficient:'Not enough ARKAN (need {0})',ak_net:'Connection failed — nothing was charged, try again',ak_off:'ARKAN needs a server connection',ak_repriced:'Current price is {0} ARKAN — tap again to confirm',ak_rate:'Too many attempts, try later',
- dr_title:'Daily rewards',dr_day:'Day {0}',dr_claim:'Claim reward',dr_claimed:'Claimed',dr_next:'Next reward in {0}',dr_got:'+{0} ARKAN!',dr_already:"You already claimed today's reward",dr_note:'One reward per day. Day 7 gives 3 ARKAN, then a new cycle starts.',dr_bal:'Balance',dr_week:'Weekly total: 9 ARKAN',ak_bal:'ARKAN balance'});
+ dr_title:'Daily rewards',dr_day:'Day {0}',dr_claim:'Claim reward',dr_claimed:'Claimed',dr_next:'Next reward in {0}',dr_got:'+{0} ARKAN!',dr_already:"You already claimed today's reward",dr_note:'Claim 7 days in a row. Miss a day and you restart from day 1.',dr_broke:'Streak broken. Starting again.',dr_warn:'Claim now: your streak breaks in {0}',dr_bal:'Balance',dr_week:'Weekly total: 9 ARKAN',ak_bal:'ARKAN balance'});
 const AK={w:null,busy:false,arm:null,pend:{},off:0,iv:null,m:null};
 // per-match paid-use counters (the server keeps the authoritative copy, keyed by this match id)
 function akNewMatch(){AK.m={id:akRef(),uses:{fifty:0,time:0,skip:0}};AK.pend={};AK.arm=null;}
@@ -41,17 +41,24 @@ function akDom(){if($('#mArk'))return;const b=document.createElement('button');b
 function akPaint(){const e=$('#mArkBal');if(!e)return;const w=AK.w;$('#mArk').hidden=!Profile.exists();e.textContent=w?w.balance:'—';$('#mArk .akdot').hidden=!(w&&w.daily&&w.daily.can);
  if(!$('#akModal').hidden)akRender();if(G&&G.q&&G.q.refresh&&!$('#qmodal').hidden)G.q.refresh();}
 // ---- daily rewards ----
-function akLeft(){const w=AK.w;if(!w)return'';const ms=Date.parse(w.daily.reset_at)-(Date.now()+AK.off);if(ms<=0)return'00:00';const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');}
+const akMs=()=>AK.w?Date.parse(AK.w.daily.reset_at)-(Date.now()+AK.off):0;
+// a running streak (days 1-6) that is not claimed yet with under 3 hours left today
+const akRisk=d=>d&&d.can&&d.day>=1&&d.day<=6&&akMs()>0&&akMs()<3*36e5;
+// the 'streak broken' line shows for one break only: remembered by the date of the last claim
+function akBroke(d){if(!d||!d.broken)return false;const k=String(d.last);if(AK.brk===k)return true;let seen='';try{seen=localStorage.getItem('kc-dr-brk')||'';}catch(e){}if(seen===k)return false;AK.brk=k;try{localStorage.setItem('kc-dr-brk',k);}catch(e){}return true;}
+function akLeft(){const w=AK.w;if(!w)return'';const ms=akMs();if(ms<=0)return'00:00';const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');}
 function akRender(){const w=AK.w,B=$('#akBody');$('#akTitle').textContent=t('dr_title');
  if(!w){B.innerHTML=typeof netErrBox==='function'&&TR.off?netErrBox():'<div class="rkq"><div class="spin"></div></div>';return;}
  const d=w.daily,cycleDone=d.day===7&&d.can,claimed=cycleDone?0:d.day,today=d.can?d.next:d.day;
  let cards='';for(let i=1;i<=7;i++){const st=i<=claimed?(i===today&&!d.can?'got today':'got'):(i===today&&d.can?'now':'soon');
   cards+='<div class="drc '+st+(i===7?' big':'')+'"><small>'+esc(t('dr_day',i))+'</small>'+akCoin(i===7?44:32)+'<b>×'+ARKP.daily(i)+'</b>'+(st.startsWith('got')?'<i class="drok">✓</i>':'')+'</div>';}
  B.innerHTML='<div class="drhead">'+akCoin(30)+'<div><small>'+esc(t('dr_bal'))+'</small><b>'+w.balance+' '+esc(t('ak_name'))+'</b></div><span class="drweek">'+esc(t('dr_week'))+'</span></div>'+
+  (akBroke(d)?'<p class="drline drbroke">'+esc(t('dr_broke'))+'</p>':'')+
   '<div class="drgrid">'+cards+'</div>'+
+  (akRisk(d)?'<p class="drline drwarn">'+esc(t('dr_warn',akLeft()))+'</p>':'')+
   (d.can?'<button class="gbtn" id="drClaim" type="button">'+esc(t('dr_claim'))+' (+'+d.reward+')</button>':'<p class="drwait">'+esc(t('dr_already'))+' · '+esc(t('dr_next',akLeft()))+'</p>')+
   '<p class="tdemo">'+esc(t('dr_note'))+'</p>';}
-async function akOpen(){akDom();show('#akModal',1);akRender();await akRefresh();akRender();clearInterval(AK.iv);AK.iv=setInterval(()=>{if($('#akModal').hidden){clearInterval(AK.iv);return;}if(AK.w&&!AK.w.daily.can)akRender();},30000);}
+async function akOpen(){akDom();AK.brk=null;show('#akModal',1);akRender();await akRefresh();akRender();clearInterval(AK.iv);AK.iv=setInterval(()=>{if($('#akModal').hidden){clearInterval(AK.iv);return;}if(AK.w&&(!AK.w.daily.can||akRisk(AK.w.daily)))akRender();},30000);}
 async function akClaim(btn){if(AK.busy)return;AK.busy=true;btn.disabled=true;const ref=AK.pend.daily||(AK.pend.daily=akRef());
  try{const b=await akBackend();const r=await akCall(()=>b.claimDaily(ref));delete AK.pend.daily;
   if(r&&r.ok){SND.play('claim');toast(t('dr_got',r.reward),1800);if(typeof fireworks==='function')try{fireworks();}catch(e){}}
@@ -63,7 +70,8 @@ document.addEventListener('click',e=>{const x=e.target;
  const c=x.closest('#drClaim');if(c){akClaim(c);return;}});
 // auto-open once per server day when a reward is waiting
 async function akAuto(){if(window.__kcNoAuto)return akRefresh();const w=await akRefresh();if(!w||!w.daily.can)return;let k='';try{k=localStorage.getItem('kc-dr-shown')||'';}catch(e){}
- if(k===w.daily.today||!$('#menu')||$('#menu').hidden||modalOpen())return;try{localStorage.setItem('kc-dr-shown',w.daily.today);}catch(e){}akOpen();}
+ if(!$('#menu')||$('#menu').hidden||modalOpen())return;
+ if(k===w.daily.today){if(akRisk(w.daily)){let wk='';try{wk=localStorage.getItem('kc-dr-warn')||'';}catch(e){}if(wk!==w.daily.today){try{localStorage.setItem('kc-dr-warn',w.daily.today);}catch(e){}toast(t('dr_warn',akLeft()),3200);}}return;}try{localStorage.setItem('kc-dr-shown',w.daily.today);}catch(e){}akOpen();}
 const _rm3=renderMenu;renderMenu=function(){akDom();_rm3.apply(this,arguments);akPaint();setTimeout(akAuto,900);};
 akDom();if(Profile.exists())setTimeout(()=>akAuto(),1200);   // looked up when it runs, so later start-up steps (the tutorial card) can go first
 // refresh the wallet when a match starts so prices shown in questions are current

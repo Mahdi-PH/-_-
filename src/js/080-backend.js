@@ -170,8 +170,10 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async cosmetics(uids){const d=db(),o={};(uids||[]).forEach(x=>{const u=d.users[x];if(u)o[x]=u.equipped||{};});return o;},
   // ---- ARKAN (local demo mirror of kc_wallet / kc_use_tool / kc_claim_daily; UTC calendar day like the server) ----
   _ak(u){u.arkan=u.arkan|0;u.tools=u.tools||{};u.daily=u.daily||{day:0,last:null};u.atx=u.atx||{};return u;},
-  _akW(u){const today=PRG.dayKey(),dl=u.daily,nd=(dl.day%7)+1,tools={};['fifty','time','skip'].forEach(k=>{const n=u.tools[k]|0;tools[k]={uses:n,price:ARKP.price(n)};});
-   return{balance:u.arkan,tools,daily:{day:dl.day,last:dl.last,today,can:!dl.last||dl.last<today,next:nd,reward:ARKP.daily(nd),reset_at:new Date(Date.parse(today+'T00:00:00+03:00')+864e5).toISOString()},now:new Date().toISOString()};},
+  // daily streak, same rule as kc_streak_broken: a missed game day (after the rule went live) starts again from day 1
+  _akBrk(dl){const y=PRG.dayKey(Date.now()-864e5);return!!dl.last&&dl.last<y&&y>=ARKP.STREAK_SINCE;},
+  _akW(u){const today=PRG.dayKey(),dl=u.daily,brk=this._akBrk(dl),br=brk&&dl.day>=1&&dl.day<=6,eff=brk?0:dl.day,nd=(eff%7)+1,tools={};['fifty','time','skip'].forEach(k=>{const n=u.tools[k]|0;tools[k]={uses:n,price:ARKP.price(n)};});
+   return{balance:u.arkan,tools,daily:{day:eff,last:dl.last,today,can:!dl.last||dl.last<today,next:nd,reward:ARKP.daily(nd),broken:br,lost:br?dl.day:0,reset_at:new Date(Date.parse(today+'T00:00:00+03:00')+864e5).toISOString()},now:new Date().toISOString()};},
   async wallet(){const d=db(),u=this._ak(need(d));put(d);return this._akW(u);},
   async useTool(tool,ref,match,expect){const d=db(),u=this._ak(need(d));if(!['fifty','time','skip'].includes(tool)||!ref||!match)return{error:'invalid'};u.tm=u.tm||{};const mk=match+':'+tool;
    const x=u.atx[ref];if(x){const n=u.tm[x.mk]|0;return{ok:true,replay:true,tool:x.tool,cost:-x.delta,balance:u.arkan,uses:n,next:ARKP.price(n)};}
@@ -179,7 +181,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
    u.arkan-=price;u.tm[mk]=n+1;u.tools[tool]=(u.tools[tool]|0)+1;u.atx[ref]={delta:-price,tool,mk,t:Date.now()};put(d);return{ok:true,tool,cost:price,balance:u.arkan,uses:n+1,next:ARKP.price(n+1)};},
   async claimDaily(ref){const d=db(),u=this._ak(need(d));if(!ref)return{error:'invalid'};const x=u.atx[ref];if(x)return{ok:true,replay:true,reward:x.delta,balance:u.arkan,day:u.daily.day};
    const today=PRG.dayKey();if(u.daily.last&&u.daily.last>=today)return{error:'claimed',day:u.daily.day};
-   const nd=(u.daily.day%7)+1,rw=ARKP.daily(nd);u.arkan+=rw;u.daily={day:nd,last:today};u.atx[ref]={delta:rw,t:Date.now()};put(d);return{ok:true,day:nd,reward:rw,balance:u.arkan,next:(nd%7)+1};},
+   const brk=this._akBrk(u.daily),nd=brk?1:(u.daily.day%7)+1,rw=ARKP.daily(nd),reset=brk&&u.daily.day>=1&&u.daily.day<=6;u.arkan+=rw;u.daily={day:nd,last:today};u.atx[ref]={delta:rw,t:Date.now()};put(d);return{ok:true,day:nd,reward:rw,balance:u.arkan,next:(nd%7)+1,reset};},
   async seasons(){const d=db(),u=need(d);this._sync(u);put(d);return(u.seasons||[]).slice().reverse();},
   async setCountry(code){const d=db(),u=need(d);code=String(code||'').toUpperCase();if(!/^[A-Z]{2}$/.test(code))throw BErr('invalid');if(u.country===code)return{ok:true,country:code};if(u.country&&u.countryChanged&&Date.now()-u.countryChanged<30*864e5)throw Object.assign(BErr('locked'),{until:u.countryChanged+30*864e5});const had=!!u.country;u.country=code;u.countryChanged=had?Date.now():null;put(d);return{ok:true,country:code};},
   async leaderboard(kind,country){const d=db(),me=d.users[uid]||{},wk=PRG.dayKey(PRG.weekStart());let mc=(country||me.country||'').toUpperCase();

@@ -310,16 +310,23 @@ grant select on arkan_tx, tool_uses, daily_claims to authenticated;
 create or replace function kc_tool_price(p_uses int) returns int language sql immutable as $$ select case when coalesce(p_uses,0)<=0 then 0 else (2^least(p_uses-1,30))::int end $$;
 -- the game day starts at midnight in Baghdad (daily gift, daily XP cap, streak, daily missions)
 create or replace function kc_today() returns date language sql stable as $$ select (now() at time zone 'Asia/Baghdad')::date $$;
+-- daily ARKAN streak: 7 days in a row (day 7 = 3 ARKAN, then a new cycle). A missed Baghdad day starts it again from day 1.
+-- Days missed before kc_streak_since() (the day this rule went live) do not count, so nobody lost their place on the update day.
+create or replace function kc_streak_since() returns date language sql stable as $$ select date '2026-12-11' $$;
+create or replace function kc_streak_broken(p_last date) returns boolean language sql stable as $$
+  select p_last is not null and p_last<kc_today()-1 and kc_today()-1>=kc_streak_since() $$;
 create or replace function kc_wallet() returns jsonb language plpgsql security definer set search_path=public as $$
-declare me uuid:=auth.uid(); bal int; d daily_claims; tools jsonb; nd int;
+declare me uuid:=auth.uid(); bal int; d daily_claims; tools jsonb; nd int; eff int; br boolean;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
   select arkan into bal from profiles where uid=me; if not found then return jsonb_build_object('error','noprofile'); end if;
   select coalesce(jsonb_object_agg(x.tool,jsonb_build_object('uses',coalesce(u.uses,0),'price',kc_tool_price(coalesce(u.uses,0)))),'{}') into tools
     from (values('fifty'),('time'),('skip')) x(tool) left join tool_uses u on u.uid=me and u.tool=x.tool;
-  select * into d from daily_claims where uid=me; nd:=(coalesce(d.day,0)%7)+1;
-  return jsonb_build_object('balance',bal,'tools',tools,'daily',jsonb_build_object('day',coalesce(d.day,0),'last',d.last_date,'today',kc_today(),
-    'can',d.last_date is null or d.last_date<kc_today(),'next',nd,'reward',case when nd=7 then 3 else 1 end,
+  select * into d from daily_claims where uid=me;
+  br:=kc_streak_broken(d.last_date) and coalesce(d.day,0) between 1 and 6;   -- after day 7 a new cycle starts anyway
+  eff:=case when kc_streak_broken(d.last_date) then 0 else coalesce(d.day,0) end; nd:=(eff%7)+1;
+  return jsonb_build_object('balance',bal,'tools',tools,'daily',jsonb_build_object('day',eff,'last',d.last_date,'today',kc_today(),
+    'can',d.last_date is null or d.last_date<kc_today(),'next',nd,'reward',case when nd=7 then 3 else 1 end,'broken',br,'lost',case when br then d.day else 0 end,
     'reset_at',((kc_today()+1)::timestamp at time zone 'Asia/Baghdad')),'now',now());
 end $$;
 create or replace function kc_use_tool(p_tool text, p_ref uuid) returns jsonb language plpgsql security definer set search_path=public as $$
@@ -343,7 +350,7 @@ begin
   return jsonb_build_object('ok',true,'tool',p_tool,'cost',price,'balance',bal-price,'uses',u+1,'next',kc_tool_price(u+1));
 end $$;
 create or replace function kc_claim_daily(p_ref uuid) returns jsonb language plpgsql security definer set search_path=public as $$
-declare me uuid:=auth.uid(); bal int; d daily_claims; nd int; rw int; x arkan_tx;
+declare me uuid:=auth.uid(); bal int; d daily_claims; nd int; rw int; x arkan_tx; br boolean;
 begin perform kc_guard_banned();
   if me is null then raise exception 'not_authenticated'; end if;
   if p_ref is null then return jsonb_build_object('error','invalid'); end if;
@@ -355,13 +362,13 @@ begin perform kc_guard_banned();
   if d.last_date is not null and d.last_date>=kc_today() then
     return jsonb_build_object('error','claimed','day',d.day,'reset_at',((kc_today()+1)::timestamp at time zone 'Asia/Baghdad'));
   end if;
-  nd:=(d.day%7)+1; rw:=case when nd=7 then 3 else 1 end;
+  br:=kc_streak_broken(d.last_date); nd:=case when br then 1 else (d.day%7)+1 end; rw:=case when nd=7 then 3 else 1 end;
   perform set_config('kc.trusted','1',true);
   update profiles set arkan=arkan+rw where uid=me;
   perform set_config('kc.trusted','',true);
   update daily_claims set day=nd, last_date=kc_today(), claims=claims+1 where uid=me;
   insert into arkan_tx(uid,delta,reason,ref,balance) values(me,rw,'daily',p_ref,bal+rw);
-  return jsonb_build_object('ok',true,'day',nd,'reward',rw,'balance',bal+rw,'next',(nd%7)+1,'reset_at',((kc_today()+1)::timestamp at time zone 'Asia/Baghdad'));
+  return jsonb_build_object('ok',true,'day',nd,'reward',rw,'balance',bal+rw,'next',(nd%7)+1,'reset',br and d.day between 1 and 6,'reset_at',((kc_today()+1)::timestamp at time zone 'Asia/Baghdad'));
 end $$;
 revoke execute on function kc_tool_price(int) from public; grant execute on function kc_tool_price(int) to authenticated;
 grant execute on function kc_wallet(), kc_use_tool(text,uuid), kc_claim_daily(uuid) to authenticated;
