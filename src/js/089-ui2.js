@@ -44,6 +44,8 @@ const KC_TROPHY='<svg class="ktrophy" viewBox="0 0 48 48" aria-hidden="true"><de
  '<rect x="17.5" y="36.6" width="13" height="2.4" rx="1" fill="#7a4606" opacity=".55"/></svg>';
 function kcTopbar(){const m=$('#menu .mtop'),p=$('#mProfile');if(!m||!p)return;let r=$('#mRight');
  if(!r){r=document.createElement('div');r.id='mRight';m.insertBefore(r,p);r.appendChild(p);const s=document.createElement('div');s.id='mSub';r.appendChild(s);}
- const s=$('#mSub'),lb=$('#mLb'),ak=$('#mArk');if(lb&&lb.parentNode!==s)s.appendChild(lb);if(ak&&ak.parentNode!==s)s.appendChild(ak);
+ const s=$('#mSub'),lb=$('#mLb'),ak=$('#mArk');if(lb&&lb.parentNode!==s)s.appendChild(lb);
+ // ARKAN sits on its own under the settings button (a gold book, see the CSS)
+ let d=$('#akDock');if(!d){d=document.createElement('div');d.id='akDock';m.appendChild(d);}if(ak&&ak.parentNode!==d)d.appendChild(ak);
  if(lb&&!lb.__kt){lb.__kt=1;lb.innerHTML=KC_TROPHY;}}
 (function(){const _rm=renderMenu;renderMenu=function(){const r=_rm.apply(this,arguments);kcTopbar();return r;};setTimeout(kcTopbar,0);})();

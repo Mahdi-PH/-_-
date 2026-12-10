@@ -104,11 +104,13 @@ async function m6Load(force){if(!m6ok())return;if(M6.loading){if(force)M6.again=
 const m6Ready=()=>{const m=M6.m;if(!m)return 0;const L=[...(m.day||[]),...(m.week||[])];return L.filter(x=>!x.claimed&&x.progress>=x.target).length+(m6BonusReady()?1:0);};
 const m6BonusReady=()=>{const m=M6.m;return!!m&&!!m.week&&m.week.length===3&&m.week.every(x=>x.claimed)&&!m.bonus.claimed;};
 const m6AchReady=()=>((M6.a&&M6.a.list)||[]).map(a=>{const n=[1,2,3].find(k=>a.value>=a.tiers[k-1]&&!a.claimed.includes(k));return n?{a,n}:null;}).filter(Boolean);
-function m6Paint(){const b=$('#mMis');if(b){b.hidden=!Profile.exists();b.querySelector('.mdot').hidden=!m6Ready();}
+function m6Paint(){const b=$('#mMis');if(b){b.hidden=!Profile.exists();b.querySelector('.mdot').hidden=!m6Ready();
+ // today's count on the button: daily missions finished / all daily missions
+ const c=b.querySelector('.m6cnt'),D=M6.m&&M6.m.day;if(c){c.hidden=!(D&&D.length);if(D&&D.length)c.textContent=D.filter(x=>x.claimed||x.progress>=x.target).length+'/'+D.length;}}
  if(!$('#misModal').hidden)m6Render();if($('#pf6T')&&!$('#profile').hidden)m6Prof();try{ntRefresh();}catch(e){}}
 // ---------- the missions window ----------
 function m6Dom(){if($('#misModal'))return;const ak=$('#mArk');const b=document.createElement('button');b.id='mMis';b.type='button';b.className='akpill m6pill';b.hidden=true;
- b.innerHTML=M6I.scroll+'<b data-m6t></b><i class="mdot" hidden></i>';if(ak)ak.insertAdjacentElement('beforebegin',b);else{const s=$('#mSound');if(s)s.after(b);}
+ b.innerHTML=M6I.scroll+'<b data-m6t></b><em class="m6cnt" dir="ltr" hidden></em><i class="mdot" hidden></i>';if(ak)ak.insertAdjacentElement('beforebegin',b);else{const s=$('#mSound');if(s)s.after(b);}
  const d=document.createElement('div');d.innerHTML='<div id="misModal" class="modal" hidden><div class="sheet wide tsheet aksheet m6sheet"><div class="shead"><h2 id="misTitle"></h2><button class="ibtn" id="misX" type="button" aria-label="close">✕</button></div><div id="misBody" class="tbody"></div></div></div>';
  $('#qmodal').parentNode.appendChild(d.firstChild);}
 function m6Open(tab){if(tab)M6.tab=tab;show('#misModal',1);m6Render();m6Load(true);}
@@ -191,7 +193,7 @@ async function m6Stats(){const P=$('#pfSt');if(!M6.s){P.innerHTML='<div class="r
  if(typeof rwCard==='function'){const _rc=rwCard;rwCard=function(){const r=_rc.apply(this,arguments);m6CardBadges();return r;};}
  const _rpo=rwProfileOpen;rwProfileOpen=async function(){M6.ptab='rw';const r=await _rpo.apply(this,arguments);m6Load(true);return r;};
  // menu: button label, refresh now and then
- const _rm=renderMenu;renderMenu=function(){const r=_rm.apply(this,arguments);const b=$('#mMis');if(b){b.querySelector('[data-m6t]').textContent=t('m6_title');b.hidden=!Profile.exists();const ak=$('#mArk');if(ak&&b.nextElementSibling!==ak)ak.before(b);}m6Load();return r;};
+ const _rm=renderMenu;renderMenu=function(){const r=_rm.apply(this,arguments);const b=$('#mMis');if(b){b.querySelector('[data-m6t]').textContent=t('m6_title');b.hidden=!Profile.exists();const lb=$('#mLb');if(lb&&b.previousElementSibling!==lb)lb.after(b);}m6Load();return r;};
  // the bell: finished missions, the weekly bonus, achievements ready to claim
  NT_KINDS.push('mis');NT_TAB.mis='rw';
  const _nc=ntCollect;ntCollect=function(){const out=_nc.apply(this,arguments),s=ntLoad();if(s.off.mis||!M6.m)return out;const add=[],now=Date.now(),m=M6.m;

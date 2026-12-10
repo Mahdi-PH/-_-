@@ -38,7 +38,7 @@ async def menu(pg):await pg.evaluate("document.querySelectorAll('.modal:not([hid
 async def run(b,w,h,full,lang='ar'):
   ctx=await b.new_context(viewport={'width':w,'height':h},has_touch=True)
   pg,errs=await boot(ctx,'m6%d%s'%(w,lang),w,h,lang);tag='%d%s'%(w,lang)
-  ck('%s: «المهام» button in the menu, before the ARKAN wallet'%tag,await until(pg,"!$('#mMis').hidden&&$('#mMis').nextElementSibling===$('#mArk')"))
+  ck('%s: «المهام» button in the menu, next to the trophy'%tag,await until(pg,"!$('#mMis').hidden&&$('#mMis').previousElementSibling===$('#mLb')"))
   await pg.evaluate("NB.missions()");await pg.evaluate(edit(SET_D+";"+SET_W))
   await pg.click('#mMis');await pg.wait_for_timeout(700)
   ck('%s: window: 3 daily missions'%tag,await pg.evaluate("document.querySelectorAll('#misBody .m6row').length===3&&$('#misBody [data-m6t=d]').getAttribute('aria-selected')==='true'"))
