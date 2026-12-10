@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tests/online/ui_probe.py', '.github/workflows/ui-probe.yml']
+    paths: ['tests/online/ui_probe.py', 'tests/online/ui_admin_probe.py', '.github/workflows/ui-probe.yml']
 concurrency: { group: supabase-probes, cancel-in-progress: false }
 jobs:
   ui:
@@ -16,6 +16,9 @@ jobs:
       - name: Friends, invites and Play again through the UI (two new accounts)
         if: always()
         run: python tests/online/ui_social_probe.py
+      - name: Admin page sign-in with a real account
+        if: always()
+        run: python tests/online/ui_admin_probe.py
       - name: Remove test accounts
         if: always()
         run: |
