@@ -53,9 +53,9 @@ async def main():
             except Exception: pass
             await pg.wait_for_timeout(2000);await pg.screenshot(path='shots/menu_%s.png'%nm)
             print(nm,'visible modals:',await pg.evaluate("[...document.querySelectorAll('.modal:not([hidden]),[role=dialog]:not([hidden])')].map(e=>e.id).join(',')"),'country:',await pg.evaluate("PGS.me&&PGS.me.country"))
-            await pg.click('#mPlay');await pg.wait_for_timeout(1500);await pg.screenshot(path='shots/setup_%s.png'%nm)
-            print(nm,'setup visible:',await pg.is_visible('#setup'),'modeSeg:',await pg.evaluate("!!$('#modeSeg')&&[...$('#modeSeg').children].map(b=>b.dataset.m).join('/')"))
-            await pg.click('#modeSeg [data-m=rk]');await pg.wait_for_timeout(3000)
+            await pg.click('#mPlay');await pg.wait_for_timeout(1500);await pg.screenshot(path='shots/modes_%s.png'%nm)
+            print(nm,'modes panel visible:',await pg.is_visible('#modes'),'tiles:',await pg.evaluate("[...document.querySelectorAll('#mdGrid .mdcard')].map(b=>b.dataset.md).join('/')"))
+            await pg.click('#mdGrid .md-rk');await pg.wait_for_timeout(3000);await pg.screenshot(path='shots/setup_%s.png'%nm)
         await A.screenshot(path='shots/rk_pane.png')
         for pg in(A,B):
             await pg.evaluate("window.__pl=[];const o=NB.rankedPoll.bind(NB);NB.rankedPoll=async()=>{try{const r=await o();__pl.push(JSON.stringify(r).slice(0,160));return r;}catch(e){__pl.push('ERR '+(e.detail||e.message));throw e;}};const j=NB.rankedJoin.bind(NB);NB.rankedJoin=async()=>{try{const r=await j();__pl.push('JOIN '+JSON.stringify(r));return r;}catch(e){__pl.push('JOINERR '+(e.detail||e.message));throw e;}};const so=window.startOnline;window.startOnline=function(){__pl.push('startOnline');try{return so.apply(this,arguments);}catch(e){__pl.push('SOERR '+e.message);throw e;}};window.addEventListener('error',e=>__pl.push('JSERR '+e.message));window.addEventListener('unhandledrejection',e=>__pl.push('REJ '+(e.reason&&(e.reason.detail||e.reason.message||e.reason))));")

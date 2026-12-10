@@ -23,7 +23,7 @@ async def main():
     b=await p.chromium.launch(channel='chrome');n=random.randint(1000,9999)
     A,ea=await boot(b,'اختبار أ','probe_sa%d'%n);B,eb=await boot(b,'اختبار ب','probe_sb%d'%n)
     ck('both on the server, no tribe',await A.evaluate("NB.kind==='supabase'&&!TR.tribe")and await B.evaluate("NB.kind==='supabase'&&!TR.tribe"))
-    await A.click('#mPlay');await A.wait_for_timeout(800);await A.evaluate("setMode('fr')");await A.wait_for_timeout(2000)
+    await A.click('#mPlay');await A.wait_for_timeout(1500);await A.click('#mdGrid .md-fr');await A.wait_for_timeout(2000)
     await A.click('#frAddB');await A.fill('#frUser','probe_sb%d'%n);await A.click('#frAddGo')
     ck('A: request sent',await until(A,"FR.list.some(f=>f.kind==='out')"))
     ck('B: request in the bell (live)',await until(B,"ntCollect().some(x=>x.k==='freq')",30000))
