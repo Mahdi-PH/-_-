@@ -23,7 +23,7 @@ async def run(b,w,h,full):
   A,ea=await boot(ctx,'fa%d'%w,'مهدي','mahdi%d'%w,w,h);B,eb=await boot(ctx,'fb%d'%w,'علي','ali%d'%w,w,h)
   ck('%d: neither player is in a tribe'%w,await A.evaluate("!TR.tribe")and await B.evaluate("!TR.tribe"))
   # A adds B by username from Start playing → With friends
-  await A.click('#mPlay');await A.wait_for_timeout(400);await A.evaluate("setMode('fr')");await A.wait_for_timeout(700)
+  await A.click('#mPlay');await A.wait_for_timeout(1300);await A.click('#mdGrid .md-fr');await A.wait_for_timeout(900)
   await A.click('#frAddB');await A.fill('#frUser','ali%d'%w);await A.click('#frAddGo');await A.wait_for_timeout(700)
   ck('%d: request shows as waiting'%w,await A.evaluate("FR.list.some(f=>f.kind==='out')&&!!document.querySelector('#frPane .frr.out')"))
   await A.click('#frAddB');await A.fill('#frUser','nobody_x');await A.click('#frAddGo');await A.wait_for_timeout(500)

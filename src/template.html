@@ -1870,6 +1870,47 @@ small.on{color:#7dff9b!important}small.on .frdot{background:#3fe06a;box-shadow:0
    «continue the game» shown) and, on short screens, shrinks the column, stats and line under them together */
 #app #menu .mbox.mfit{align-content:start}
 #app #menu .mbox.mfit :is(.menubtns,.stats,.sub){zoom:var(--mfz,1)}
+/* game modes (Dec 2026 proposal): «ابدأ اللعب» → a panel of mode tiles → the battle setup of the chosen mode; both panels drop
+   down over the dimmed main menu and roll up when you go back; tiles arrive one after another from the reading side */
+#modes,#app #setup{background:linear-gradient(rgba(3,12,30,.78),rgba(3,12,30,.86)),var(--menuurl,none) 50% 55%/cover no-repeat,#06182c}
+#modes{overflow:hidden}#modes .box{max-width:760px;justify-content:center;height:100%;min-height:0}
+#modes .setHead{min-height:0}
+@keyframes mdDrop{0%{transform:translateY(-108%);opacity:.2}62%{transform:translateY(2.5%);opacity:1}82%{transform:translateY(-.8%)}100%{transform:none}}
+@keyframes mdUp{to{transform:translateY(-108%);opacity:.2}}
+.setsheet.mddrop{animation:mdDrop .46s cubic-bezier(.2,.8,.25,1) both}
+.setsheet.mdup{animation:mdUp .23s cubic-bezier(.5,0,.9,.4) both}
+.mdgrid{--dx:1;flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.2vw,18px);align-items:center;padding:clamp(6px,2vh,16px) clamp(10px,2.4vw,22px)}
+#app[dir=ltr] .mdgrid{--dx:-1}
+@keyframes mdIn{from{opacity:0;transform:translateX(calc(var(--dx)*80px)) scale(.9)}to{opacity:1;transform:none}}
+.mdcard{position:relative;display:flex;flex-direction:column;align-items:stretch;height:clamp(150px,52vh,300px);min-width:0;padding:0;overflow:hidden;cursor:pointer;
+ border:3px solid #f6c443;border-radius:18px;color:#fff;font:inherit;-webkit-tap-highlight-color:transparent;
+ background:radial-gradient(120% 90% at 50% 30%,var(--glow) 0%,transparent 62%),linear-gradient(170deg,var(--c1),var(--c2));
+ box-shadow:0 5px 0 #6a4207,0 10px 18px rgba(0,0,0,.45),inset 0 0 0 2px rgba(5,33,60,.85),inset 0 0 0 4px rgba(255,226,138,.35);
+ opacity:0;animation:mdIn .42s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(.3s + var(--i)*.14s);transition:transform .15s,box-shadow .15s,filter .15s}
+.mdgrid.nomove .mdcard{animation:none;opacity:1}
+.mdcard::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:15px;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.16) 44%,transparent 56%)}
+.mdcard:hover{filter:brightness(1.08)}.mdcard:active{transform:translateY(3px) scale(.985);box-shadow:0 2px 0 #6a4207,0 5px 10px rgba(0,0,0,.45),inset 0 0 0 2px rgba(5,33,60,.85),inset 0 0 0 4px rgba(255,226,138,.35)}
+.mdcard:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.md-ai{--c1:#0f4f7a;--c2:#08243f;--glow:rgba(80,220,255,.45)}
+.md-fr{--c1:#11604a;--c2:#062a24;--glow:rgba(90,230,140,.42)}
+.md-rk{--c1:#5a2a8f;--c2:#1c0f3f;--glow:rgba(255,205,90,.5)}
+.mdart{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:8% 8% 2%}
+.mdart>svg{width:100%;height:100%;max-height:100%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.mdart .mdrays{position:absolute;inset:0;width:100%;height:100%;filter:none;animation:mdSpin 24s linear infinite}
+@keyframes mdSpin{to{transform:rotate(360deg)}}
+.mdbadge{position:relative;display:grid;place-items:center}
+.mdbadge .emblem{filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.mdname{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:clamp(4px,1.3vh,9px) 6px clamp(5px,1.5vh,10px);background:linear-gradient(rgba(5,20,44,.55),rgba(5,20,44,.92));border-top:2px solid rgba(246,196,67,.75)}
+.mdname b{font-size:clamp(.82rem,4.1vh,1.15rem);font-weight:900;line-height:1.2;text-align:center;color:#ffe9a8;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.mdname small{font-size:clamp(.62rem,2.9vh,.8rem);font-weight:700;opacity:.85;line-height:1.2}
+.mdrk{unicode-bidi:isolate}
+#modes .setFoot .mbtn{flex:1}
+/* the chosen mode, named in the setup header (the old switch is kept for the code but hidden) */
+#app #setup #modeSet{display:none}
+.mdchip{position:absolute;z-index:3;top:50%;transform:translateY(-50%);inset-inline-start:clamp(10px,2vw,18px);display:flex;align-items:center;gap:6px;max-width:28%;padding:3px 12px;border-radius:999px;
+ font-weight:900;font-size:clamp(.66rem,3vh,.86rem);color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(170deg,var(--c1),var(--c2));border:2px solid #f6c443;box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.mdchip:empty{display:none}
+@media (prefers-reduced-motion:reduce){.setsheet.mddrop,.setsheet.mdup,.mdcard,.mdart .mdrays{animation:none!important;opacity:1}}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>

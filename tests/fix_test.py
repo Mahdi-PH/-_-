@@ -45,7 +45,7 @@ async def main():
             pg=await boot(b,vp);await pg.evaluate("window.__kcNoAuto=1;document.querySelectorAll('.modal:not([hidden])').forEach(m=>m.hidden=true)");await pg.wait_for_timeout(300)
             ck('menu reachable '+nm,await pg.is_visible('#mPlay'))
             await pg.screenshot(path=O+'f_menu_'+nm+'.png')
-            await pg.click('#mPlay');await pg.wait_for_timeout(300);await pg.screenshot(path=O+'f_setup_'+nm+'.png')
+            await pg.click('#mPlay');await pg.wait_for_timeout(900);await pg.click('#mdGrid .md-ai');await pg.wait_for_timeout(700);await pg.screenshot(path=O+'f_setup_'+nm+'.png')
             await pg.evaluate("ST.speed=.02;ST.opps=3");await pg.click('#sGo');await pg.wait_for_timeout(1200);await pg.screenshot(path=O+'f_game_'+nm+'.png')
             g=await pg.evaluate("(()=>{const r=e=>{const b=$(e).getBoundingClientRect();return[Math.round(b.left),Math.round(b.top),Math.round(b.right),Math.round(b.bottom)]};return{gear:r('#gearBtn'),skip:r('#skipBtn'),vw:innerWidth,vh:innerHeight,skipScroll:[$('#skipBtn').scrollHeight,$('#skipBtn').clientHeight]}})()")
             print(nm,g);await pg.close()
