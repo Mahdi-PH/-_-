@@ -86,7 +86,7 @@ create or replace function kc_award_match(p_mode text, p_correct int, p_tiles in
 language plpgsql security definer as $$
 declare me profiles; today date:=kc_today(); wk date:=date_trunc('week', now() at time zone 'utc')::date;
   first boolean; st int; fw boolean; base int; mult numeric; total int; gain int; cnt int; nx int; dx int;
-begin
+begin perform kc_guard_banned();
   select * into me from profiles where uid=auth.uid() for update;
   if me.uid is null then return jsonb_build_object('error','noprofile'); end if;
   if p_abandoned then return jsonb_build_object('gain',0,'total',0,'capped',false,'xp',me.xp,'before',me.xp,'streak',coalesce(me.streak,0),'abandoned',true); end if;
@@ -132,7 +132,7 @@ create or replace function kc_sync_season(p_uid uuid) returns void language plpg
   insert into season_history(uid,season,final_rating,tier,matches) values(p_uid,coalesce(p.season_id,1),p.rating,kc_tier(p.rating),coalesce(p.ranked_matches,0)) on conflict do nothing;
   update profiles set rating=round(1000+(coalesce(rating,1000)-1000)*power(0.5,cur-coalesce(season_id,1)))::int, season_id=cur where uid=p_uid; end $$;
 -- queue: join / leave / poll (poll also runs matchmaking: window +-100, +50 per 10 s up to +-400; start with 4, or after 45 s with >=2)
-create or replace function kc_ranked_join() returns jsonb language plpgsql security definer as $$ declare me profiles; begin
+create or replace function kc_ranked_join() returns jsonb language plpgsql security definer as $$ declare me profiles; begin perform kc_guard_banned();
   select * into me from profiles where uid=auth.uid(); if me.uid is null then return jsonb_build_object('error','noprofile'); end if;
   perform kc_sync_season(auth.uid()); select * into me from profiles where uid=auth.uid();
   insert into ranked_queue(uid,rating,joined,seen,room_code) values(auth.uid(),coalesce(me.rating,1000),now(),now(),null)
@@ -341,7 +341,7 @@ begin
 end $$;
 create or replace function kc_claim_daily(p_ref uuid) returns jsonb language plpgsql security definer set search_path=public as $$
 declare me uuid:=auth.uid(); bal int; d daily_claims; nd int; rw int; x arkan_tx;
-begin
+begin perform kc_guard_banned();
   if me is null then raise exception 'not_authenticated'; end if;
   if p_ref is null then return jsonb_build_object('error','invalid'); end if;
   select arkan into bal from profiles where uid=me for update; if not found then return jsonb_build_object('error','noprofile'); end if;
@@ -372,7 +372,7 @@ grant select on tool_match_uses to authenticated;
 drop function if exists kc_use_tool(text,uuid);
 create or replace function kc_use_tool(p_tool text, p_ref uuid, p_match uuid, p_expect int default null) returns jsonb language plpgsql security definer set search_path=public as $$
 declare me uuid:=auth.uid(); bal int; u int; price int; x arkan_tx; nm int;
-begin
+begin perform kc_guard_banned();
   if me is null then raise exception 'not_authenticated'; end if;
   if p_tool not in ('fifty','time','skip') or p_ref is null or p_match is null then return jsonb_build_object('error','invalid'); end if;
   select arkan into bal from profiles where uid=me for update; if not found then return jsonb_build_object('error','noprofile'); end if;
@@ -431,7 +431,7 @@ begin
 end $$;
 create or replace function kc_claim_level_reward(p_lv int, p_ref uuid) returns jsonb language plpgsql security definer set search_path=public as $$
 declare me uuid:=auth.uid(); p profiles; c reward_claims; it text[];
-begin
+begin perform kc_guard_banned();
   if me is null then raise exception 'not_authenticated'; end if;
   if p_ref is null then return jsonb_build_object('error','invalid'); end if;
   select * into p from profiles where uid=me for update; if not found then return jsonb_build_object('error','noprofile'); end if;
@@ -742,7 +742,7 @@ create table if not exists player_reports(id bigserial primary key, reporter uui
 alter table player_reports enable row level security;   -- no policies: written only by kc_report_player
 create index if not exists player_reports_by on player_reports(reporter, created_at desc);
 create or replace function kc_report_player(p_target uuid, p_reason text, p_note text default null, p_context text default null) returns jsonb
-language plpgsql security definer set search_path=public as $$ declare me uuid:=auth.uid(); ev jsonb; begin
+language plpgsql security definer set search_path=public as $$ declare me uuid:=auth.uid(); ev jsonb; begin perform kc_guard_banned();
   if me is null or not exists(select 1 from profiles where uid=me) then return jsonb_build_object('ok',false,'error','noprofile'); end if;
   if p_target is null or p_target=me or not exists(select 1 from profiles where uid=p_target) then return jsonb_build_object('ok',false,'error','invalid'); end if;
   if p_reason not in ('abuse','cheat','name','spam','other') then return jsonb_build_object('ok',false,'error','invalid'); end if;
@@ -782,7 +782,7 @@ create or replace function kc_transfer(target uuid) returns void language plpgsq
     perform set_config('kc.trusted','1',true);
     update tribes set leader=target where id=my_tribe(); update profiles set role='member' where uid=auth.uid(); update profiles set role='leader' where uid=target; end if; end $$;
 create or replace function kc_tribe_create(p_name text, p_descr text, p_emblem int, p_privacy text) returns jsonb language plpgsql security definer set search_path=public as $$
-declare me profiles; t tribes; c text; i int:=0; begin
+declare me profiles; t tribes; c text; i int:=0; begin perform kc_guard_banned();
   select * into me from profiles where uid=auth.uid(); if me.uid is null then return jsonb_build_object('error','noprofile'); end if;
   if me.tribe_id is not null then return jsonb_build_object('error','member'); end if;
   p_name:=trim(coalesce(p_name,'')); if char_length(p_name) not between 3 and 20 then return jsonb_build_object('error','invalid'); end if;
@@ -795,7 +795,7 @@ declare me profiles; t tribes; c text; i int:=0; begin
   update profiles set tribe_id=t.id, role='leader' where uid=me.uid;
   return jsonb_build_object('tribe',to_jsonb(t)); end $$;
 create or replace function kc_tribe_join(p_id uuid, p_code text) returns jsonb language plpgsql security definer set search_path=public as $$
-declare me profiles; t tribes; begin
+declare me profiles; t tribes; begin perform kc_guard_banned();
   select * into me from profiles where uid=auth.uid(); if me.uid is null then return jsonb_build_object('error','noprofile'); end if;
   if me.tribe_id is not null then return jsonb_build_object('error','member'); end if;
   if coalesce(p_code,'')<>'' then select * into t from tribes where code=upper(trim(p_code)); else select * into t from tribes where id=p_id; end if;
@@ -847,7 +847,7 @@ create or replace function kc_blocked_either(a uuid, b uuid) returns boolean lan
   select exists(select 1 from player_blocks where (uid=a and blocked=b) or (uid=b and blocked=a)) $$;
 -- ---------- friends ----------
 create or replace function kc_friend_request(p_username text) returns jsonb language plpgsql security definer set search_path=public as $$
-declare me uuid:=auth.uid(); tg uuid; begin
+declare me uuid:=auth.uid(); tg uuid; begin perform kc_guard_banned();
   if me is null or not exists(select 1 from profiles where uid=me) then return jsonb_build_object('error','noprofile'); end if;
   select uid into tg from profiles where lower(username)=lower(trim(coalesce(p_username,''))) limit 1;
   if tg is null then return jsonb_build_object('error','notfound'); end if;
@@ -883,7 +883,7 @@ create or replace function kc_friends() returns jsonb language sql stable securi
       from friend_requests r join profiles p on p.uid=r.to_uid where r.from_uid=auth.uid()) s $$;
 -- ---------- inviting friends into a room ----------
 create or replace function kc_room_invite(p_code text, p_uids uuid[]) returns jsonb language plpgsql security definer set search_path=public as $$
-declare me uuid:=auth.uid(); r rooms; u uuid; n int:=0; begin
+declare me uuid:=auth.uid(); r rooms; u uuid; n int:=0; begin perform kc_guard_banned();
   select * into r from rooms where code=p_code;
   if r.code is null or r.state<>'lobby' or coalesce(r.settings->>'ranked','false')='true' then return jsonb_build_object('error','notfound'); end if;
   if not exists(select 1 from jsonb_array_elements(r.players) x where x->>'uid'=me::text) then return jsonb_build_object('error','forbidden'); end if;
@@ -903,7 +903,7 @@ create or replace function kc_room_invites() returns jsonb language sql stable s
 create or replace function kc_room_decline(p_code text) returns void language sql security definer set search_path=public as $$
   delete from room_invites where code=p_code and uid=auth.uid() $$;
 -- joining: same tribe, or invited, or a friends' room (no tribe, not ranked) by its code
-create or replace function kc_room_join(p_code text) returns jsonb language plpgsql security definer set search_path=public as $$ declare r rooms; me profiles; inv boolean; begin
+create or replace function kc_room_join(p_code text) returns jsonb language plpgsql security definer set search_path=public as $$ declare r rooms; me profiles; inv boolean; begin perform kc_guard_banned();
   select * into me from profiles where uid=auth.uid(); select * into r from rooms where code=p_code for update;
   if r.code is null then return null; end if;
   if exists(select 1 from jsonb_array_elements(r.players) x where x->>'uid'=auth.uid()::text) then return jsonb_build_object('room',to_jsonb(r)); end if;
@@ -1018,7 +1018,7 @@ declare bal int; begin
   if p_xp>0 then insert into xp_log(uid,amount,reason) values(me,p_xp,p_reason); end if;
   if p_arkan>0 then insert into arkan_tx(uid,delta,reason,ref,balance) values(me,p_arkan,p_reason,gen_random_uuid(),bal); end if; end $$;
 create or replace function kc_mission_claim(p_period text, p_slot int) returns jsonb language plpgsql security definer set search_path=public as $$
-declare me uuid:=auth.uid(); m missions; begin
+declare me uuid:=auth.uid(); m missions; begin perform kc_guard_banned();
   select * into m from missions where uid=me and period=p_period and slot=p_slot and pstart=(case when p_period='d' then kc_today() else kc_week_start() end) for update;
   if m.uid is null then return jsonb_build_object('error','notfound'); end if;
   if m.claimed then return jsonb_build_object('error','claimed'); end if;
@@ -1027,7 +1027,7 @@ declare me uuid:=auth.uid(); m missions; begin
   perform kc_give(me,m.xp,0,'mission');
   return jsonb_build_object('ok',true,'xp',m.xp,'total',(select xp from profiles where uid=me)); end $$;
 create or replace function kc_mission_bonus() returns jsonb language plpgsql security definer set search_path=public as $$
-declare me uuid:=auth.uid(); ws date:=kc_week_start(); n int; begin
+declare me uuid:=auth.uid(); ws date:=kc_week_start(); n int; begin perform kc_guard_banned();
   select count(*) into n from missions where uid=me and period='w' and pstart=ws and claimed;
   if n<3 then return jsonb_build_object('error','notdone'); end if;
   insert into mission_bonus(uid,pstart) values(me,ws) on conflict do nothing; get diagnostics n=row_count;
@@ -1036,7 +1036,7 @@ declare me uuid:=auth.uid(); ws date:=kc_week_start(); n int; begin
   return jsonb_build_object('ok',true,'arkan',2,'balance',(select arkan from profiles where uid=me)); end $$;
 -- a match ticket: asked when the match starts
 create or replace function kc_match_begin(p_mode text, p_room text default null) returns uuid language plpgsql security definer set search_path=public as $$
-declare me uuid:=auth.uid(); r rooms; id uuid; begin
+declare me uuid:=auth.uid(); r rooms; id uuid; begin perform kc_guard_banned();
   if me is null or not exists(select 1 from profiles where uid=me) then return null; end if;
   p_mode:=case when p_mode in ('ai','friends','ranked') then p_mode else 'ai' end;
   delete from match_tickets where uid=me and used_at is null and created_at<now()-interval '6 hours';
@@ -1103,7 +1103,7 @@ declare me uuid:=auth.uid(); vals jsonb; begin
       'claimed',coalesce((select jsonb_agg(tier order by tier) from achievement_claims c where c.uid=me and c.code=d.code),'[]'::jsonb))) from kc_ach_defs() d),
     'badges',to_jsonb((select badges from profiles where uid=me))); end $$;
 create or replace function kc_achievement_claim(p_code text, p_tier int) returns jsonb language plpgsql security definer set search_path=public as $$
-declare me uuid:=auth.uid(); d record; v int; n int; begin
+declare me uuid:=auth.uid(); d record; v int; n int; begin perform kc_guard_banned();
   select * into d from kc_ach_defs() x where x.code=p_code; if d.code is null or p_tier not between 1 and 3 then return jsonb_build_object('error','invalid'); end if;
   v:=(kc_ach_values(me)->>p_code)::int;
   if v<(array[d.t1,d.t2,d.t3])[p_tier] then return jsonb_build_object('error','notdone'); end if;
@@ -1124,3 +1124,132 @@ create or replace function kc_stats() returns jsonb language sql stable security
 revoke execute on function kc_missions_ensure(uuid), kc_give(uuid,int,int,text), kc_progress_report(uuid,text,boolean,int,int,int,boolean,jsonb,int), kc_ach_values(uuid) from public;
 grant execute on function kc_missions(), kc_mission_claim(text,int), kc_mission_bonus(), kc_match_begin(text,text), kc_achievements(), kc_achievement_claim(text,int),
   kc_set_badges(text[]), kc_stats() to authenticated;
+-- ================= admin (phase 1): admins, player penalties (warn / mute / ban / rename), admin log, reports review =================
+-- Who is an admin lives only here and is set from the Supabase dashboard or the "Grant admin" workflow; no player request can change it.
+create table if not exists admins(uid uuid primary key references profiles(uid) on delete cascade, role text not null default 'owner', added_at timestamptz not null default now());
+alter table admins enable row level security;   -- no policies: read only through kc_is_admin()
+create table if not exists player_penalties(id bigserial primary key, uid uuid not null references profiles(uid) on delete cascade,
+  kind text not null check (kind in ('warn','mute','ban','rename')), until timestamptz, reason text not null default '', by_uid uuid,
+  created_at timestamptz not null default now(), seen_at timestamptz, lifted_at timestamptz, lifted_by uuid);
+create index if not exists player_penalties_uid on player_penalties(uid, created_at desc);
+alter table player_penalties enable row level security;   -- no policies: players see their own through kc_my_penalties()
+-- the admin log: written only by the admin functions; never updated or deleted (not even by them)
+create table if not exists admin_log(id bigserial primary key, admin uuid not null, action text not null, target uuid, target_text text, reason text, data jsonb,
+  created_at timestamptz not null default now());
+alter table admin_log enable row level security;
+create or replace function kc_admin_log_lock() returns trigger language plpgsql as $$ begin raise exception 'admin log is append-only'; end $$;
+drop trigger if exists kc_admin_log_lock_t on admin_log; create trigger kc_admin_log_lock_t before update or delete on admin_log for each row execute function kc_admin_log_lock();
+alter table player_reports add column if not exists resolved_at timestamptz;
+alter table player_reports add column if not exists resolved_by uuid;
+alter table player_reports add column if not exists resolution text;
+
+create or replace function kc_is_admin() returns boolean language sql stable security definer set search_path=public as $$
+  select exists(select 1 from admins where uid=auth.uid()) $$;
+-- active ban: 'infinity' for a permanent one, null when not banned
+create or replace function kc_ban_until(u uuid) returns timestamptz language sql stable security definer set search_path=public as $$
+  select max(coalesce(until,'infinity'::timestamptz)) from player_penalties where uid=u and kind='ban' and lifted_at is null and (until is null or until>now()) $$;
+create or replace function kc_mute_until(u uuid) returns timestamptz language sql stable security definer set search_path=public as $$
+  select max(until) from player_penalties where uid=u and kind='mute' and lifted_at is null and until>now() $$;
+create or replace function kc_guard_banned() returns void language plpgsql stable security definer set search_path=public as $$ begin
+  if auth.uid() is not null and kc_ban_until(auth.uid()) is not null then raise exception 'banned' using errcode='P0001'; end if; end $$;
+
+-- chat: banned or muted players cannot write
+create or replace function kc_msg_guard() returns trigger language plpgsql security definer set search_path=public as $$ declare p profiles; begin
+  if kc_ban_until(new.uid) is not null then raise exception 'banned' using errcode='P0001'; end if;
+  if kc_mute_until(new.uid) is not null then raise exception 'muted' using errcode='P0001'; end if;
+  if (select count(*) from messages where uid=new.uid and created_at>now()-interval '10 seconds')>=5 then
+    raise exception 'rate' using errcode='P0001', hint='5 messages per 10 seconds'; end if;
+  select * into p from profiles where uid=new.uid; new.name:=p.name; new.av:=p.av; new.created_at:=now();
+  if new.type not in ('text','room','sys') then new.type:='text'; end if;
+  new.text:=left(new.text,300);
+  if new.type='text' then new.text:=kc_clean(new.text); end if;
+  return new; end $$;
+-- banned players cannot open rooms either (the other entry points check kc_guard_banned())
+drop policy if exists r_ins on rooms; create policy r_ins on rooms for insert to authenticated with check (host=auth.uid()
+  and kc_ban_until(auth.uid()) is null and (tribe_id=my_tribe() or (tribe_id is null and coalesce(settings->>'ranked','false')<>'true')));
+
+-- ---------- the player's side: active ban / mute and notices not seen yet ----------
+create or replace function kc_my_penalties() returns jsonb language sql stable security definer set search_path=public as $$
+  select jsonb_build_object(
+    'ban',(select jsonb_build_object('id',id,'until',until,'reason',reason) from player_penalties where uid=auth.uid() and kind='ban' and lifted_at is null and (until is null or until>now())
+           order by until desc nulls first limit 1),
+    'mute',(select jsonb_build_object('id',id,'until',until,'reason',reason) from player_penalties where uid=auth.uid() and kind='mute' and lifted_at is null and until>now()
+           order by until desc limit 1),
+    'notices',coalesce((select jsonb_agg(jsonb_build_object('id',id,'kind',kind,'until',until,'reason',reason,'at',created_at) order by created_at)
+           from player_penalties where uid=auth.uid() and seen_at is null and lifted_at is null and kind in ('warn','rename','mute') and (kind<>'mute' or until>now())),'[]'::jsonb)) $$;
+create or replace function kc_penalty_seen(p_id bigint) returns jsonb language sql security definer set search_path=public as $$
+  update player_penalties set seen_at=now() where id=p_id and uid=auth.uid() and seen_at is null returning jsonb_build_object('ok',true) $$;
+
+-- ---------- admin functions (each one checks the caller) ----------
+create or replace function kc_admin_check() returns uuid language plpgsql stable security definer set search_path=public as $$ begin
+  if not kc_is_admin() then raise exception 'forbidden' using errcode='P0001'; end if; return auth.uid(); end $$;
+create or replace function kc_admin_me() returns jsonb language plpgsql stable security definer set search_path=public as $$ declare p profiles; begin
+  if not kc_is_admin() then return jsonb_build_object('admin',false); end if;
+  select * into p from profiles where uid=auth.uid();
+  return jsonb_build_object('admin',true,'role',(select role from admins where uid=auth.uid()),'name',p.name,'username',p.username,
+    'open_reports',(select count(distinct target) from player_reports where status='open'),
+    'active_penalties',(select count(*) from player_penalties where lifted_at is null and kind in ('ban','mute') and (until is null or until>now()))); end $$;
+create or replace function kc_admin_pen_json(u uuid) returns jsonb language sql stable security definer set search_path=public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'kind',x.kind,'until',x.until,'reason',x.reason,'at',x.created_at,'lifted',x.lifted_at,
+    'active',x.lifted_at is null and (x.kind in ('ban','mute') and (x.until is null or x.until>now())),'by',(select name from profiles where uid=x.by_uid)) order by x.created_at desc),'[]'::jsonb)
+  from player_penalties x where x.uid=u $$;
+-- reports grouped by the reported player: open ones, or the handled ones
+create or replace function kc_admin_reports(p_status text default 'open') returns jsonb language plpgsql stable security definer set search_path=public as $$ begin
+  perform kc_admin_check();
+  return coalesce((select jsonb_agg(g order by g->>'last' desc) from (
+    select jsonb_build_object('target',r.target,'username',p.username,'name',p.name,'tribe',(select name from tribes where id=p.tribe_id),
+      'reports',count(*),'reporters',count(distinct r.reporter),'reasons',jsonb_agg(distinct r.reason),'last',max(r.created_at),
+      'resolution',(array_agg(r.resolution order by r.resolved_at desc nulls last))[1],
+      'ban',kc_ban_until(r.target),'mute',kc_mute_until(r.target)) g
+    from player_reports r left join profiles p on p.uid=r.target
+    where case when p_status='done' then r.status<>'open' when p_status='all' then true else r.status='open' end
+    group by r.target,p.username,p.name,p.tribe_id order by max(r.created_at) desc limit 150) s),'[]'::jsonb); end $$;
+create or replace function kc_admin_report_detail(p_target uuid) returns jsonb language plpgsql stable security definer set search_path=public as $$ declare p profiles; begin
+  perform kc_admin_check(); select * into p from profiles where uid=p_target;
+  if p.uid is null then return jsonb_build_object('error','notfound'); end if;
+  return jsonb_build_object('profile',jsonb_build_object('uid',p.uid,'username',p.username,'name',p.name,'xp',p.xp,'tribe',(select name from tribes where id=p.tribe_id),
+      'matches',p.matches,'wins',p.wins,'rating',p.rating,'seen',p.seen,'admin',exists(select 1 from admins where uid=p.uid)),
+    'reports',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'reason',r.reason,'note',r.note,'context',r.context,'evidence',r.evidence,'status',r.status,'at',r.created_at,
+       'resolution',r.resolution,'reporter',q.name,'reporter_user',q.username) order by r.created_at desc)
+       from player_reports r left join profiles q on q.uid=r.reporter where r.target=p_target),'[]'::jsonb),
+    'penalties',kc_admin_pen_json(p_target),'ban',kc_ban_until(p_target),'mute',kc_mute_until(p_target)); end $$;
+-- act on a reported player: dismiss | warn | mute (24 h) | ban7 | ban (permanent) | rename; closes the given open reports and writes the log
+create or replace function kc_admin_act(p_target uuid, p_action text, p_reason text default '', p_report_ids bigint[] default null) returns jsonb
+language plpgsql security definer set search_path=public as $$ declare me uuid:=kc_admin_check(); p profiles; pid bigint; rs text:=left(trim(coalesce(p_reason,'')),200); nn text; begin
+  if p_action not in ('dismiss','warn','mute','ban7','ban','rename') then return jsonb_build_object('ok',false,'error','invalid'); end if;
+  select * into p from profiles where uid=p_target; if p.uid is null then return jsonb_build_object('ok',false,'error','notfound'); end if;
+  if p_target=me or exists(select 1 from admins where uid=p_target) then return jsonb_build_object('ok',false,'error','admin'); end if;
+  if p_action<>'dismiss' and rs='' then return jsonb_build_object('ok',false,'error','reason'); end if;
+  if p_action='warn' then insert into player_penalties(uid,kind,reason,by_uid) values(p_target,'warn',rs,me) returning id into pid;
+  elsif p_action='mute' then insert into player_penalties(uid,kind,until,reason,by_uid) values(p_target,'mute',now()+interval '24 hours',rs,me) returning id into pid;
+  elsif p_action='ban7' then insert into player_penalties(uid,kind,until,reason,by_uid) values(p_target,'ban',now()+interval '7 days',rs,me) returning id into pid;
+  elsif p_action='ban' then insert into player_penalties(uid,kind,until,reason,by_uid) values(p_target,'ban',null,rs,me) returning id into pid;
+  elsif p_action='rename' then nn:='لاعب '||lpad((floor(random()*9000)+1000)::int::text,4,'0');
+    perform set_config('kc.trusted','1',true); update profiles set name=nn where uid=p_target;
+    update messages set name=nn where uid=p_target and created_at>now()-interval '7 days';
+    insert into player_penalties(uid,kind,reason,by_uid) values(p_target,'rename',rs,me) returning id into pid; end if;
+  if p_action in ('ban7','ban') then delete from ranked_queue where uid=p_target; end if;
+  update player_reports set status=case when p_action='dismiss' then 'dismissed' else 'actioned' end, resolved_at=now(), resolved_by=me, resolution=p_action
+    where target=p_target and status='open' and (p_report_ids is null or id=any(p_report_ids));
+  insert into admin_log(admin,action,target,target_text,reason,data) values(me,p_action,p_target,p.username,rs,
+    jsonb_build_object('penalty',pid,'reports',p_report_ids,'old_name',case when p_action='rename' then p.name end,'new_name',nn));
+  return jsonb_build_object('ok',true,'penalty',pid,'name',nn); end $$;
+create or replace function kc_admin_lift(p_id bigint, p_reason text default '') returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=kc_admin_check(); x player_penalties; begin
+  update player_penalties set lifted_at=now(), lifted_by=me where id=p_id and lifted_at is null returning * into x;
+  if x.id is null then return jsonb_build_object('ok',false,'error','notfound'); end if;
+  insert into admin_log(admin,action,target,target_text,reason,data) values(me,'lift',x.uid,(select username from profiles where uid=x.uid),left(trim(coalesce(p_reason,'')),200),
+    jsonb_build_object('penalty',x.id,'kind',x.kind,'until',x.until));
+  return jsonb_build_object('ok',true); end $$;
+create or replace function kc_admin_penalties() returns jsonb language plpgsql stable security definer set search_path=public as $$ begin
+  perform kc_admin_check();
+  return coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'uid',x.uid,'username',p.username,'name',p.name,'kind',x.kind,'until',x.until,'reason',x.reason,'at',x.created_at,
+     'by',(select name from profiles where uid=x.by_uid)) order by x.created_at desc)
+    from player_penalties x left join profiles p on p.uid=x.uid where x.lifted_at is null and x.kind in ('ban','mute') and (x.until is null or x.until>now())),'[]'::jsonb); end $$;
+create or replace function kc_admin_log(p_limit int default 200) returns jsonb language plpgsql stable security definer set search_path=public as $$ begin
+  perform kc_admin_check();
+  return coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'at',l.created_at,'admin',p.name,'action',l.action,'target',l.target_text,'reason',l.reason,'data',l.data) order by l.id desc)
+    from (select * from admin_log order by id desc limit least(greatest(coalesce(p_limit,200),1),500)) l left join profiles p on p.uid=l.admin),'[]'::jsonb); end $$;
+revoke execute on function kc_admin_pen_json(uuid) from public, anon, authenticated;
+grant execute on function kc_is_admin(), kc_my_penalties(), kc_penalty_seen(bigint), kc_admin_me(), kc_admin_reports(text), kc_admin_report_detail(uuid),
+  kc_admin_act(uuid,text,text,bigint[]), kc_admin_lift(bigint,text), kc_admin_penalties(), kc_admin_log(int) to authenticated;

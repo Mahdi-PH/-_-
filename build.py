@@ -50,6 +50,13 @@ for f in os.listdir(R('dist','site','a')):
     if f not in keep:os.remove(R('dist','site','a',f))
 json.dump({'current':used,'previous':[x for x in prev if x not in used]},open(man,'w'),indent=0)
 open(R('dist','site','sw.js'),'w',encoding='utf-8').write(open(R('src','sw.js'),encoding='utf-8').read())
+# ---- the admin page: a separate page at /admin/ (never loaded by the game), same Supabase project ----
+cfg=open(R('src','js','079-config.js'),encoding='utf-8').read()
+import re as _re
+_u=_re.search(r"KC_SUPA_URL='([^']*)'",cfg).group(1);_k=_re.search(r"KC_SUPA_KEY='([^']*)'",cfg).group(1)
+os.makedirs(R('dist','site','admin'),exist_ok=True)
+open(R('dist','site','admin','index.html'),'w',encoding='utf-8').write(open(R('src','admin','index.html'),encoding='utf-8').read().replace('__SUPA_URL__',_u).replace('__SUPA_KEY__',_k))
+print('admin page',os.path.getsize(R('dist','site','admin','index.html')))
 print('site files',len(used),'(+%d kept from the previous build)'%len(keep-set(used)),'size',sum(os.path.getsize(R('dist','site','a',f)) for f in used))
 
 # ---- landscape-only shell: embeds the game in a blob iframe, rotated 90deg on portrait screens ----

@@ -1809,6 +1809,13 @@ small.on{color:#7dff9b!important}small.on .frdot{background:#3fe06a;box-shadow:0
 .m6bw{display:flex;gap:6px}.m6bw span{flex:1;font-size:.68rem;font-weight:800;padding:3px 6px;border-radius:8px;text-align:center}
 .m6bw .g{background:rgba(255,212,92,.14);color:#ffd45c;border:1px solid rgba(255,212,92,.45)}.m6bw .r{background:rgba(255,138,128,.12);color:#ff8a80;border:1px solid rgba(255,138,128,.45)}
 .m6empty{text-align:center;padding:18px 6px}
+/* admin penalties: ban screen and notices */
+#pnBan{z-index:300;background:rgba(3,8,18,.94)}#pnNote{z-index:160}
+.pnsheet{max-width:440px;width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 20px}
+.pnsheet h2{margin:0;font-size:1.25rem}.pnsheet p{margin:0;color:#e9f0ff;font-weight:700;font-size:.95rem;line-height:1.5}
+.pnsheet .pnu{color:#ffd45c;font-size:.88rem}.pnsheet .mbtn{margin-top:6px;min-width:150px}
+.pnico svg{width:58px;height:62px}#pnNoteI svg{width:46px;height:46px}
+#tcIn.pnmuted{opacity:.6}
 @media (max-height:380px){.m6row{padding:3px 10px;gap:8px}.m6ic{width:32px;height:32px}.m6row{grid-template-columns:32px minmax(0,1fr) auto auto}.m6tx{gap:2px}.m6row .mbtn{min-height:30px}
  .m6tabs{margin-bottom:4px}.m6foot{margin-top:4px;padding:2px 12px}.m6a{padding:3px 3px;gap:1px}.m6a .m6b{width:28px;height:31px}.m6hint{margin-bottom:3px}}
 </style>
@@ -3191,6 +3198,12 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async achievementClaim(code,tier){const d=db(),u=need(d);const r=M6L.achClaim(u,code,tier);put(d);return r;},
   async setBadges(codes){const d=db(),u=need(d);const r=M6L.badges(u,codes);put(d);return r;},
   async stats(){const d=db(),u=need(d);const s=u.st6||{};return{cats:s.cats||{},modes:s.modes||{}};},
+  // admin penalties (the local store only holds what a test puts in d.pen): same answers as kc_my_penalties
+  async myPenalties(){const d=db();need(d);const now=Date.now(),L=(d.pen||[]).filter(x=>x.uid===uid&&!x.lifted),act=x=>x.until==null||Date.parse(x.until)>now;
+   const ban=L.filter(x=>x.kind==='ban'&&act(x)).sort((a,b)=>(b.until?Date.parse(b.until):Infinity)-(a.until?Date.parse(a.until):Infinity))[0],mute=L.filter(x=>x.kind==='mute'&&x.until&&act(x))[0];
+   return{ban:ban?{id:ban.id,until:ban.until,reason:ban.reason}:null,mute:mute?{id:mute.id,until:mute.until,reason:mute.reason}:null,
+    notices:L.filter(x=>!x.seen&&['warn','rename','mute'].includes(x.kind)&&(x.kind!=='mute'||act(x))).map(x=>({id:x.id,kind:x.kind,until:x.until,reason:x.reason,at:x.at}))};},
+  async penaltySeen(id){const d=db();const x=(d.pen||[]).find(y=>y.id===id&&y.uid===uid);if(x)x.seen=true;put(d);return{ok:true};},
   // friends, direct room invites and rematch (server: kc_friends, kc_friend_*, kc_room_invite(s), kc_room_rematch)
   _bl(d,a,b){const x=d.users[a]||{},y=d.users[b]||{};return(x.blocks||[]).includes(b)||(y.blocks||[]).includes(a);},
   _soc(...u){u.forEach(x=>emit('social:'+x,1));},
@@ -3263,7 +3276,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async tribeTransfer(target){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');if(d.users[target]&&d.users[target].tribeId===t.id){t.leader=target;put(d);emit('tribe:'+t.id,0);}},
   async tribeUpdate({name,privacy,desc,emblem}){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');if(desc!=null)t.desc=String(desc).trim().slice(0,80);if(emblem!=null)t.emblem=Math.max(0,Math.min(EMBLEMS.length-1,emblem|0));if(name!=null){name=name.trim();if(name.length<3||name.length>20)throw BErr('invalid');if(Object.values(d.tribes).some(x=>x.id!==t.id&&x.name.toLowerCase()===name.toLowerCase()))throw BErr('exists');t.name=name;}if(privacy)t.privacy=privacy==='code'?'code':'open';put(d);emit('tribe:'+t.id,0);return tview(d,t);},
   async msgList(tid){const d=db();return(d.msgs[tid]||[]).slice(-60);},
-  async msgSend(tid,m){const d=db(),u=d.users[uid];if(!u||u.tribeId!==tid)throw BErr('forbidden');const now=Date.now();u.msgT=(u.msgT||[]).filter(x=>now-x<10000);if(u.msgT.length>=5)throw BErr('rate');u.msgT.push(now);
+  async msgSend(tid,m){const d=db(),u=d.users[uid];if(!u||u.tribeId!==tid)throw BErr('forbidden');const now=Date.now();const pn=k=>(d.pen||[]).some(x=>x.uid===uid&&!x.lifted&&x.kind===k&&(x.until==null?k==='ban':Date.parse(x.until)>now));if(pn('ban'))throw BErr('banned');if(pn('mute'))throw BErr('muted');u.msgT=(u.msgT||[]).filter(x=>now-x<10000);if(u.msgT.length>=5)throw BErr('rate');u.msgT.push(now);
    if((m.type||'text')==='text'&&typeof kcClean==='function')m=Object.assign({},m,{text:kcClean(String(m.text||'').slice(0,300))});const list=d.msgs[tid]=d.msgs[tid]||[];const msg={id:Date.now()+'-'+rcode(4),uid,name:u.name,av:u.av,type:m.type||'text',text:String(m.text||'').slice(0,300),data:m.data||null,t:Date.now()};list.push(msg);if(list.length>200)list.splice(0,list.length-200);put(d);emit('msg:'+tid,msg);return msg;},
   msgSub:(tid,f)=>sub('msg:'+tid,f),tribeSub:(tid,f)=>sub('tribe:'+tid,f),
   async roomCreate(tid,settings){const d=db(),u=need(d);tid=tid||null;if(tid&&u.tribeId!==tid)throw BErr('forbidden');let code;do code=rcode(5);while(d.rooms[code]);const r={code,tribeId:tid,host:uid,settings,state:'lobby',players:[{uid,name:u.name,av:u.av,ready:true}],created:Date.now()};d.rooms[code]=r;put(d);emit('rooms:'+tid,0);return r;},
@@ -3350,7 +3363,8 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
  };})();
 // ===== Supabase backend (needs supabase/schema.sql applied; enabled by KC_SUPA_URL / KC_SUPA_KEY) =====
 const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
- const Q=async p=>{const r=await p;if(r.error){const m=r.error.message||'';const e=BErr(/duplicate|unique/i.test(m)?'exists':/policy|permission/i.test(m)?'forbidden':m==='rate'?'rate':m==='badname'?'badname':m==='invalid'?'invalid':'error');e.detail=[r.error.code,m,r.error.hint].filter(Boolean).join(' | ');throw e;}return r.data;};
+ const Q=async p=>{const r=await p;if(r.error){const m=r.error.message||'';const e=BErr(/duplicate|unique/i.test(m)?'exists':/policy|permission/i.test(m)?'forbidden':m==='rate'?'rate':m==='badname'?'badname':m==='invalid'?'invalid':m==='banned'?'banned':m==='muted'?'muted':'error');e.detail=[r.error.code,m,r.error.hint].filter(Boolean).join(' | ');
+   if(e.code==='banned')try{dispatchEvent(new Event('kc-banned'));}catch(_){}throw e;}return r.data;};
  const chan=(name,cfg)=>{const c=sb.channel(name,cfg);subs.push(c);return c;};
  const un=c=>()=>{try{sb.removeChannel(c);}catch(e){}};
  const tv=async t=>{if(!t)return null;const m=await Q(sb.from('profiles').select('uid,xp').eq('tribe_id',t.id));return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0),emblem:t.emblem,privacy:t.privacy});};
@@ -3380,6 +3394,9 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async achievementClaim(code,tier){return Q(sb.rpc('kc_achievement_claim',{p_code:code,p_tier:tier}));},
   async setBadges(codes){return Q(sb.rpc('kc_set_badges',{p_codes:codes}));},
   async stats(){return Q(sb.rpc('kc_stats'));},
+  // admin penalties: the player's own active ban / mute and notices not seen yet
+  async myPenalties(){return Q(sb.rpc('kc_my_penalties'));},
+  async penaltySeen(id){return Q(sb.rpc('kc_penalty_seen',{p_id:id}));},
   async friends(){const l=await Q(sb.rpc('kc_friends'));return(l||[]).map(x=>Object.assign({},x,{at:x.at?Date.parse(x.at):0}));},
   async friendRequest(name){const r=await Q(sb.rpc('kc_friend_request',{p_username:String(name||'').trim()}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
   async friendRespond(from,ok){const r=await Q(sb.rpc('kc_friend_respond',{p_from:from,p_accept:!!ok}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
@@ -5536,6 +5553,56 @@ async function m6Stats(){const P=$('#pfSt');if(!M6.s){P.innerHTML='<div class="r
   m6AchReady().forEach(({a,n})=>add.push({id:'ach-'+a.code+'-'+n,k:'mis',ic:'cup',c:'p',ti:t('nt_ach',t('m6_a_'+a.code)),sub:t('m6_t'+n),act:'nt_claim',go:()=>{openProfile('menu');M6.ptab='ach';setTimeout(m6Prof,300);},t:now-6}));
   return add.concat(out);};
  setInterval(()=>{if(!$('#misModal').hidden)m6Render();},30000);
+})();
+
+// ---- Penalties from the admin: a banned player sees a screen that cannot be closed (reason + end date, or permanent);
+// a warning, a forced name change or a chat mute shows once as a short notice; a muted player's chat box is locked until the mute ends ----
+Object.assign(I18N.ar,{pn_ban_t:'حسابك محظور',pn_until:'ينتهي الحظر: {0}',pn_perm:'حظر دائم',pn_reason:'السبب: {0}',pn_warn_t:'تحذير من الإدارة',
+ pn_mute_t:'دردشتك مكتومة',pn_mute_u:'حتى {0}',pn_rename_t:'تم تغيير اسمك',pn_rename:'اسمك السابق مخالف، اختر اسمًا جديدًا من ملفك.',pn_ok:'حسنًا',
+ pn_logout:'تسجيل الخروج',pn_muted_ph:'مكتومة حتى {0}',e_banned:'حسابك محظور',e_muted:'دردشتك مكتومة'});
+Object.assign(I18N.en,{pn_ban_t:'Your account is banned',pn_until:'Ban ends: {0}',pn_perm:'Permanent ban',pn_reason:'Reason: {0}',pn_warn_t:'Warning from the admins',
+ pn_mute_t:'Your chat is muted',pn_mute_u:'until {0}',pn_rename_t:'Your name was changed',pn_rename:'Your old name broke the rules. Pick a new one in your profile.',pn_ok:'OK',
+ pn_logout:'Log out',pn_muted_ph:'Muted until {0}',e_banned:'Your account is banned',e_muted:'Your chat is muted'});
+const PN={ban:null,mute:null,notices:[],at:0,loading:false,shown:null};
+const pnDate=(iso,short)=>{try{return new Date(iso).toLocaleString(LANG==='en'?'en-GB':'ar-IQ-u-nu-latn',short?{timeZone:'Asia/Baghdad',weekday:'long',hour:'numeric',minute:'2-digit'}:{timeZone:'Asia/Baghdad',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});}catch(e){return String(iso).slice(0,16).replace('T',' ');}};
+const PN_SHIELD='<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l16 6v12c0 10-7 18-16 22C11 38 4 30 4 20V8z" fill="#c9473d" stroke="#fff" stroke-width="2"/><path d="M13 15l14 14M27 15L13 29" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>';
+const PN_IC={warn:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" fill="#ffb648" stroke="#7a4d08" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 9v6M12 18h.01" stroke="#3b2604" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ mute:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="#8fe0ff" stroke="#123a86" stroke-width="1.4"/><path d="M3 3l18 18" stroke="#c9473d" stroke-width="2.6" stroke-linecap="round"/></svg>',
+ rename:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16z" fill="#ffd45c" stroke="#7a4d08" stroke-width="1.4" stroke-linejoin="round"/></svg>'};
+function pnDom(){if($('#pnBan'))return;const h=document.createElement('div');
+ h.innerHTML='<div id="pnBan" class="modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="pnBanT"><div class="sheet pnsheet"><div class="pnico">'+PN_SHIELD+'</div><h2 id="pnBanT"></h2><p id="pnBanR"></p><p id="pnBanU" class="pnu"></p><button type="button" class="mbtn navy sm" id="pnOut"></button></div></div>'+
+  '<div id="pnNote" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pnNoteT"><div class="sheet pnsheet"><div class="pnico" id="pnNoteI"></div><h2 id="pnNoteT"></h2><p id="pnNoteR"></p><p id="pnNoteU" class="pnu"></p><button type="button" class="mbtn gold" id="pnOk"></button></div></div>';
+ const root=$('#qmodal').parentNode;while(h.firstChild)root.appendChild(h.firstChild);}
+async function pnLoad(force){if(!Profile.exists()||PN.loading)return;if(!force&&Date.now()-PN.at<60000)return;PN.loading=true;PN.at=Date.now();
+ try{const r=await NB.myPenalties();if(r){PN.ban=r.ban||null;PN.mute=r.mute||null;PN.notices=r.notices||[];}}catch(e){}finally{PN.loading=false;}pnApply();}
+function pnApply(){pnDom();const b=PN.ban;
+ if(b){$('#pnBanT').textContent=t('pn_ban_t');$('#pnBanR').textContent=b.reason?t('pn_reason',b.reason):'';$('#pnBanR').hidden=!b.reason;
+  $('#pnBanU').textContent=b.until?t('pn_until',pnDate(b.until)):t('pn_perm');$('#pnOut').textContent=t('pn_logout');show('#pnBan',1);}
+ else show('#pnBan',0);
+ pnMuteBox();
+ if(!b&&!PN.shown&&PN.notices.length)pnNote(PN.notices[0]);}
+function pnNote(n){PN.shown=n;const k=n.kind;$('#pnNoteI').innerHTML=PN_IC[k]||PN_IC.warn;$('#pnNoteT').textContent=t(k==='mute'?'pn_mute_t':k==='rename'?'pn_rename_t':'pn_warn_t');
+ $('#pnNoteR').textContent=k==='rename'?t('pn_rename'):(n.reason?t('pn_reason',n.reason):'');$('#pnNoteU').textContent=k==='mute'&&n.until?t('pn_mute_u',pnDate(n.until)):'';$('#pnNoteU').hidden=!(k==='mute'&&n.until);
+ $('#pnOk').textContent=t('pn_ok');show('#pnNote',1);}
+async function pnSeen(){const n=PN.shown;show('#pnNote',0);PN.shown=null;if(!n)return;PN.notices=PN.notices.filter(x=>x.id!==n.id);
+ try{await NB.penaltySeen(n.id);}catch(e){}if(n.kind==='rename'){try{const me=await NB.me();if(me&&me.name){Profile.data.name=me.name;try{localStorage.setItem(Profile.key,JSON.stringify(Profile.data));}catch(_){}Profile.paint();}}catch(e){}}
+ if(PN.notices.length)setTimeout(()=>pnNote(PN.notices[0]),250);}
+// the tribe chat box while muted: locked, with the end time
+function pnMuteBox(){const i=$('#tcIn'),s=$('#tcSend');if(!i)return;const m=PN.mute&&Date.parse(PN.mute.until)>Date.now()?PN.mute:null;
+ i.disabled=!!m;if(s)s.disabled=!!m;i.placeholder=m?t('pn_muted_ph',pnDate(m.until,true)):t('chat_ph');i.classList.toggle('pnmuted',!!m);}
+(function(){
+ pnDom();
+ addEventListener('kc-banned',()=>pnLoad(true));
+ document.addEventListener('click',e=>{if(e.target.closest('#pnOk')){SND.play('click');pnSeen();return;}
+  if(e.target.closest('#pnOut')){const b=e.target.closest('#pnOut');b.disabled=true;(async()=>{try{await auB().logout();}catch(_){}auClearAccountData(true);
+   try{sessionStorage.setItem('kc-title','1');}catch(_){}location.reload();})();}},true);
+ // nothing closes the ban screen
+ document.addEventListener('keydown',e=>{if(!$('#pnBan').hidden){e.stopImmediatePropagation();if(e.key==='Escape'||e.key==='Backspace')e.preventDefault();}},true);
+ const _ti=trInit;trInit=async function(){const r=await _ti.apply(this,arguments);pnLoad();return r;};
+ const _rm=renderMenu;renderMenu=function(){const r=_rm.apply(this,arguments);pnLoad();return r;};
+ const _to=tcOpen;tcOpen=function(){const r=_to.apply(this,arguments);pnMuteBox();pnLoad();return r;};
+ // a modal hidden by another screen's "close all" comes back while the ban lasts
+ setInterval(()=>{if(PN.ban&&$('#pnBan').hidden)pnApply();if(PN.mute&&Date.parse(PN.mute.until)<=Date.now()){PN.mute=null;pnMuteBox();}},3000);
 })();
 
 </script>

@@ -34,6 +34,12 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async achievementClaim(code,tier){const d=db(),u=need(d);const r=M6L.achClaim(u,code,tier);put(d);return r;},
   async setBadges(codes){const d=db(),u=need(d);const r=M6L.badges(u,codes);put(d);return r;},
   async stats(){const d=db(),u=need(d);const s=u.st6||{};return{cats:s.cats||{},modes:s.modes||{}};},
+  // admin penalties (the local store only holds what a test puts in d.pen): same answers as kc_my_penalties
+  async myPenalties(){const d=db();need(d);const now=Date.now(),L=(d.pen||[]).filter(x=>x.uid===uid&&!x.lifted),act=x=>x.until==null||Date.parse(x.until)>now;
+   const ban=L.filter(x=>x.kind==='ban'&&act(x)).sort((a,b)=>(b.until?Date.parse(b.until):Infinity)-(a.until?Date.parse(a.until):Infinity))[0],mute=L.filter(x=>x.kind==='mute'&&x.until&&act(x))[0];
+   return{ban:ban?{id:ban.id,until:ban.until,reason:ban.reason}:null,mute:mute?{id:mute.id,until:mute.until,reason:mute.reason}:null,
+    notices:L.filter(x=>!x.seen&&['warn','rename','mute'].includes(x.kind)&&(x.kind!=='mute'||act(x))).map(x=>({id:x.id,kind:x.kind,until:x.until,reason:x.reason,at:x.at}))};},
+  async penaltySeen(id){const d=db();const x=(d.pen||[]).find(y=>y.id===id&&y.uid===uid);if(x)x.seen=true;put(d);return{ok:true};},
   // friends, direct room invites and rematch (server: kc_friends, kc_friend_*, kc_room_invite(s), kc_room_rematch)
   _bl(d,a,b){const x=d.users[a]||{},y=d.users[b]||{};return(x.blocks||[]).includes(b)||(y.blocks||[]).includes(a);},
   _soc(...u){u.forEach(x=>emit('social:'+x,1));},
@@ -106,7 +112,7 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
   async tribeTransfer(target){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');if(d.users[target]&&d.users[target].tribeId===t.id){t.leader=target;put(d);emit('tribe:'+t.id,0);}},
   async tribeUpdate({name,privacy,desc,emblem}){const d=db(),u=need(d),t=d.tribes[u.tribeId];if(!t||t.leader!==uid)throw BErr('forbidden');if(desc!=null)t.desc=String(desc).trim().slice(0,80);if(emblem!=null)t.emblem=Math.max(0,Math.min(EMBLEMS.length-1,emblem|0));if(name!=null){name=name.trim();if(name.length<3||name.length>20)throw BErr('invalid');if(Object.values(d.tribes).some(x=>x.id!==t.id&&x.name.toLowerCase()===name.toLowerCase()))throw BErr('exists');t.name=name;}if(privacy)t.privacy=privacy==='code'?'code':'open';put(d);emit('tribe:'+t.id,0);return tview(d,t);},
   async msgList(tid){const d=db();return(d.msgs[tid]||[]).slice(-60);},
-  async msgSend(tid,m){const d=db(),u=d.users[uid];if(!u||u.tribeId!==tid)throw BErr('forbidden');const now=Date.now();u.msgT=(u.msgT||[]).filter(x=>now-x<10000);if(u.msgT.length>=5)throw BErr('rate');u.msgT.push(now);
+  async msgSend(tid,m){const d=db(),u=d.users[uid];if(!u||u.tribeId!==tid)throw BErr('forbidden');const now=Date.now();const pn=k=>(d.pen||[]).some(x=>x.uid===uid&&!x.lifted&&x.kind===k&&(x.until==null?k==='ban':Date.parse(x.until)>now));if(pn('ban'))throw BErr('banned');if(pn('mute'))throw BErr('muted');u.msgT=(u.msgT||[]).filter(x=>now-x<10000);if(u.msgT.length>=5)throw BErr('rate');u.msgT.push(now);
    if((m.type||'text')==='text'&&typeof kcClean==='function')m=Object.assign({},m,{text:kcClean(String(m.text||'').slice(0,300))});const list=d.msgs[tid]=d.msgs[tid]||[];const msg={id:Date.now()+'-'+rcode(4),uid,name:u.name,av:u.av,type:m.type||'text',text:String(m.text||'').slice(0,300),data:m.data||null,t:Date.now()};list.push(msg);if(list.length>200)list.splice(0,list.length-200);put(d);emit('msg:'+tid,msg);return msg;},
   msgSub:(tid,f)=>sub('msg:'+tid,f),tribeSub:(tid,f)=>sub('tribe:'+tid,f),
   async roomCreate(tid,settings){const d=db(),u=need(d);tid=tid||null;if(tid&&u.tribeId!==tid)throw BErr('forbidden');let code;do code=rcode(5);while(d.rooms[code]);const r={code,tribeId:tid,host:uid,settings,state:'lobby',players:[{uid,name:u.name,av:u.av,ready:true}],created:Date.now()};d.rooms[code]=r;put(d);emit('rooms:'+tid,0);return r;},
@@ -193,7 +199,8 @@ const LocalBackend=(()=>{const K='kc-db',bc=typeof BroadcastChannel!=='undefined
  };})();
 // ===== Supabase backend (needs supabase/schema.sql applied; enabled by KC_SUPA_URL / KC_SUPA_KEY) =====
 const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
- const Q=async p=>{const r=await p;if(r.error){const m=r.error.message||'';const e=BErr(/duplicate|unique/i.test(m)?'exists':/policy|permission/i.test(m)?'forbidden':m==='rate'?'rate':m==='badname'?'badname':m==='invalid'?'invalid':'error');e.detail=[r.error.code,m,r.error.hint].filter(Boolean).join(' | ');throw e;}return r.data;};
+ const Q=async p=>{const r=await p;if(r.error){const m=r.error.message||'';const e=BErr(/duplicate|unique/i.test(m)?'exists':/policy|permission/i.test(m)?'forbidden':m==='rate'?'rate':m==='badname'?'badname':m==='invalid'?'invalid':m==='banned'?'banned':m==='muted'?'muted':'error');e.detail=[r.error.code,m,r.error.hint].filter(Boolean).join(' | ');
+   if(e.code==='banned')try{dispatchEvent(new Event('kc-banned'));}catch(_){}throw e;}return r.data;};
  const chan=(name,cfg)=>{const c=sb.channel(name,cfg);subs.push(c);return c;};
  const un=c=>()=>{try{sb.removeChannel(c);}catch(e){}};
  const tv=async t=>{if(!t)return null;const m=await Q(sb.from('profiles').select('uid,xp').eq('tribe_id',t.id));return Object.assign({},t,{members:m.length,xp:m.reduce((a,u)=>a+(u.xp||0),0),emblem:t.emblem,privacy:t.privacy});};
@@ -223,6 +230,9 @@ const SupaBackend=(()=>{let sb=null,uid=null;const subs=[];
   async achievementClaim(code,tier){return Q(sb.rpc('kc_achievement_claim',{p_code:code,p_tier:tier}));},
   async setBadges(codes){return Q(sb.rpc('kc_set_badges',{p_codes:codes}));},
   async stats(){return Q(sb.rpc('kc_stats'));},
+  // admin penalties: the player's own active ban / mute and notices not seen yet
+  async myPenalties(){return Q(sb.rpc('kc_my_penalties'));},
+  async penaltySeen(id){return Q(sb.rpc('kc_penalty_seen',{p_id:id}));},
   async friends(){const l=await Q(sb.rpc('kc_friends'));return(l||[]).map(x=>Object.assign({},x,{at:x.at?Date.parse(x.at):0}));},
   async friendRequest(name){const r=await Q(sb.rpc('kc_friend_request',{p_username:String(name||'').trim()}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},
   async friendRespond(from,ok){const r=await Q(sb.rpc('kc_friend_respond',{p_from:from,p_accept:!!ok}));if(!r||r.error)throw BErr((r&&r.error)||'error');return r;},

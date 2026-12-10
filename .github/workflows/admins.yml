@@ -1,0 +1,48 @@
+name: Admins (grant / remove / list)
+# Run from the Actions tab → "Admins (grant / remove / list)" → Run workflow.
+#   list   : who can open the admin page (default)
+#   grant  : give the admin page to the player with this username (their own game account)
+#   remove : take it away
+# Every grant and removal is written to the admin log.
+on:
+  workflow_dispatch:
+    inputs:
+      action:   { description: 'list | grant | remove', required: true, default: 'list' }
+      username: { description: 'username in the game (for grant or remove)', required: false, default: '' }
+permissions: { contents: read }
+concurrency: { group: supabase-probes, cancel-in-progress: false }
+jobs:
+  admins:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: '${{ secrets.SUPABASE_DB_URL }}'
+      DB_PASS: '${{ secrets.SUPABASE_DB_PASSWORD }}'
+      REF: ersrlbvtlwnhluquxxzr
+      ACTION: ${{ inputs.action }}
+      USERNAME: ${{ inputs.username }}
+    steps:
+      - name: Find database connection
+        run: |
+          sudo apt-get -qq install -y postgresql-client >/dev/null 2>&1 || true
+          if [ -n "$DB_URL" ]; then echo "DB=$DB_URL" >> $GITHUB_ENV; exit 0; fi
+          [ -n "$DB_PASS" ] || { echo "No database secret"; exit 1; }
+          P=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['DB_PASS'],safe=''))")
+          for pre in aws-0 aws-1; do for r in eu-central-1 eu-west-1 eu-west-2 eu-west-3 eu-central-2 eu-north-1 ap-south-1 me-central-1 us-east-1 us-east-2 us-west-1 us-west-2 ca-central-1 ap-southeast-1 ap-southeast-2 ap-northeast-1 ap-northeast-2 sa-east-1; do
+            U="postgresql://postgres.$REF:$P@$pre-$r.pooler.supabase.com:5432/postgres?sslmode=require"
+            if [ "$(PGCONNECT_TIMEOUT=8 psql "$U" -tAc "select 'connected'" 2>/dev/null | head -1)" = "connected" ]; then echo "::add-mask::$U"; echo "DB=$U" >> $GITHUB_ENV; exit 0; fi
+          done; done; echo "Could not connect"; exit 1
+      - name: Admins
+        run: |
+          U=$(printf '%s' "$USERNAME" | tr 'A-Z' 'a-z' | tr -d ' ')
+          case "$ACTION" in
+            grant|remove)
+              [[ "$U" =~ ^[a-z0-9_.]{3,20}$ ]] || { echo "username looks wrong: '$USERNAME'"; exit 1; }
+              UID_=$(psql "$DB" -tAc "select uid from profiles where lower(username)='$U'")
+              [ -n "$UID_" ] || { echo "no player with the username '$U'"; exit 1; }
+              if [ "$ACTION" = grant ]; then
+                psql "$DB" -v ON_ERROR_STOP=1 -qc "insert into admins(uid) values('$UID_') on conflict do nothing; insert into admin_log(admin,action,target,target_text,reason) values('$UID_','grant','$UID_','$U','from the Actions tab');"
+              else
+                psql "$DB" -v ON_ERROR_STOP=1 -qc "insert into admin_log(admin,action,target,target_text,reason) select '$UID_','revoke','$UID_','$U','from the Actions tab' where exists(select 1 from admins where uid='$UID_'); delete from admins where uid='$UID_';"
+              fi;;
+          esac
+          psql "$DB" -c "select p.username, p.name, a.role, a.added_at::date as since from admins a join profiles p on p.uid=a.uid order by a.added_at"
