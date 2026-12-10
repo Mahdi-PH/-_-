@@ -1,5 +1,6 @@
 # Admin page (dist/site/admin/index.html) against an in-page stand-in for the server functions (the real ones are checked in
 # tests/sql/18_admin.sql and online by tests/online/admin_probe.sh): login, non-admin refused, reports list + detail with evidence,
+# overview (range, figures vs the range before), player search and page (signals, matches, ARKAN adjust with reason + confirm),
 # warn / mute / ban 7 days / permanent ban / rename (bans and rename need a second tap, every penalty needs a reason), handled reports,
 # active penalties with «رفع», the admin log; landscape phones, iPad and a portrait phone; the service worker leaves /admin/ alone
 import asyncio,os,json,sys
@@ -16,7 +17,7 @@ const R=[{id:1,target:'u1',reporter:'علي',reporter_user:'ali',reason:'abuse',
  {id:3,target:'u2',reporter:'سجاد',reporter_user:'sajjad',reason:'name',note:'',context:'room',status:'open',at:H(-3),evidence:[]},
  {id:4,target:'u3',reporter:'حسن',reporter_user:'hasan',reason:'cheat',note:'يجاوب بسرعة خيالية',context:'game',status:'open',at:H(-5),evidence:[]},
  {id:5,target:'me',reporter:'x',reporter_user:'x',reason:'other',note:'',context:'chat',status:'open',at:H(-9),evidence:[]}];
-const PEN=[],LOG=[];let pid=10,logged=false;
+const PEN=[],LOG=[],ARK={};let pid=10,logged=false;
 const M=window.__adminMock={calls:[],
  async login(u,pw){if(pw!=='secret12')throw Object.assign(new Error('bad'),{status:400});logged=u;},
  async rpc(fn,a){M.calls.push(fn);if(!logged)throw Object.assign(new Error('nosession'),{code:'nosession'});
@@ -38,6 +39,18 @@ const M=window.__adminMock={calls:[],
   if(fn==='kc_admin_lift'){const x=PEN.find(y=>y.id===a.p_id);x.lifted=H(0);LOG.unshift({id:LOG.length+1,at:H(0),admin:'مهدي',action:'lift',target:P[x.uid].username,reason:'',data:{}});return{ok:true};}
   if(fn==='kc_admin_penalties')return PEN.filter(x=>act(x.uid).includes(x)).map(x=>Object.assign({username:P[x.uid].username,name:P[x.uid].name},x));
   if(fn==='kc_admin_log')return LOG.filter(x=>x.action);
+  if(fn==='kc_admin_overview'){M.days=a.p_days;const days=[...Array(a.p_days===30?30:14)].map((_,i,A)=>({day:new Date(Date.now()-(A.length-1-i)*864e5).toISOString().slice(0,10),players:20+Math.round(12*Math.sin(i/2))+i,new:3+(i%4)}));
+   return{days:a.p_days,online:7,active_today:41,players:a.p_days*30,players_prev:a.p_days*26,new:a.p_days*4,new_prev:a.p_days*5,matches:a.p_days*120,matches_prev:a.p_days*100,d7:34,open_reports:new Set(R.filter(r=>r.status==='open').map(r=>r.target)).size,
+    daily:days,modes:{ai:610,friends:240,ranked:150},avg_secs:400,tutorial:78,hours:[4,2,1,1,0,1,2,5,8,10,12,15,18,16,14,17,22,30,41,52,60,48,30,12],
+    missions:{daily:47,weekly:12,hardest:{code:'w_castle',pct:6}},cats:[{cat:'sci',answered:500,correct:240},{cat:'his',answered:400,correct:212},{cat:'geo',answered:300,correct:183}]};}
+  if(fn==='kc_admin_players'){const q=a.p_q.toLowerCase();return Object.values(P).filter(p=>p.username.includes(q)||p.name.includes(a.p_q)).map(p=>({uid:p.uid,username:p.username,name:p.name,level:12,seen:p.seen,online:p.uid==='u3',ban:banU(p.uid),admin:!!p.admin}));}
+  if(fn==='kc_admin_player'){const p=P[a.p_uid];return{profile:Object.assign({level:23,rating:1342,tier:2,ranked:40,arkan:ARK[a.p_uid]||37,badges:3,online:p.uid==='u3',joined:H(-2000),admin:!!p.admin},p),
+    reports_against:R.filter(r=>r.target===a.p_uid).length,reports_open:R.filter(r=>r.target===a.p_uid&&r.status==='open').length,reports_by:1,
+    signals:{reports_30d:R.filter(r=>r.target===a.p_uid).length,matches_24h:44,rating_24h:210,ai_today:15,fast_matches_7d:3},
+    matches_list:[{mode:'ranked',won:true,correct:18,secs:250,at:H(-1)},{mode:'ranked',won:true,correct:19,secs:232,at:H(-2)},{mode:'ai',won:false,correct:9,secs:425,at:H(-5)}],
+    arkan_tx:[{delta:3,reason:'daily',balance:37,at:H(-20)},{delta:-2,reason:'tool',balance:34,at:H(-30)}],penalties:PEN.filter(x=>x.uid===a.p_uid).map(x=>Object.assign({},x,{active:act(x.uid).includes(x)})),ban:banU(a.p_uid),mute:muteU(a.p_uid)};}
+  if(fn==='kc_admin_arkan'){if(!a.p_reason.trim())return{ok:false,error:'reason'};const b=(ARK[a.p_target]||37)+a.p_delta;if(b<0)return{ok:false,error:'negative',balance:ARK[a.p_target]||37};ARK[a.p_target]=b;M.lastArk=a;
+    LOG.unshift({id:LOG.length+1,at:H(0),admin:'مهدي',action:'arkan',target:P[a.p_target].username,reason:a.p_reason,data:{delta:a.p_delta}});return{ok:true,balance:b};}
   throw new Error('unknown '+fn);}};})();
 """
 async def run(b,w,h,full):
@@ -54,7 +67,14 @@ async def run(b,w,h,full):
     await pg.screenshot(path=O+'ad_%d_noadmin.png'%w)
     await pg.click('#out');await pg.wait_for_timeout(200)
   await pg.fill('#lu','mahdi');await pg.fill('#lp','secret12');await pg.click('#lgo');await pg.wait_for_timeout(600)
-  ck('%d: admin → reports page with 4 players'%w,await pg.evaluate("!$('#app').hidden&&document.querySelectorAll('tbody tr[data-t]').length===4"))
+  ck('%d: admin → overview first: 5 figures, daily chart, modes, hours, missions, categories'%w,await pg.evaluate("!$('#app').hidden&&document.querySelectorAll('.kpi').length===5&&document.querySelectorAll('svg.ch').length===2&&!!$('svg.dn')&&$('#main').textContent.includes('القلعة الخضراء مرتين')&&$('#main').textContent.includes('علوم')"))
+  await pg.screenshot(path=O+'ad_%d_overview.png'%w)
+  if full:
+    await pg.click('[data-range="30"]');await pg.wait_for_timeout(500)
+    ck('range 30 days → 30 daily points and labels',await pg.evaluate("__adminMock.days===30&&$('.chip.on').textContent==='٣٠ يومًا'&&$('.kpi small').textContent.includes('٣٠ يومًا')"))
+    ck('figures compare with the range before (+15%)',await pg.evaluate("$('.kpi em').textContent==='+15%'"))
+  await pg.click('nav [data-go=rp]');await pg.wait_for_timeout(600)
+  ck('%d: reports page with 4 players'%w,await pg.evaluate("document.querySelectorAll('tbody tr[data-t]').length===4"))
   if w>700:
     ck('%d: first player opened: 2 reports, evidence, reason prefilled'%w,await pg.evaluate("$('#det').textContent.includes('ابو حيدر')&&document.querySelectorAll('#det .rep').length===2&&document.querySelectorAll('#det .msg.hit').length===2&&$('#rsn').value==='شتم أو إساءة في دردشة القبيلة'"))
   else:
@@ -62,6 +82,8 @@ async def run(b,w,h,full):
   await pg.screenshot(path=O+'ad_%d_reports.png'%w,full_page=False)
   if not full:
     await pg.evaluate("$('#det').scrollIntoView()");await pg.wait_for_timeout(200);await pg.screenshot(path=O+'ad_%d_detail.png'%w)
+    await pg.click('#det [data-player]');await pg.wait_for_timeout(700)
+    ck('%d: player page opens from the report, full width'%w,await pg.evaluate("$('#pld').textContent.includes('ابو حيدر')&&$('#plr').offsetParent===null"));await pg.screenshot(path=O+'ad_%d_player.png'%w)
     ck('%d: no page errors %s'%(w,errs[:2]),not errs);await ctx.close();return
   # empty reason → refused before calling the server
   await pg.fill('#rsn','');n0=await pg.evaluate("__adminMock.calls.length");await pg.click('#det [data-act=warn]');await pg.wait_for_timeout(300)
@@ -96,8 +118,29 @@ async def run(b,w,h,full):
   ck('lift: first tap only arms',await pg.evaluate("document.querySelectorAll('#main tbody tr').length===2&&$('#main [data-lift].arm')!==null"))
   await pg.click('#main [data-lift].arm');await pg.wait_for_timeout(600)
   ck('lift: second tap → one left',await pg.evaluate("document.querySelectorAll('#main tbody tr').length===1"))
+  # player page: search, open, signals, matches, ARKAN adjust, a warning that closes no report
+  await pg.click('nav [data-go=pl]');await pg.wait_for_timeout(400)
+  await pg.fill('#pq','ali');await pg.wait_for_timeout(700)
+  ck('search «ali» → one player',await pg.evaluate("document.querySelectorAll('#plr tr[data-player]').length===1"))
+  await pg.click('#plr tr[data-player]');await pg.wait_for_timeout(600)
+  ck('player page: profile, signals, last matches, ARKAN history',await pg.evaluate("$('#pld').textContent.includes('علي الكعبي')&&$('#pld').textContent.includes('1,342 (ذهب)')&&document.querySelectorAll('#pld .tag.t-y').length>=4&&$('#pld').textContent.includes('الهدية اليومية')&&$('#pld').textContent.includes('4:10')"))
+  await pg.screenshot(path=O+'ad_%d_player.png'%w)
+  await pg.fill('#akd','10');await pg.click('[data-arkan]');await pg.wait_for_timeout(200)
+  ck('ARKAN: no reason → refused before sending',await pg.evaluate("$('#toast').textContent==='اكتب السبب أولًا'&&!__adminMock.lastArk"))
+  await pg.fill('#rsn','تعويض عن خلل');await pg.fill('#akd','10');await pg.click('[data-arkan]');await pg.wait_for_timeout(200)
+  ck('ARKAN: first tap only arms',await pg.evaluate("$('[data-arkan]').textContent==='تأكيد: +10 أركان'&&!__adminMock.lastArk"))
+  await pg.click('[data-arkan]');await pg.wait_for_timeout(700)
+  ck('ARKAN: second tap → +10, balance shown on the page',await pg.evaluate("__adminMock.lastArk.p_delta===10&&$('#pld').textContent.includes('47')"))
+  await pg.fill('#rsn','خطأ');await pg.fill('#akd','-500');await pg.click('[data-arkan]');await pg.wait_for_timeout(200)
+  ck('ARKAN: outside −100…+100 refused',await pg.evaluate("$('#toast').textContent.includes('بين')"))
+  await pg.fill('#rsn','تنبيه من الإدارة');await pg.click('#det [data-act=warn]');await pg.wait_for_timeout(600)
+  ck('warning from the player page closes no report',await pg.evaluate("__adminMock.last.p_action==='warn'&&Array.isArray(__adminMock.last.p_report_ids)&&__adminMock.last.p_report_ids.length===0"))
+  # from a report straight to the player page
+  await pg.click('nav [data-go=rp]');await pg.wait_for_timeout(400);await pg.click('[data-st=all]');await pg.wait_for_timeout(400);await pg.click('tr[data-t="u2"]');await pg.wait_for_timeout(400)
+  await pg.click('#det [data-player]');await pg.wait_for_timeout(600)
+  ck('report → «صفحة اللاعب» opens that player',await pg.evaluate("location.hash==='#pl'&&$('#pld').textContent.includes('لاعب 4821')"))
   await pg.click('nav [data-go=lg]');await pg.wait_for_timeout(500)
-  ck('log: newest first, with the rename names',await pg.evaluate("[...document.querySelectorAll('#main tbody tr')].map(r=>r.children[2].textContent).join(',')==='رفع عقوبة,كتم ٢٤ س,تغيير الاسم,حظر دائم'&&$('#main').textContent.includes('«زينب» ← «لاعب 4821»')"))
+  ck('log: newest first, with the rename names',await pg.evaluate("[...document.querySelectorAll('#main tbody tr')].map(r=>r.children[2].textContent).join(',')==='تحذير,تعديل الأركان,رفع عقوبة,كتم ٢٤ س,تغيير الاسم,حظر دائم'&&$('#main').textContent.includes('«زينب» ← «لاعب 4821»')"))
   await pg.screenshot(path=O+'ad_%d_log.png'%w)
   await pg.click('#out');await pg.wait_for_timeout(200)
   ck('log out → back to the login form',await pg.is_visible('#lf'))

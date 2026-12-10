@@ -27,6 +27,10 @@ ck "C reports B" "$(rpc "$TC" kc_report_player "{\"p_target\":\"$UB\",\"p_reason
 ck "player: not an admin" "$(rpc "$TA" kc_admin_me '{}' | jq -r .admin)" "false"
 ck "player: reports refused" "$(rpc "$TA" kc_admin_reports '{"p_status":"open"}' | msg)" "forbidden"
 ck "player: cannot act" "$(rpc "$TA" kc_admin_act "{\"p_target\":\"$UB\",\"p_action\":\"ban\",\"p_reason\":\"x\"}" | msg)" "forbidden"
+ck "player: overview refused" "$(rpc "$TA" kc_admin_overview '{"p_days":7}' | msg)" "forbidden"
+ck "player: player search refused" "$(rpc "$TA" kc_admin_players '{"p_q":"probe"}' | msg)" "forbidden"
+ck "player: ARKAN to himself refused" "$(rpc "$TA" kc_admin_arkan "{\"p_target\":\"$UA\",\"p_delta\":50,\"p_reason\":\"x\"}" | msg)" "forbidden"
+ck "player: cannot read match_log" "$(rest "$TA" GET "match_log?select=id" | jq -r 'if type=="array" then length else "refused" end')" "0"
 ck "player: admin log refused" "$(rpc "$TA" kc_admin_log '{"p_limit":5}' | msg)" "forbidden"
 ck "player: cannot make himself admin" "$(rest "$TA" POST admins "{\"uid\":\"$UA\"}" | jq -r 'if type=="array" then "WRITTEN" else "refused" end')" "refused"
 ck "player: cannot read the penalties table" "$(rest "$TB" GET "player_penalties?select=id" | jq -r 'if type=="array" then length else "refused" end')" "0"
@@ -68,8 +72,14 @@ insert into pr(step,got,want) select 'lift the ban', kc_admin_lift((select (x->>
 select pg_temp.who(current_setting('kc.b')) \g /dev/null
 insert into pr(step,got,want) select 'lifted: plays for XP again', (kc_award_match('ai',5,3,1,2,true,false) ? 'gain')::text, 'true';
 select pg_temp.who(current_setting('kc.a')) \g /dev/null
+select pg_temp.who(current_setting('kc.a')) \g /dev/null
+insert into pr(step,got,want) select 'overview answers (7 days)', (select (o->>'days')||' '||jsonb_array_length(o->'hours')||' '||jsonb_array_length(o->'daily')||' '||((o->>'matches')::int>=1) from (select kc_admin_overview(7) o) z), '7 24 14 true';
+insert into pr(step,got,want) select 'search finds B', (select count(*) from jsonb_array_elements(kc_admin_players('probe_adb')) x where x->>'uid'=current_setting('kc.b'))::text, '1';
+insert into pr(step,got,want) select 'player page: last match', kc_admin_player(current_setting('kc.b')::uuid)->'matches_list'->0->>'mode', 'ai';
+insert into pr(step,got,want) select 'ARKAN +5', kc_admin_arkan(current_setting('kc.b')::uuid,5,'تعويض')->>'ok', 'true';
+insert into pr(step,got,want) select 'ARKAN below zero refused', kc_admin_arkan(current_setting('kc.b')::uuid,-100,'x')->>'error', 'negative';
 insert into pr(step,got,want) select 'rename', (kc_admin_act(current_setting('kc.b')::uuid,'rename','اسم مسيء',null)->>'name') ~ '^لاعب [0-9]{4}$', 'true';
-insert into pr(step,got,want) select 'log holds every action', (select string_agg(x->>'action',',' order by (x->>'id')::bigint) from jsonb_array_elements(kc_admin_log(50)) x where x->>'target' like 'probe_adb%'), 'warn,mute,ban7,lift,rename';
+insert into pr(step,got,want) select 'log holds every action', (select string_agg(x->>'action',',' order by (x->>'id')::bigint) from jsonb_array_elements(kc_admin_log(50)) x where x->>'target' like 'probe_adb%'), 'warn,mute,ban7,lift,arkan,rename';
 reset role;
 do $$ begin begin update admin_log set reason='x' where id=(select max(id) from admin_log); insert into pr(step,got,want) values('log cannot be edited','edited','refused');
   exception when others then insert into pr(step,got,want) values('log cannot be edited',case when sqlerrm like '%append-only%' then 'refused' else sqlerrm end,'refused'); end; end $$;
@@ -78,6 +88,6 @@ rollback;
 SQL
 )
 echo "$OUT"; grep -q "^FAIL\|ERROR" <<<"$OUT" && FAIL=1
-[ "$(grep -c '^PASS' <<<"$OUT")" -ge 18 ] || { echo "FAIL admin part did not run fully"; FAIL=1; }
+[ "$(grep -c '^PASS' <<<"$OUT")" -ge 25 ] || { echo "FAIL admin part did not run fully"; FAIL=1; }
 ck "nothing kept from the admin part" "$(psql "$DB" -X -tAc "select (select count(*) from admins where uid='$UA')+(select count(*) from player_penalties where uid='$UB')+(select count(*) from admin_log where target='$UB')")" "0"
 exit $FAIL

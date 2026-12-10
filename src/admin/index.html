@@ -13,7 +13,7 @@ nav{overflow:auto;background:linear-gradient(180deg,#0b2550,#061a38);border-inli
 .brand{display:flex;align-items:center;gap:8px;padding:2px 6px 8px;border-bottom:1px solid var(--ln);margin-bottom:4px}
 .brand b{font:700 15px 'Reem Kufi',Cairo,sans-serif;color:var(--g)}.brand small{display:block;font-size:10px;color:var(--mut)}
 .brand svg{width:30px;height:30px;flex:none}
-nav a{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:10px;color:#d6e2ff;text-decoration:none;font-weight:700;font-size:13px;cursor:pointer}
+nav a{white-space:nowrap;display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:10px;color:#d6e2ff;text-decoration:none;font-weight:700;font-size:13px;cursor:pointer}
 nav a svg{width:18px;height:18px;flex:none}
 nav a.on{background:linear-gradient(180deg,#ffe07a,#f0b432);color:#3b2604}
 nav a .n{margin-inline-start:auto;background:var(--bad);color:#fff;border-radius:9px;font-size:10px;padding:0 6px;font-weight:800}
@@ -73,9 +73,33 @@ td small{display:block;color:var(--mut);font-size:10.5px}
 .gate svg{width:46px;height:50px;margin:0 auto}
 .spin{width:26px;height:26px;border:3px solid rgba(255,255,255,.2);border-top-color:var(--g);border-radius:50%;animation:sp 0.9s linear infinite;margin:20px auto}
 @keyframes sp{to{transform:rotate(360deg)}}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.kpi{padding:7px 10px}.kpi small{display:block;color:var(--mut);font-size:11px;font-weight:700}
+.kpi b{font:800 21px Cairo,sans-serif;color:#fff}.kpi em{font-style:normal;font-size:11px;font-weight:800;margin-inline-start:6px}.kpi .btn{margin-inline-start:6px;vertical-align:4px}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+svg.ch{width:100%;height:auto;max-height:200px;display:block}.pls.noq{grid-template-columns:1fr}.pls.noq #plr{display:none}svg.dn{width:80px;height:80px;flex:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bars>div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 40px;gap:6px;align-items:center;font-size:11.5px;margin:4px 0}
+.bars>div>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars i{display:block;height:9px;border-radius:5px;background:linear-gradient(90deg,#3b7dde,#5fd0ff)}
+.bars span.t{height:9px;border-radius:5px;background:#0a1d40;overflow:hidden}
+.bars em{font-style:normal;color:var(--mut);text-align:end;font-weight:700}
+.lg{display:flex;gap:10px;font-size:10.5px;color:var(--mut);margin-top:4px}.lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.srch{flex:0 1 260px;width:auto}
+.pp{display:flex;gap:10px;align-items:center}
+.av{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe07a,#c98a1d);display:grid;place-items:center;font:800 20px 'Reem Kufi',Cairo,sans-serif;color:#3b2604;border:2px solid #fff;flex:none}
+.kv4{grid-template-columns:auto 1fr auto 1fr;margin-top:8px}
+.plcol{display:grid;gap:8px}.pls{grid-template-columns:minmax(0,.8fr) minmax(0,2fr)}
+#pld .plcol{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.stat{margin:6px 0 0;font-weight:800}.stat.bad{color:var(--bad)}.stat.blu{color:var(--blu)}
+.ark .in{width:120px;flex:none}
+@media (max-width:1100px){#pld .plcol{grid-template-columns:1fr}.pls{grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr)}}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2,.grid3{grid-template-columns:1fr}}
 @media (max-height:420px){nav .who small{display:none}.brand{padding-bottom:5px}nav a{padding:4px 9px}main{padding-top:8px}}
 @media (max-width:800px) and (min-width:701px){.rl th:nth-child(4),.rl td:nth-child(4){display:none}}
-@media (max-width:700px){.app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pls{grid-template-columns:1fr}.kv4{grid-template-columns:auto 1fr}.app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
  nav{flex-direction:row;align-items:center;border-inline-start:0;border-bottom:1px solid var(--ln);padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
  .brand{border:0;margin:0;padding:0}.brand span{display:none}nav .who{margin:0;margin-inline-start:auto;border:0;padding:0}nav .who span{display:none}
  .split{grid-template-columns:1fr}main{padding:10px max(12px,env(safe-area-inset-left)) 10px max(12px,env(safe-area-inset-right))}}
@@ -90,14 +114,20 @@ const SUPA_URL='__SUPA_URL__',SUPA_KEY='__SUPA_KEY__';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SHIELD='<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l16 6v12c0 10-7 18-16 22C11 38 4 30 4 20V8z" fill="#f0b432" stroke="#8a5a10" stroke-width="2"/><path d="M20 12l3 6 6 .8-4.5 4.2 1.2 6.5L20 26.4l-5.7 3.1 1.2-6.5L11 18.8l6-.8z" fill="#123a86"/></svg>';
-const IC={flag:'<path d="M5 21V4h11l-1.5 3.5L16 11H7v10z" fill="currentColor"/>',
+const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/>',
+ user:'<circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c.8-4.5 4-7 8-7s7.2 2.5 8 7z" fill="currentColor"/>',
+ flag:'<path d="M5 21V4h11l-1.5 3.5L16 11H7v10z" fill="currentColor"/>',
  lock:'<rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/>',
  log:'<path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 11h7M9 15h7M9 7h4" stroke="currentColor" stroke-width="2"/>'};
 const ic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';
 const REASON={abuse:'شتم أو إساءة',name:'اسم غير لائق',spam:'إزعاج أو تكرار',cheat:'غش',other:'سبب آخر'};
 const RTAG={abuse:'t-r',name:'t-y',spam:'t-b',cheat:'t-y',other:'t-m'};
-const ACT={dismiss:'رفض البلاغ',warn:'تحذير',mute:'كتم ٢٤ س',ban7:'حظر ٧ أيام',ban:'حظر دائم',rename:'تغيير الاسم',lift:'رفع عقوبة',grant:'منح الإدارة',revoke:'سحب الإدارة'};
-const ATAG={dismiss:'t-m',warn:'t-y',mute:'t-b',ban7:'t-r',ban:'t-r',rename:'t-y',lift:'t-g',grant:'t-b',revoke:'t-m'};
+const ACT={dismiss:'رفض البلاغ',warn:'تحذير',mute:'كتم ٢٤ س',ban7:'حظر ٧ أيام',ban:'حظر دائم',rename:'تغيير الاسم',lift:'رفع عقوبة',arkan:'تعديل الأركان',grant:'منح الإدارة',revoke:'سحب الإدارة'};
+const ATAG={dismiss:'t-m',warn:'t-y',mute:'t-b',ban7:'t-r',ban:'t-r',rename:'t-y',lift:'t-g',arkan:'t-y',grant:'t-b',revoke:'t-m'};
+const CATN={gen:'🌍 عام',sci:'🔬 علوم',his:'🏛️ تاريخ',geo:'🗺️ جغرافيا',rel:'🕌 دين وثقافة',spo:'⚽ رياضة',art:'🎭 أدب وفنون',tec:'💻 تقنية',math:'➗ حساب',lang:'📖 لغة عربية'};
+const MODE={ai:'ضد الذكاء',friends:'مع الأصدقاء',ranked:'مصنّف'};const TIER=['برونز','فضة','ذهب','بلاتين','ماسي','أسطوري'];
+const MIS={d_play:'العب ٣ مباريات',d_win:'اربح مباراتين',d_correct:'٢٠ إجابة صحيحة',d_lands:'١٠ أراضٍ',d_duel:'مبارزة على أرض خصم',d_friends:'مباراة مع الأصدقاء',d_ranked:'مباراة مصنّفة',d_cat:'٥ إجابات في تصنيف',w_win:'اربح ١٠ مباريات',w_correct:'١٢٠ إجابة صحيحة',w_lands:'٦٠ أرضًا',w_castle:'القلعة الخضراء مرتين',w_friends:'٥ مباريات مع الأصدقاء',w_rwin:'٣ انتصارات مصنّفة',w_duel:'٥ مبارزات',w_days:'العب في ٥ أيام'};
+const ACT2={arkan:'تعديل الأركان'};
 const KIND={ban:'حظر',mute:'كتم',warn:'تحذير',rename:'تغيير اسم'};
 const CTX={chat:'دردشة القبيلة',room:'غرفة',game:'مباراة',friends:'الأصدقاء'};
 const dt=(iso,o)=>{if(!iso)return'';try{return new Date(iso).toLocaleString('ar-IQ-u-nu-latn',Object.assign({timeZone:'Asia/Baghdad',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'},o||{}));}catch(e){return String(iso).slice(0,16);}};
@@ -119,7 +149,7 @@ const API={s:null,
   const r=await fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+this.s.token,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
   const j=await r.json().catch(()=>null);if(!r.ok){const m=(j&&j.message)||'error';throw Object.assign(new Error(m),{code:m==='forbidden'?'forbidden':r.status===401?'nosession':'error'});}return j;}};
 // ---------- screens ----------
-const S={tab:'rp',status:'open',me:null,list:[],sel:null,detail:null,busy:false};
+const S={tab:'ov',range:7,q:'',pl:null,pld:null,found:[],status:'open',me:null,list:[],sel:null,detail:null,busy:false};
 function gate(kind,msg){$('#app').hidden=true;const g=$('#gate');g.hidden=false;
  if(kind==='load'){g.innerHTML='<div class="spin"></div>';return;}
  if(kind==='no'){g.innerHTML='<div class="card">'+SHIELD+'<h2>غير مسموح</h2><p class="note">هذا الحساب ليس حساب إدارة.</p><button class="btn" id="out">تسجيل الخروج</button></div>';return;}
@@ -132,12 +162,12 @@ async function start(){gate('load');
  try{S.me=await API.rpc('kc_admin_me');}catch(e){S.me=null;if(e.code==='nosession'){gate('login');return;}gate('login','تعذّر الاتصال، حاول مرة ثانية.');return;}
  if(!S.me||!S.me.admin){gate('no');return;}
  $('#gate').hidden=true;$('#app').hidden=false;go(S.tab);}
-function navPaint(){const m=S.me||{};const N=[['rp','البلاغات','flag',m.open_reports],['pn','العقوبات','lock',m.active_penalties],['lg','سجل الإدارة','log']];
+function navPaint(){const m=S.me||{};const N=[['ov','نظرة عامة','home'],['rp','البلاغات','flag',m.open_reports],['pl','اللاعبون','user'],['pn','العقوبات','lock',m.active_penalties],['lg','سجل الإدارة','log']];
  $('#nav').innerHTML='<div class="brand">'+SHIELD+'<span><b>قلاع المعرفة</b><small>لوحة الإدارة</small></span></div>'+
   N.map(([k,l,i,n])=>'<a data-go="'+k+'" class="'+(k===S.tab?'on':'')+'" role="button" tabindex="0">'+ic(i)+l+(n?'<span class="n">'+n+'</span>':'')+'</a>').join('')+
   '<div class="who"><span>مسجّل باسم <b>'+esc(m.name||'')+'</b><small>@'+esc(m.username||'')+'</small></span><button type="button" id="out">خروج</button></div>';}
 async function go(tab){S.tab=tab;location.hash=tab;navPaint();const M=$('#main');M.innerHTML='<div class="spin"></div>';
- try{if(tab==='pn')await penPage();else if(tab==='lg')await logPage();else await repPage();}catch(e){if(e.code==='nosession')return gate('login','انتهت الجلسة، ادخل مرة ثانية.');M.innerHTML='<p class="empty">تعذّر التحميل. <button class="btn sm" data-go="'+tab+'">إعادة المحاولة</button></p>';}}
+ try{if(tab==='ov')await ovPage();else if(tab==='pl')await plPage();else if(tab==='pn')await penPage();else if(tab==='lg')await logPage();else await repPage();}catch(e){if(e.code==='nosession')return gate('login','انتهت الجلسة، ادخل مرة ثانية.');M.innerHTML='<p class="empty">تعذّر التحميل. <button class="btn sm" data-go="'+tab+'">إعادة المحاولة</button></p>';}}
 async function refreshMe(){try{S.me=await API.rpc('kc_admin_me');navPaint();}catch(e){}}
 // reports: list grouped by player + the selected player's reports, evidence, past penalties and the actions
 async function repPage(){S.list=await API.rpc('kc_admin_reports',{p_status:S.status})||[];
@@ -165,6 +195,7 @@ function detHTML(){const D=S.detail;if(!D)return'<p class="empty">اختر لا�
  h+='<div class="sub">العقوبات السابقة'+(P.length?'':': لا يوجد')+'</div>'+P.slice(0,6).map(x=>'<div class="pen"><span class="tag '+(x.kind==='ban'?'t-r':x.kind==='mute'?'t-b':'t-y')+'">'+esc(KIND[x.kind]||x.kind)+'</span>'+
   (x.kind==='ban'||x.kind==='mute'?'<span>'+(x.until?'حتى '+dt(x.until):'دائم')+'</span>':'')+'<span class="r">'+esc(x.reason)+' · '+dt(x.at)+'</span>'+(x.lifted?'<span class="tag t-g">رُفعت</span>':'')+
   (x.active?'<button type="button" class="btn sm" data-lift="'+x.id+'">رفع</button>':'')+'</div>').join('');
+ h+='<div class="acts"><button type="button" class="btn sm" data-player="'+esc(p.uid)+'">صفحة اللاعب ←</button></div>';
  if(p.admin)return h+'<p class="note" style="margin-top:8px">هذا حساب إدارة، لا تُطبَّق عليه عقوبات.</p>';
  h+='<div class="sub">السبب الذي يراه اللاعب:</div><input class="in" id="rsn" maxlength="200" value="'+esc(reasonDefault)+'">'+
   '<div class="acts">'+(open.length?'<button type="button" class="btn" data-act="dismiss">رفض البلاغ</button>':'')+
@@ -177,15 +208,15 @@ async function act(btn){if(S.busy)return;const a=btn.dataset.act;
  if(btn.dataset.arm&&!btn.classList.contains('arm')){document.querySelectorAll('.btn.arm').forEach(b=>{b.classList.remove('arm');b.textContent=b.dataset.lb;});btn.dataset.lb=btn.textContent;btn.classList.add('arm');btn.textContent='تأكيد: '+btn.dataset.lb;
   setTimeout(()=>{if(btn.isConnected&&btn.classList.contains('arm')){btn.classList.remove('arm');btn.textContent=btn.dataset.lb;}},4000);return;}
  const reason=($('#rsn')||{}).value||'';if(a!=='dismiss'&&!reason.trim()){toast('اكتب السبب أولًا',true);$('#rsn').focus();return;}
- const ids=(S.detail.reports||[]).filter(r=>r.status==='open').map(r=>r.id);
+ const onPl=S.tab==='pl',target=onPl?S.pl:S.sel,ids=onPl?[]:(S.detail.reports||[]).filter(r=>r.status==='open').map(r=>r.id);
  S.busy=true;document.querySelectorAll('#det .btn').forEach(b=>b.disabled=true);
- try{const r=await API.rpc('kc_admin_act',{p_target:S.sel,p_action:a,p_reason:reason,p_report_ids:ids.length?ids:null});
-  if(r&&r.ok){toast(a==='rename'?'تم: الاسم الجديد «'+r.name+'»':'تم: '+ACT[a]);await refreshMe();await repPage();}
+ try{const r=await API.rpc('kc_admin_act',{p_target:target,p_action:a,p_reason:reason,p_report_ids:onPl?[]:(ids.length?ids:null)});
+  if(r&&r.ok){toast(a==='rename'?'تم: الاسم الجديد «'+r.name+'»':'تم: '+ACT[a]);await refreshMe();if(onPl)await plLoad();else await repPage();}
   else toast(r&&r.error==='reason'?'اكتب السبب أولًا':r&&r.error==='admin'?'لا يمكن معاقبة حساب إدارة':'تعذّر التنفيذ',true);}
  catch(e){toast('تعذّر الاتصال',true);}finally{S.busy=false;document.querySelectorAll('#det .btn').forEach(b=>b.disabled=false);}}
 async function lift(btn){if(S.busy)return;if(!btn.classList.contains('arm')){btn.dataset.lb=btn.textContent;btn.classList.add('arm');btn.textContent='تأكيد الرفع';setTimeout(()=>{if(btn.isConnected){btn.classList.remove('arm');btn.textContent=btn.dataset.lb;}},4000);return;}
  S.busy=true;btn.disabled=true;try{const r=await API.rpc('kc_admin_lift',{p_id:+btn.dataset.lift,p_reason:''});toast(r&&r.ok?'رُفعت العقوبة':'تعذّر التنفيذ',!(r&&r.ok));await refreshMe();
-  if(S.tab==='pn')await penPage();else await repPage();}catch(e){toast('تعذّر الاتصال',true);}finally{S.busy=false;}}
+  if(S.tab==='pn')await penPage();else if(S.tab==='pl')await plLoad();else await repPage();}catch(e){toast('تعذّر الاتصال',true);}finally{S.busy=false;}}
 // active bans and mutes
 async function penPage(){const L=await API.rpc('kc_admin_penalties')||[];
  $('#main').innerHTML='<div class="top"><h1>العقوبات السارية</h1><span class="sp"></span><span class="note">الحظر والكتم الجاريان الآن</span></div><div class="card">'+(L.length?
@@ -197,6 +228,79 @@ async function logPage(){const L=await API.rpc('kc_admin_log',{p_limit:200})||[]
   '<div class="tw"><table><thead><tr><th>الوقت</th><th>المدير</th><th>الإجراء</th><th>على</th><th>السبب</th></tr></thead><tbody>'+L.map(x=>'<tr><td class="note">'+dt(x.at)+'</td><td>'+esc(x.admin||'')+'</td><td><span class="tag '+(ATAG[x.action]||'t-m')+'">'+esc(ACT[x.action]||x.action)+'</span></td><td dir="auto">'+(x.target?'@'+esc(x.target):'—')+
    (x.action==='rename'&&x.data&&x.data.old_name?'<small>«'+esc(x.data.old_name)+'» ← «'+esc(x.data.new_name)+'»</small>':'')+'</td><td>'+esc(x.reason||'—')+'</td></tr>').join('')+'</tbody></table></div>'
   :'<p class="empty">السجل فارغ.</p>')+'</div>';}
+// ---------- overview ----------
+const fmt=n=>n==null?'—':Number(n).toLocaleString('en-US');
+const pct=(a,b)=>!b?null:Math.round(100*(a-b)/b);
+const dur=s=>s==null?'—':Math.floor(s/60)+' د '+String(s%60).padStart(2,'0')+' ث';
+function lineSVG(rows){const W=520,H=130,n=rows.length,mx=Math.max(4,...rows.map(r=>r.players),...rows.map(r=>r.new))*1.15;
+ const x=i=>26+i*(W-36)/Math.max(1,n-1),y=v=>H-18-(v/mx)*(H-30),path=k=>rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(r[k]).toFixed(1)).join(' ');let g='';
+ for(let k=0;k<=3;k++){const yy=H-18-k*(H-30)/3;g+='<line x1="24" x2="'+(W-8)+'" y1="'+yy+'" y2="'+yy+'" stroke="rgba(255,255,255,.08)"/><text x="20" y="'+(yy+3)+'" fill="#9fb1d8" font-size="9" text-anchor="end">'+Math.round(mx*k/3)+'</text>';}
+ const step=n>16?5:2;rows.forEach((r,i)=>{if((n-1-i)%step===0){const d=r.day.slice(8,10)+'/'+r.day.slice(5,7);g+='<text x="'+x(i)+'" y="'+(H-4)+'" fill="#9fb1d8" font-size="9" text-anchor="middle">'+d+'</text>';}});
+ return'<svg class="ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="اللاعبون يوميًا">'+g+'<path d="'+path('players')+' L'+x(n-1)+' '+(H-18)+' L'+x(0)+' '+(H-18)+'Z" fill="rgba(255,212,92,.12)"/>'+
+  '<path d="'+path('players')+'" fill="none" stroke="#ffd45c" stroke-width="2.2"/><path d="'+path('new')+'" fill="none" stroke="#5fd0ff" stroke-width="1.8" stroke-dasharray="4 3"/>'+
+  '<circle cx="'+x(n-1)+'" cy="'+y(rows[n-1].players)+'" r="3.2" fill="#ffd45c"/></svg>';}
+function hoursSVG(v){const W=260,H=74,mx=Math.max(1,...v),bw=(W-10)/24;
+ return'<svg class="ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="ساعات الذروة" dir="ltr">'+v.map((c,i)=>{const bh=Math.max(c?2:0,(c/mx)*(H-18));
+  return'<rect x="'+(5+i*bw+1)+'" y="'+(H-13-bh)+'" width="'+(bw-2)+'" height="'+bh+'" rx="2" fill="'+(c===mx&&c>0?'#ffd45c':'#3b7dde')+'"><title>'+i+':00 — '+c+'</title></rect>'+(i%3===0?'<text x="'+(5+(i+.5)*bw)+'" y="'+(H-2)+'" fill="#9fb1d8" font-size="8" text-anchor="middle">'+i+'</text>':'');}).join('')+'</svg>';}
+function donutSVG(parts){const C=2*Math.PI*15,t=parts.reduce((a,p)=>a+p[0],0)||1;let a=0,s='';parts.forEach(([v,c])=>{const f=v/t;s+='<circle cx="20" cy="20" r="15" fill="none" stroke="'+c+'" stroke-width="7" stroke-dasharray="'+(f*C).toFixed(2)+' '+C+'" stroke-dashoffset="'+(-a*C).toFixed(2)+'" transform="rotate(-90 20 20)"/>';a+=f;});
+ return'<svg viewBox="0 0 40 40" class="dn" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7"/>'+s+'</svg>';}
+const bar=(label,p,c)=>'<div><span>'+label+'</span><span class="t"><i style="width:'+(p==null?0:Math.max(2,p))+'%'+(c?';background:'+c:'')+'"></i></span><em>'+(p==null?'—':p+'%')+'</em></div>';
+async function ovPage(){const o=await API.rpc('kc_admin_overview',{p_days:S.range});const d=o.days,lbl=d===1?'اليوم':d===7?'٧ أيام':'٣٠ يومًا';
+ const kpi=(t,v,prev,suf)=>{const c=prev==null?null:pct(v,prev);return'<div class="card kpi"><small>'+t+'</small><b>'+fmt(v)+(suf||'')+'</b>'+(c==null||!isFinite(c)?'':'<em class="'+(c>=0?'up':'dn')+'">'+(c>=0?'+':'−')+Math.abs(c)+'%</em>')+'</div>';};
+ const M=o.modes||{},mt=(M.ai||0)+(M.friends||0)+(M.ranked||0),mp=k=>mt?Math.round(100*(M[k]||0)/mt):null,mi=o.missions||{},cats=(o.cats||[]).slice(0,4);
+ $('#main').innerHTML='<div class="top"><h1>نظرة عامة</h1><span class="note">متصل الآن <b>'+fmt(o.online)+'</b> · فتحوا اللعبة اليوم <b>'+fmt(o.active_today)+'</b></span><span class="sp"></span>'+
+  [[1,'اليوم'],[7,'٧ أيام'],[30,'٣٠ يومًا']].map(([k,l])=>'<button type="button" class="chip'+(k===d?' on':'')+'" data-range="'+k+'">'+l+'</button>').join('')+'</div>'+
+  '<div class="kpis">'+kpi('لاعبون لعبوا · '+lbl,o.players,o.players_prev)+kpi('حسابات جديدة · '+lbl,o.new,o.new_prev)+kpi('مباريات · '+lbl,o.matches,o.matches_prev)+
+   '<div class="card kpi"><small>عادوا بعد ٧ أيام</small><b>'+(o.d7==null?'—':o.d7+'%')+'</b></div><div class="card kpi"><small>بلاغات مفتوحة</small><b>'+fmt(o.open_reports)+'</b>'+(o.open_reports?'<button type="button" class="btn sm" data-go="rp">افتح</button>':'')+'</div></div>'+
+  '<div class="grid2"><div class="card"><h3>اللاعبون يوميًا<small>آخر '+o.daily.length+' يومًا</small></h3>'+lineSVG(o.daily)+'<div class="lg"><span><i style="background:#ffd45c"></i>لعبوا مباراة</span><span><i style="background:#5fd0ff"></i>حسابات جديدة</span></div></div>'+
+   '<div class="card"><h3>المباريات حسب النوع<small>'+lbl+'</small></h3>'+(mt?'<div class="row">'+donutSVG([[M.ai||0,'#5fd0ff'],[M.friends||0,'#7dff9b'],[M.ranked||0,'#ffd45c']])+
+    '<div class="bars" style="flex:1">'+bar(MODE.ai,mp('ai'),'#5fd0ff')+bar(MODE.friends,mp('friends'),'#7dff9b')+bar(MODE.ranked,mp('ranked'),'#ffd45c')+'</div></div>':'<p class="empty">ماكو مباريات بهالفترة.</p>')+
+    '<div class="kv" style="margin-top:6px"><span>متوسط مدة المباراة</span><b>'+dur(o.avg_secs)+'</b><span>أكملوا الشرح (الجدد)</span><b>'+(o.tutorial==null?'—':o.tutorial+'%')+'</b></div></div></div>'+
+  '<div class="grid3"><div class="card"><h3>ساعات الذروة<small>بتوقيت بغداد · '+lbl+'</small></h3>'+hoursSVG(o.hours||[])+'</div>'+
+   '<div class="card"><h3>المهام<small>'+lbl+'</small></h3><div class="bars">'+bar('يومية مكتملة',mi.daily)+bar('أسبوعية مكتملة',mi.weekly)+
+    (mi.hardest?bar('الأصعب: '+(MIS[mi.hardest.code]||mi.hardest.code),mi.hardest.pct,'#ff7a70'):'')+'</div></div>'+
+   '<div class="card"><h3>أضعف التصنيفات<small>نسبة الصح</small></h3>'+(cats.length?'<div class="bars">'+cats.map((c,i)=>bar(CATN[c.cat]||c.cat,Math.round(100*c.correct/c.answered),i===0?'#ff7a70':i===1?'#ffb648':null)).join('')+'</div>':'<p class="empty">لا بيانات بعد.</p>')+'</div></div>'+
+  '<p class="note" style="margin-top:8px">«لعبوا» تعني أنهى مباراة واحدة على الأقل. مدة المباراة والإحصاءات التفصيلية تُحسب من '+'تاريخ هذا التحديث فصاعدًا.</p>';}
+// ---------- players ----------
+async function plPage(){$('#main').innerHTML='<div class="top"><h1>اللاعبون</h1><span class="sp"></span><input type="search" class="in srch" id="pq" placeholder="ابحث باسم المستخدم أو الاسم…" value="'+esc(S.q)+'" autocomplete="off"></div>'+
+  '<div class="split pls"><div class="card" id="plr"></div><div id="pld"></div></div>';
+ plList();if(S.pl)await plLoad();else $('#pld').innerHTML='<div class="card"><p class="empty">اكتب اسمًا للبحث، أو افتح لاعبًا من البلاغات.</p></div>';
+ const q=$('#pq');if(!S.pl)q.focus();}
+function plList(){const L=S.found||[],R=$('#plr');if(!R)return;R.parentNode.classList.toggle('noq',!S.q);
+ R.innerHTML=!S.q?'<p class="empty">ابحث عن لاعب.</p>':!L.length?'<p class="empty">ماكو نتائج لـ«'+esc(S.q)+'».</p>':'<div class="tw"><table><tbody>'+L.map(x=>'<tr data-player="'+esc(x.uid)+'" class="'+(x.uid===S.pl?'sel':'')+'" style="cursor:pointer"><td><b>'+esc(x.name)+'</b><small dir="ltr">@'+esc(x.username)+'</small></td><td>مستوى '+x.level+'</td><td>'+
+  (x.admin?'<span class="tag t-b">مدير</span>':x.ban?'<span class="tag t-r">محظور</span>':x.online?'<span class="tag t-g">متصل</span>':'<span class="note">'+(x.seen?ago(x.seen):'')+'</span>')+'</td></tr>').join('')+'</tbody></table></div>';}
+let plT=null;async function plSearch(v){S.q=v.trim();clearTimeout(plT);plT=setTimeout(async()=>{if(!S.q){S.found=[];plList();return;}try{S.found=await API.rpc('kc_admin_players',{p_q:S.q})||[];}catch(e){S.found=[];}plList();},300);}
+async function plLoad(){const B=$('#pld');if(!B)return;B.innerHTML='<div class="card"><div class="spin"></div></div>';S.pld=await API.rpc('kc_admin_player',{p_uid:S.pl});plPaint();plList();}
+function plPaint(){const D=S.pld,B=$('#pld');if(!D||D.error){B.innerHTML='<div class="card"><p class="empty">اللاعب غير موجود.</p></div>';return;}
+ const p=D.profile,sg=D.signals||{},wr=p.matches?Math.round(100*p.wins/p.matches):null;
+ const sig=(t,v,warn,hot)=>'<tr><td>'+t+'</td><td><span class="tag '+(v>=hot?'t-r':v>=warn?'t-y':'t-m')+'">'+v+'</span></td></tr>';
+ let a='<div class="card"><div class="pp"><div class="av">'+esc((p.name||'?').trim().charAt(0))+'</div><div style="min-width:0"><b style="font-size:16px">'+esc(p.name)+'</b> '+
+  (p.admin?'<span class="tag t-b">مدير</span>':p.online?'<span class="tag t-g">متصل الآن</span>':'<span class="note">آخر ظهور '+(p.seen?ago(p.seen):'—')+'</span>')+
+  '<br><span class="note"><span dir="ltr">@'+esc(p.username)+'</span>'+(p.joined?' · انضم '+dt(p.joined,{hour:undefined,minute:undefined,year:'numeric'}):'')+' · '+(p.tribe?'قبيلة «'+esc(p.tribe)+'»':'بلا قبيلة')+'</span></div></div>'+
+  '<div class="kv kv4"><span>المستوى</span><b>'+p.level+'</b><span>التصنيف</span><b>'+fmt(p.rating)+' ('+(TIER[p.tier]||'')+')</b><span>المباريات</span><b>'+fmt(p.matches)+'</b><span>الفوز</span><b>'+(wr==null?'—':wr+'%')+'</b>'+
+  '<span>الأركان</span><b>'+fmt(p.arkan||0)+'</b><span>الشارات</span><b>'+p.badges+'</b><span>بلاغات ضده</span><b'+(D.reports_open?' style="color:var(--warn)"':'')+'>'+D.reports_against+(D.reports_open?' ('+D.reports_open+' مفتوح)':'')+'</b><span>بلاغات قدّمها</span><b>'+D.reports_by+'</b></div>'+
+  (D.ban?'<p class="stat bad">محظور — '+(D.ban==='infinity'?'دائم':'حتى '+dt(D.ban))+'</p>':D.mute?'<p class="stat blu">مكتوم حتى '+dt(D.mute)+'</p>':'');
+ if(p.admin)a+='<p class="note">هذا حساب إدارة، لا تُطبَّق عليه عقوبات.</p></div>';
+ else a+='<div id="det"><div class="sub">السبب الذي يراه اللاعب:</div><input class="in" id="rsn" maxlength="200" placeholder="مثال: شتم في الدردشة">'+
+  '<div class="acts"><button type="button" class="btn gold" data-act="warn">إرسال تنبيه</button><button type="button" class="btn" data-act="mute">كتم ٢٤ س</button>'+
+  '<button type="button" class="btn" data-act="rename" data-arm="1">تغيير الاسم</button><button type="button" class="btn red" data-act="ban7" data-arm="1">حظر ٧ أيام</button><button type="button" class="btn red" data-act="ban" data-arm="1">حظر دائم</button></div>'+
+  '<div class="sub">تعديل الأركان (بين −100 و+100، يحتاج سببًا):</div><div class="row ark"><input class="in" id="akd" type="number" min="-100" max="100" step="1" inputmode="numeric" placeholder="+10 أو −5" dir="ltr">'+
+  '<button type="button" class="btn" data-arkan="1">تعديل الأركان</button></div></div></div>';
+ const ML=D.matches_list||[],TX=D.arkan_tx||[],P=D.penalties||[];
+ let b='<div class="card"><h3>إشارات تستحق الانتباه<small>تلقائية</small></h3><div class="tw"><table><tbody>'+sig('مبلِّغون مختلفون (٣٠ يومًا)',sg.reports_30d||0,2,3)+sig('مباريات آخر ٢٤ ساعة',sg.matches_24h||0,30,60)+
+  sig('تغيّر التصنيف آخر ٢٤ ساعة',sg.rating_24h||0,150,300)+sig('مباريات ذكاء محسوبة اليوم (الحد ١٥)',sg.ai_today||0,15,99)+sig('فوز بأقل من دقيقة (٧ أيام)',sg.fast_matches_7d||0,2,4)+'</tbody></table></div>'+
+  '<h3 style="margin-top:8px">آخر المباريات</h3>'+(ML.length?'<div class="tw"><table><thead><tr><th>النوع</th><th>النتيجة</th><th>صح</th><th>المدة</th><th>منذ</th></tr></thead><tbody>'+ML.map(m=>'<tr><td>'+esc(MODE[m.mode]||m.mode)+'</td><td class="'+(m.won?'up':'dn')+'">'+(m.won?'فوز':'خسارة')+'</td><td>'+(m.correct==null?'—':m.correct)+'</td><td>'+(m.secs==null?'—':Math.floor(m.secs/60)+':'+String(m.secs%60).padStart(2,'0'))+'</td><td class="note">'+ago(m.at)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="note">تظهر المباريات من تاريخ هذا التحديث فصاعدًا.</p>')+
+  '<h3 style="margin-top:8px">حركة الأركان</h3>'+(TX.length?TX.map(t=>'<div class="pen"><span class="tag '+(t.delta>0?'t-g':'t-r')+'">'+(t.delta>0?'+':'−')+Math.abs(t.delta)+'</span><span>'+esc({daily:'الهدية اليومية',tool:'أداة',admin:'الإدارة'}[t.reason]||t.reason)+'</span><span class="r">الرصيد '+t.balance+' · '+ago(t.at)+'</span></div>').join(''):'<p class="note">لا حركة.</p>')+
+  '<h3 style="margin-top:8px">العقوبات</h3>'+(P.length?P.slice(0,8).map(x=>'<div class="pen"><span class="tag '+(x.kind==='ban'?'t-r':x.kind==='mute'?'t-b':'t-y')+'">'+esc(KIND[x.kind]||x.kind)+'</span>'+
+   (x.kind==='ban'||x.kind==='mute'?'<span>'+(x.until?'حتى '+dt(x.until):'دائم')+'</span>':'')+'<span class="r">'+esc(x.reason)+' · '+dt(x.at)+'</span>'+(x.lifted?'<span class="tag t-g">رُفعت</span>':'')+(x.active?'<button type="button" class="btn sm" data-lift="'+x.id+'">رفع</button>':'')+'</div>').join(''):'<p class="note">لا يوجد.</p>')+'</div>';
+ B.innerHTML='<div class="plcol">'+a+b+'</div>';}
+async function plArkan(btn){if(S.busy)return;const v=Math.trunc(+($('#akd')||{}).value),reason=(($('#rsn')||{}).value||'').trim();
+ if(!v||v<-100||v>100){toast('اكتب رقمًا بين −100 و+100',true);$('#akd').focus();return;}if(!reason){toast('اكتب السبب أولًا',true);$('#rsn').focus();return;}
+ if(!btn.classList.contains('arm')){btn.dataset.lb=btn.textContent;btn.classList.add('arm');btn.textContent='تأكيد: '+(v>0?'+':'−')+Math.abs(v)+' أركان';setTimeout(()=>{if(btn.isConnected&&btn.classList.contains('arm')){btn.classList.remove('arm');btn.textContent=btn.dataset.lb;}},4000);return;}
+ S.busy=true;btn.disabled=true;try{const r=await API.rpc('kc_admin_arkan',{p_target:S.pl,p_delta:v,p_reason:reason});
+  if(r&&r.ok){toast('تم: الرصيد الآن '+r.balance);await plLoad();}else toast(r&&r.error==='negative'?'الرصيد لا يكفي ('+r.balance+')':r&&r.error==='reason'?'اكتب السبب أولًا':'تعذّر التنفيذ',true);}
+ catch(e){toast('تعذّر الاتصال',true);}finally{S.busy=false;btn.disabled=false;}}
+document.addEventListener('input',e=>{if(e.target.id==='pq')plSearch(e.target.value);});
 // ---------- events ----------
 document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();const b=$('#lgo'),er=$('#le');b.disabled=true;er.textContent='';
  try{await API.login($('#lu').value,$('#lp').value);await start();}catch(x){er.textContent=x.status===400||x.status===401?'اسم المستخدم أو كلمة المرور غير صحيحة.':x.status===429?'محاولات كثيرة، انتظر قليلًا.':'تعذّر الاتصال، حاول مرة ثانية.';b.disabled=false;}});
@@ -206,9 +310,12 @@ document.addEventListener('click',e=>{const x=e.target;
  const st=x.closest('[data-st]');if(st){S.status=st.dataset.st;S.sel=null;go('rp');return;}
  const lb=x.closest('[data-lift]');if(lb){lift(lb);return;}
  const ab=x.closest('[data-act]');if(ab){act(ab);return;}
+ const rg=x.closest('[data-range]');if(rg){S.range=+rg.dataset.range;go('ov');return;}
+ const pp=x.closest('[data-player]');if(pp){S.pl=pp.dataset.player;go('pl');return;}
+ const ak=x.closest('[data-arkan]');if(ak){plArkan(ak);return;}
  const tr=x.closest('tr[data-t]');if(tr){S.sel=tr.dataset.t;(async()=>{document.querySelectorAll('tr.sel').forEach(r=>r.classList.remove('sel'));tr.classList.add('sel');$('#det').innerHTML='<div class="spin"></div>';
   try{S.detail=await API.rpc('kc_admin_report_detail',{p_target:S.sel});$('#det').innerHTML=detHTML();if(!matchMedia('(min-width:701px)').matches)$('#det').scrollIntoView({behavior:'smooth'});}catch(err){$('#det').innerHTML='<p class="empty">تعذّر التحميل.</p>';}})();}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('nav a[data-go]')){e.preventDefault();e.target.click();}});
-S.tab=['rp','pn','lg'].includes(location.hash.slice(1))?location.hash.slice(1):'rp';
+S.tab=['ov','rp','pl','pn','lg'].includes(location.hash.slice(1))?location.hash.slice(1):'ov';
 API.load();if(API.s||window.__adminMock)start();else gate('login');
 </script></body></html>

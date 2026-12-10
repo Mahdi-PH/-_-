@@ -11,7 +11,7 @@ async def until(pg,js,ms=20000):
 async def main():
   user='probe_ui%d'%random.randint(10000,99999);pw='Probe@pass#1'
   async with async_playwright() as p:
-    b=await p.chromium.launch()
+    b=await p.chromium.launch(channel='chrome')
     ctx=await b.new_context(viewport={'width':851,'height':393});pg=await ctx.new_page()
     await pg.add_init_script('window.__kcNoAuto=1');await pg.goto(GAME);await pg.wait_for_timeout(2500)
     try: await pg.click('#ktw',timeout=3000)

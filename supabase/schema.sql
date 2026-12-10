@@ -106,6 +106,7 @@ begin perform kc_guard_banned();
     matches=coalesce(matches,0)+1, wins=coalesce(wins,0)+(case when p_won then 1 else 0 end),
     week_xp=(case when week_start=wk then coalesce(week_xp,0) else 0 end)+gain, week_start=wk where uid=auth.uid() returning xp into nx;
   insert into xp_log(uid,amount,reason) values(auth.uid(),gain,p_mode);
+  perform kc_match_log_add(auth.uid(),p_mode,coalesce(p_won,false),p_correct,p_tiles,p_place,p_players,gain,p_ticket);
   perform kc_progress_report(p_ticket,p_mode,coalesce(p_won,false),p_correct,p_caps,p_duels,p_castle,p_cats,st);
   return jsonb_build_object('gain',gain,'total',total,'capped',gain<total,'xp',nx,'before',me.xp,'streak',st,'first',first,'fw',fw);
 end $$;
@@ -1253,3 +1254,93 @@ create or replace function kc_admin_log(p_limit int default 200) returns jsonb l
 revoke execute on function kc_admin_pen_json(uuid) from public, anon, authenticated;
 grant execute on function kc_is_admin(), kc_my_penalties(), kc_penalty_seen(bigint), kc_admin_me(), kc_admin_reports(text), kc_admin_report_detail(uuid),
   kc_admin_act(uuid,text,text,bigint[]), kc_admin_lift(bigint,text), kc_admin_penalties(), kc_admin_log(int) to authenticated;
+-- ================= admin (phase 2): overview numbers and the player page =================
+-- one row per finished match from now on (who, mode, result, answers, length): for the player page and the match-length figure
+create table if not exists match_log(id bigserial primary key, uid uuid not null references profiles(uid) on delete cascade, mode text not null, won boolean, correct int,
+  tiles int, place int, players int, xp int, secs int, created_at timestamptz not null default now());
+create index if not exists match_log_uid on match_log(uid, created_at desc);
+create index if not exists match_log_at on match_log(created_at);
+alter table match_log enable row level security;   -- no policies: read only through the admin functions
+create index if not exists xp_log_at on xp_log(created_at);
+create or replace function kc_match_log_add(me uuid, p_mode text, p_won boolean, p_correct int, p_tiles int, p_place int, p_players int, p_xp int, p_ticket uuid)
+returns void language plpgsql security definer set search_path=public as $$ declare s int; begin
+  select extract(epoch from now()-created_at)::int into s from match_tickets where id=p_ticket and uid=me and created_at>now()-interval '4 hours';
+  insert into match_log(uid,mode,won,correct,tiles,place,players,xp,secs) values(me,left(p_mode,10),p_won,least(greatest(coalesce(p_correct,0),0),200),
+    least(greatest(coalesce(p_tiles,0),0),200),p_place,p_players,p_xp,s); end $$;
+revoke execute on function kc_match_log_add(uuid,text,boolean,int,int,int,int,int,uuid) from public, anon, authenticated;
+
+-- the overview: KPIs for the chosen range (1, 7 or 30 days) and the one before it, daily players, modes, peak hours (Baghdad), missions, categories
+create or replace function kc_admin_overview(p_days int default 7) returns jsonb language plpgsql stable security definer set search_path=public as $$
+declare d int:=case when p_days in (1,7,30) then p_days else 7 end; t0 timestamptz; t1 timestamptz; p0 timestamptz; nd int; begin
+  perform kc_admin_check();
+  t1:=now(); t0:=(kc_today()-(d-1))::timestamp at time zone 'Asia/Baghdad'; p0:=t0-(t1-t0); nd:=greatest(d,14);
+  return jsonb_build_object('days',d,
+   'online',(select count(*) from profiles where seen>now()-interval '2 minutes'),
+   'active_today',(select count(*) from profiles where seen>=kc_today()::timestamp at time zone 'Asia/Baghdad'),
+   'players',(select count(distinct uid) from xp_log where reason in ('ai','friends','ranked') and created_at>=t0),
+   'players_prev',(select count(distinct uid) from xp_log where reason in ('ai','friends','ranked') and created_at>=p0 and created_at<t0),
+   'new',(select count(*) from profiles p join auth.users u on u.id=p.uid where u.created_at>=t0),
+   'new_prev',(select count(*) from profiles p join auth.users u on u.id=p.uid where u.created_at>=p0 and u.created_at<t0),
+   'matches',(select count(*) from xp_log where reason in ('ai','friends','ranked') and created_at>=t0),
+   'matches_prev',(select count(*) from xp_log where reason in ('ai','friends','ranked') and created_at>=p0 and created_at<t0),
+   -- of the players who joined 7–14 days ago, how many played in the last 7 days
+   'd7',(select case when count(*)=0 then null else round(100.0*count(*) filter (where exists(select 1 from xp_log x where x.uid=p.uid and x.reason in ('ai','friends','ranked') and x.created_at>now()-interval '7 days'))/count(*)) end
+          from profiles p join auth.users u on u.id=p.uid where u.created_at between now()-interval '14 days' and now()-interval '7 days'),
+   'open_reports',(select count(distinct target) from player_reports where status='open'),
+   'daily',(select jsonb_agg(jsonb_build_object('day',dd,'players',(select count(distinct uid) from xp_log where reason in ('ai','friends','ranked') and (created_at at time zone 'Asia/Baghdad')::date=dd),
+        'new',(select count(*) from profiles p join auth.users u on u.id=p.uid where (u.created_at at time zone 'Asia/Baghdad')::date=dd)) order by dd)
+      from generate_series(kc_today()-(nd-1),kc_today(),interval '1 day') g(x), lateral (select x::date dd) z),
+   'modes',(select coalesce(jsonb_object_agg(reason,n),'{}'::jsonb) from (select reason,count(*) n from xp_log where reason in ('ai','friends','ranked') and created_at>=t0 group by reason) m),
+   'avg_secs',(select round(avg(secs)) from match_log where created_at>=t0 and secs between 30 and 14400),
+   'tutorial',(select case when count(*)=0 then null else round(100.0*count(*) filter (where exists(select 1 from xp_log x where x.uid=p.uid and x.reason='tutorial'))/count(*)) end
+          from profiles p join auth.users u on u.id=p.uid where u.created_at>=t0),
+   'hours',(select jsonb_agg(coalesce(n,0) order by h) from generate_series(0,23) h left join
+      (select extract(hour from created_at at time zone 'Asia/Baghdad')::int hh,count(*) n from xp_log where reason in ('ai','friends','ranked') and created_at>=t0 group by 1) c on c.hh=h),
+   'missions',(select jsonb_build_object(
+      'daily',(select case when count(*)=0 then null else round(100.0*count(*) filter (where progress>=target)/count(*)) end from missions where period='d' and pstart>=kc_today()-(d-1)),
+      'weekly',(select case when count(*)=0 then null else round(100.0*count(*) filter (where progress>=target)/count(*)) end from missions where period='w' and pstart>=kc_week_start()-(case when d=30 then 28 else 0 end)),
+      'hardest',(select jsonb_build_object('code',code,'pct',round(100.0*count(*) filter (where progress>=target)/count(*))) from missions where pstart>=kc_today()-(greatest(d,7)-1)
+         group by code having count(*)>=5 order by count(*) filter (where progress>=target)::numeric/count(*) asc, code limit 1))),
+   'cats',(select coalesce(jsonb_agg(jsonb_build_object('cat',k,'answered',a,'correct',c) order by c::numeric/nullif(a,0)),'[]'::jsonb) from
+      (select k,sum((v->>0)::int) a,sum((v->>1)::int) c from player_stats, jsonb_each(cats) e(k,v) group by k having sum((v->>0)::int)>0) s)); end $$;
+
+-- the player page: search, then everything about one player
+create or replace function kc_admin_players(p_q text) returns jsonb language plpgsql stable security definer set search_path=public as $$
+declare q text:=lower(trim(coalesce(p_q,''))); begin
+  perform kc_admin_check(); if length(q)<1 then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('uid',uid,'username',username,'name',name,'level',kc_level(xp),'seen',seen,'online',seen>now()-interval '40 seconds',
+     'ban',kc_ban_until(uid),'admin',exists(select 1 from admins a where a.uid=p.uid)) order by (lower(username)=q) desc, lower(username) like q||'%' desc, seen desc nulls last)
+    from (select * from profiles where lower(username) like '%'||replace(replace(q,'%',''),'_','\_')||'%' or lower(name) like '%'||replace(q,'%','')||'%' order by seen desc nulls last limit 30) p),'[]'::jsonb); end $$;
+create or replace function kc_admin_player(p_uid uuid) returns jsonb language plpgsql stable security definer set search_path=public as $$ declare p profiles; s player_stats; begin
+  perform kc_admin_check(); select * into p from profiles where uid=p_uid; if p.uid is null then return jsonb_build_object('error','notfound'); end if;
+  select * into s from player_stats where uid=p_uid;
+  return jsonb_build_object('profile',jsonb_build_object('uid',p.uid,'username',p.username,'name',p.name,'av',p.av,'xp',p.xp,'level',kc_level(p.xp),'rating',p.rating,'tier',kc_tier(coalesce(p.rating,1000)),
+      'ranked',p.ranked_matches,'matches',p.matches,'wins',p.wins,'arkan',p.arkan,'badges',coalesce(array_length(p.badges,1),0),'streak',p.streak,'country',p.country,
+      'tribe',(select name from tribes where id=p.tribe_id),'seen',p.seen,'online',p.seen>now()-interval '40 seconds',
+      'joined',(select created_at from auth.users where id=p.uid),'admin',exists(select 1 from admins where uid=p.uid)),
+    'reports_against',(select count(*) from player_reports where target=p_uid),'reports_open',(select count(*) from player_reports where target=p_uid and status='open'),
+    'reports_by',(select count(*) from player_reports where reporter=p_uid),
+    'signals',jsonb_build_object(
+      'reports_30d',(select count(distinct reporter) from player_reports where target=p_uid and created_at>now()-interval '30 days'),
+      'matches_24h',(select count(*) from xp_log where uid=p_uid and reason in ('ai','friends','ranked') and created_at>now()-interval '24 hours'),
+      'rating_24h',(select coalesce(sum(delta),0) from rating_history where uid=p_uid and created_at>now()-interval '24 hours'),
+      'ai_today',case when s.ai_day=kc_today() then s.ai_count else 0 end,
+      'fast_matches_7d',(select count(*) from match_log where uid=p_uid and created_at>now()-interval '7 days' and secs<60 and won)),
+    'matches_list',coalesce((select jsonb_agg(jsonb_build_object('mode',mode,'won',won,'correct',correct,'tiles',tiles,'place',place,'players',players,'xp',xp,'secs',secs,'at',created_at) order by id desc)
+       from (select * from match_log where uid=p_uid order by id desc limit 10) m),'[]'::jsonb),
+    'arkan_tx',coalesce((select jsonb_agg(jsonb_build_object('delta',delta,'reason',reason,'tool',tool,'balance',balance,'at',created_at) order by id desc)
+       from (select * from arkan_tx where uid=p_uid order by id desc limit 8) a),'[]'::jsonb),
+    'penalties',kc_admin_pen_json(p_uid),'ban',kc_ban_until(p_uid),'mute',kc_mute_until(p_uid)); end $$;
+-- give or take ARKAN (−100…100, never below zero), with a reason; logged
+create or replace function kc_admin_arkan(p_target uuid, p_delta int, p_reason text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid:=kc_admin_check(); p profiles; rs text:=left(trim(coalesce(p_reason,'')),200); bal int; begin
+  if p_delta is null or p_delta=0 or p_delta not between -100 and 100 then return jsonb_build_object('ok',false,'error','invalid'); end if;
+  if rs='' then return jsonb_build_object('ok',false,'error','reason'); end if;
+  select * into p from profiles where uid=p_target for update; if p.uid is null then return jsonb_build_object('ok',false,'error','notfound'); end if;
+  if coalesce(p.arkan,0)+p_delta<0 then return jsonb_build_object('ok',false,'error','negative','balance',coalesce(p.arkan,0)); end if;
+  perform set_config('kc.trusted','1',true);
+  update profiles set arkan=coalesce(arkan,0)+p_delta where uid=p_target returning arkan into bal;
+  insert into arkan_tx(uid,delta,reason,ref,balance) values(p_target,p_delta,'admin',gen_random_uuid(),bal);
+  insert into admin_log(admin,action,target,target_text,reason,data) values(me,'arkan',p_target,p.username,rs,jsonb_build_object('delta',p_delta,'balance',bal));
+  return jsonb_build_object('ok',true,'balance',bal); end $$;
+grant execute on function kc_admin_overview(int), kc_admin_players(text), kc_admin_player(uuid), kc_admin_arkan(uuid,int,text) to authenticated;
