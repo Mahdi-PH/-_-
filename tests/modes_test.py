@@ -1,7 +1,8 @@
 # Game modes panel (Dec 2026 proposal): «ابدأ اللعب» drops down the modes panel with three tiles (Vs AI, With friends, Ranked)
 # in reading order (right to left in Arabic, left to right in English) and they arrive from that side one after another;
 # a tile opens the battle setup of that mode, named in the header; Back / Escape go exactly one step: setup → modes → menu;
-# everything fits the screen, tiles do not overlap; Arabic and English at 851x393, 740x360 and 1180x820
+# everything fits the screen, tiles do not overlap; Arabic and English at 851x393, 740x360 and 1180x820.
+# The tiles are the designer's mode cards (Dec 2026) with the mode name and its line written on the plate in the player's language.
 import asyncio,os,json,sys
 from playwright.async_api import async_playwright
 URL='file://'+os.path.abspath('dist/index.html');O=os.environ.get('O','/tmp/');FAIL=[]
@@ -36,7 +37,20 @@ async def run(b,w,h,lang):
   ck('%s: tiles inside the screen, no overlap'%tag,all(x['l']>=0 and x['r']<=w and x['t']>=0 and x['b']<=h for x in R) and all(R[i]['r']<=R[j]['l'] or R[j]['r']<=R[i]['l'] for i in range(3) for j in range(i+1,3)))
   bk=await pg.evaluate("(()=>{const r=$('#mdBack').getBoundingClientRect(),c=[...document.querySelectorAll('#mdGrid .mdcard')].map(e=>e.getBoundingClientRect());return r.bottom<=innerHeight&&c.every(x=>x.bottom<=r.top)})()")
   ck('%s: Back sits below the tiles, on the screen'%tag,bk)
-  ck('%s: ranked tile shows the rank badge and rating'%tag,await pg.evaluate("!!document.querySelector('#mdGrid .md-rk .emblem')&&/1000/.test($('#mdGrid .md-rk .mdrk').textContent)"))
+  ck('%s: ranked card shows the rating'%tag,await pg.evaluate("/1000/.test($('#mdGrid .md-rk .mdrk').textContent)"))
+  # the designer's mode cards: each picture loaded at its own proportions; the words on each plate fit their line,
+  # also with a much wider font (a phone font that loads late)
+  im=await pg.evaluate("[...document.querySelectorAll('#mdGrid .mdcard')].map(c=>{const i=c.querySelector('.mdimg'),r=c.getBoundingClientRect();return[i.complete&&i.naturalWidth>0,Math.abs(r.width/r.height-i.naturalWidth/i.naturalHeight)<.02]})")
+  ck('%s: the three card pictures show at their proportions %s'%(tag,im),len(im)==3 and all(x[0] and x[1] for x in im))
+  FIT="[...document.querySelectorAll('#mdGrid .mdname>b,#mdGrid .mdname>small')].map(l=>{const cs=getComputedStyle(l),w=l.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);return[l.textContent,l.firstChild.scrollWidth<=w+1,parseFloat(cs.fontSize)]})"
+  f=await pg.evaluate(FIT)
+  ck('%s: words fit their plate lines %s'%(tag,[(x[0],round(x[2],1)) for x in f]),len(f)==6 and all(x[1] for x in f) and all(x[2]>=9 for x in f))
+  pl=await pg.evaluate("[...document.querySelectorAll('#mdGrid .mdcard')].every(c=>{const r=c.getBoundingClientRect(),n=c.querySelector('.mdname').getBoundingClientRect();return n.left>=r.left+r.width*.08&&n.right<=r.right-r.width*.08&&n.top>=r.top+r.height*.6&&n.bottom<=r.bottom-r.height*.12})")
+  ck('%s: the words sit on the name plate'%tag,pl)
+  await pg.add_style_tag(content="#mdGrid .mdname>b,#mdGrid .mdname>small{font-family:'DejaVu Sans',sans-serif!important;letter-spacing:.06em}")
+  await pg.evaluate("mdFit()");f=await pg.evaluate(FIT)
+  ck('%s: with a wide font the words still fit %s'%(tag,[(x[0],round(x[2],1)) for x in f]),all(x[1] for x in f))
+  await pg.evaluate("document.querySelectorAll('style').forEach(s=>{if(s.textContent.includes('DejaVu Sans')&&s.textContent.includes('#mdGrid'))s.remove()});mdFit()")
   for m,cls in [('ai',''),('fr','fr'),('rk','rk')]:
     await pg.click('#mdGrid .md-%s'%m);await pg.wait_for_timeout(800)
     st=await pg.evaluate("(()=>{const s=$('#setup');return{v:"+VIS+",fr:s.classList.contains('fr'),rk:s.classList.contains('rk'),chip:$('#mdChip').textContent,sw:getComputedStyle($('#modeSet')).display}})()")

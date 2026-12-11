@@ -1,6 +1,6 @@
 # Stage 9: the six scientific ranks drawn by the designer replace bronze…legendary everywhere. Each points threshold gives the
 # right rank, division and badge; names are right in Arabic and English; no old rank name is left in rank texts; the badge
-# pictures load with transparent corners; the rank path shows all six; the ranked card and the modes tile show the badge
+# pictures load with transparent corners; the rank path shows all six; the ranked card shows the badge; the modes card (designer's artwork since Dec 2026) shows the rating
 import asyncio,os,sys,json
 from playwright.async_api import async_playwright
 URL='file://'+os.path.abspath('dist/index.html');FAIL=[]
@@ -55,7 +55,7 @@ async def main():
     n=await pg.evaluate("document.querySelectorAll('#lbModal .rkb').length");ck('rank path shows the badges (%d)'%n,n>=6)
     await pg.evaluate("lbClose()");await pg.wait_for_timeout(300)
     await pg.click('#mPlay');await pg.wait_for_timeout(1400)
-    ck('modes tile shows the Researcher badge',await pg.evaluate("!!document.querySelector('#mdGrid .md-rk .rkb3')"))
+    ck('modes card shows the rating',await pg.evaluate("/1650/.test($('#mdGrid .md-rk .mdrk').textContent)"))
     await pg.click('#mdGrid .md-rk');await pg.wait_for_timeout(1300)
     ck('ranked card: badge and name',await pg.evaluate("!!document.querySelector('.rkcard .rkb3')&&/الباحث/.test($('.rkcard').textContent)"))
     ck('no page errors %s'%errs[:2],not errs)

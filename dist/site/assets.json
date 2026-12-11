@@ -50,6 +50,9 @@
 "rw_fr_red.cf29c26c62.webp",
 "rw_fr_royal.b6ef942f73.webp",
 "rw_fr_white.fc27f139d8.webp",
+"rw_md_ai.bf44ef98c4.webp",
+"rw_md_fr.2e8dc0128e.webp",
+"rw_md_rk.bfcf558d29.webp",
 "rw_medallion.c0413b1548.webp",
 "rw_rk_bronze.043d419b00.webp",
 "rw_rk_diamond.6bc89a625e.webp",
@@ -74,5 +77,9 @@
 "rw_w_av_tiger.28a5a589e7.webp",
 "title.faddf2454c.webp"
 ],
-"previous": []
+"previous": [
+"rw_md_ai.270c1078dd.webp",
+"rw_md_fr.b6c7fb422b.webp",
+"rw_md_rk.e492ccc3f0.webp"
+]
 }
