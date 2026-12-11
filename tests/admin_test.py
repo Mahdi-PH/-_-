@@ -139,7 +139,7 @@ async def run(b,w,h,full):
   await pg.fill('#pq','ali');await pg.wait_for_timeout(700)
   ck('search «ali» → one player',await pg.evaluate("document.querySelectorAll('#plr tr[data-player]').length===1"))
   await pg.click('#plr tr[data-player]');await pg.wait_for_timeout(600)
-  ck('player page: profile, signals, last matches, ARKAN history',await pg.evaluate("$('#pld').textContent.includes('علي الكعبي')&&$('#pld').textContent.includes('1,342 (ذهب)')&&document.querySelectorAll('#pld .tag.t-y').length>=4&&$('#pld').textContent.includes('الهدية اليومية')&&$('#pld').textContent.includes('4:10')"))
+  ck('player page: profile, signals, last matches, ARKAN history',await pg.evaluate("$('#pld').textContent.includes('علي الكعبي')&&$('#pld').textContent.includes('1,342 (مثقّف)')&&document.querySelectorAll('#pld .tag.t-y').length>=4&&$('#pld').textContent.includes('الهدية اليومية')&&$('#pld').textContent.includes('4:10')"))
   await pg.screenshot(path=O+'ad_%d_player.png'%w)
   await pg.fill('#akd','10');await pg.click('[data-arkan]');await pg.wait_for_timeout(200)
   ck('ARKAN: no reason → refused before sending',await pg.evaluate("$('#toast').textContent==='اكتب السبب أولًا'&&!__adminMock.lastArk"))

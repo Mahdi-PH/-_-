@@ -60,7 +60,7 @@ const PRG=(()=>{
   const ps=order.map((u,i)=>{const p=players.find(x=>x.uid===u);return{uid:u,r:p.rating,matches:p.matches,place:i+1};}),d=eloDeltas(ps),res={};
   ps.forEach((p,i)=>{res[p.uid]={old:p.r,delta:d[i],rating:applyElo(p.r,d[i]),place:p.place};});return{status:'done',order,results:res};}
  // ---- six rank tiers ----
- const TIERS=[{id:'bronze',min:0,ar:'برونز',en:'Bronze',w:333},{id:'silver',min:1000,ar:'فضة',en:'Silver',w:100},{id:'gold',min:1300,ar:'ذهب',en:'Gold',w:100},{id:'platinum',min:1600,ar:'بلاتين',en:'Platinum',w:100},{id:'diamond',min:1900,ar:'ماسي',en:'Diamond',w:100},{id:'legend',min:2200,ar:'أسطوري',en:'Legend',w:0}];
+ const TIERS=[{id:'bronze',min:0,ar:'متعلّم',en:'Learner',w:333},{id:'silver',min:1000,ar:'طالب العلم',en:'Seeker of Knowledge',w:100},{id:'gold',min:1300,ar:'مثقّف',en:'Intellectual',w:100},{id:'platinum',min:1600,ar:'الباحث',en:'Researcher',w:100},{id:'diamond',min:1900,ar:'العالِم',en:'Scientist',w:100},{id:'legend',min:2200,ar:'حارس المعرفة',en:'Guardian of Knowledge',w:0}];
  function tierOf(r){r=Math.max(0,r|0);let i=0;TIERS.forEach((t,k)=>{if(r>=t.min)i=k;});const t=TIERS[i];if(!t.w)return{tier:i,div:0,id:t.id};const d=Math.min(2,Math.floor((r-t.min)/t.w));return{tier:i,div:3-d,id:t.id};}   // div 3,2,1 (III,II,I)
  const rankName=(rt,lang)=>{const t=TIERS[rt.tier];return(lang==='en'?t.en:t.ar)+(rt.div?' '+['','I','II','III'][rt.div]:'');};
  const CAL=10;

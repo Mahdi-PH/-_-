@@ -1,0 +1,47 @@
+# Stage 9: the six scientific ranks drawn by the designer replace bronze…legendary everywhere. Each points threshold gives the
+# right rank, division and badge; names are right in Arabic and English; no old rank name is left in rank texts; the badge
+# pictures load with transparent corners; the rank path shows all six; the ranked card and the modes tile show the badge
+import asyncio,os,sys,json
+from playwright.async_api import async_playwright
+URL='file://'+os.path.abspath('dist/index.html');FAIL=[]
+def ck(n,c):print(('PASS ' if c else 'FAIL ')+n);(None if c else FAIL.append(n))
+AR=['متعلّم','طالب العلم','مثقّف','الباحث','العالِم','حارس المعرفة'];EN=['Learner','Seeker of Knowledge','Intellectual','Researcher','Scientist','Guardian of Knowledge']
+OLD=['برونز','فضة','ذهب','بلاتين','ماسي','أسطوري','Bronze','Silver','Gold','Platinum','Diamond','Legend']
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch();pg=await b.new_page(viewport={'width':851,'height':393});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    await pg.add_init_script("window.__kcLocal=1;window.__kcNoAuto=1;window.__kcUid='rt';try{localStorage.setItem('kc-tut-rt',JSON.stringify({s:'done'}))}catch(e){}")
+    await pg.goto(URL);await pg.wait_for_timeout(700);await pg.mouse.click(400,200);await pg.wait_for_timeout(1300)
+    if await pg.is_visible('#auName'):
+      await pg.fill('#auName','مهدي');await pg.fill('#auUser','rtx');await pg.fill('#auPass','secret12');await pg.click('#auGo');await pg.wait_for_timeout(1500)
+      if await pg.evaluate("!!$('#rcModal')&&!$('#rcModal').hidden"):await pg.click('#rcOk')
+    # thresholds → rank, division, Arabic and English name
+    cases=[(0,0,3),(332,0,3),(333,0,2),(999,0,1),(1000,1,3),(1299,1,1),(1300,2,3),(1600,3,3),(1750,3,2),(1900,4,3),(2199,4,1),(2200,5,0),(3000,5,0)]
+    got=await pg.evaluate("c=>c.map(([r])=>{const t=PRG.tierOf(r);return[t.tier,t.div,PRG.rankName(t,'ar'),PRG.rankName(t,'en')]})",cases)
+    ok=all(g[0]==c[1] and g[1]==c[2] and g[2].startswith(AR[c[1]]) and g[3].startswith(EN[c[1]]) for g,c in zip(got,cases))
+    ck('every points threshold gives the right rank and division %s'%[g[2] for g in got],ok)
+    lab=await pg.evaluate("RK_LABEL");ck('badge labels are the new names in both languages',lab['ar']==AR and lab['en']==EN)
+    txt=await pg.evaluate("JSON.stringify([PRG.TIERS,RK_LABEL,TIERS_AR,['m6_rk1','m6_rk2','m6_rk3','rp_divs'].map(k=>[I18N.ar[k],I18N.en[k]])])")
+    ck('no old rank name left in rank texts',not any(o in txt for o in OLD))
+    # pictures: load, transparent corners, right picture per rank
+    info=await pg.evaluate("""Promise.all(RK_URL.map(u=>new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const g=c.getContext('2d');g.drawImage(i,0,0);
+      const a=g.getImageData(0,0,1,1).data[3]+g.getImageData(c.width-1,c.height-1,1,1).data[3],mid=g.getImageData(c.width>>1,c.height>>1,1,1).data[3];r([i.naturalWidth,i.naturalHeight,a,mid]);};i.onerror=()=>r(null);i.src=u;})))""")
+    ck('six badge pictures load with transparent corners %s'%[i if i else None for i in info],all(i and i[2]<=4 and i[3]>=250 for i in info))
+    asp=await pg.evaluate("RK_AR");ck('badge proportions match the pictures',all(abs(asp[k]-info[k][0]/info[k][1])<.005 for k in range(6)))
+    html=await pg.evaluate("[0,1,2,3,4,5].map(t=>emblemSVG(t,2,64))")
+    ck('each rank shows its own badge',all(('src="%s"'%u) in h for h,u in zip(html,await pg.evaluate("RK_URL"))))
+    # rank path: all six, ranked card and modes tile
+    await pg.evaluate("document.querySelectorAll('.modal:not([hidden])').forEach(m=>m.hidden=true);show('#menu',1);renderMenu()")
+    await pg.evaluate("(async()=>{await pgRefresh();PGS.me=Object.assign(PGS.me||{},{rating:1650,rankedMatches:25});pgRefresh=async()=>{};})()");await pg.wait_for_timeout(300)
+    await pg.evaluate("lbOpen()");await pg.wait_for_timeout(1200)
+    await pg.evaluate("[...document.querySelectorAll('#lbModal button')].find(b=>/مسار|path/i.test(b.textContent)).click()");await pg.wait_for_timeout(1000)
+    n=await pg.evaluate("document.querySelectorAll('#lbModal .rkb').length");ck('rank path shows the badges (%d)'%n,n>=6)
+    await pg.evaluate("lbClose()");await pg.wait_for_timeout(300)
+    await pg.click('#mPlay');await pg.wait_for_timeout(1400)
+    ck('modes tile shows the Researcher badge',await pg.evaluate("!!document.querySelector('#mdGrid .md-rk .rkb3')"))
+    await pg.click('#mdGrid .md-rk');await pg.wait_for_timeout(1300)
+    ck('ranked card: badge and name',await pg.evaluate("!!document.querySelector('.rkcard .rkb3')&&/الباحث/.test($('.rkcard').textContent)"))
+    ck('no page errors %s'%errs[:2],not errs)
+    await b.close()
+  print('FAILED:',FAIL) if FAIL else print('ALL PASS');sys.exit(1 if FAIL else 0)
+asyncio.run(main())

@@ -10,7 +10,7 @@ Object.assign(I18N.ar,{m6_title:'المهام',m6_day:'اليومية',m6_week:'
  m6_w_win:'اربح 10 مباريات',m6_w_correct:'أجب 120 إجابة صحيحة',m6_w_lands:'استولِ على 60 أرضًا',m6_w_castle:'استولِ على القلعة الخضراء مرتين',
  m6_w_friends:'العب 5 مباريات مع الأصدقاء',m6_w_rwin:'اربح 3 مباريات مصنّفة',m6_w_duel:'اربح 5 مبارزات',m6_w_days:'العب في 5 أيام مختلفة',
  m6_pt_rw:'الجوائز',m6_pt_ach:'الإنجازات',m6_pt_st:'الإحصائيات',m6_pin:'اضغط شارة لعرضها بملفك (حتى 3).',m6_pin_max:'تظهر 3 شارات فقط',
- m6_t1:'برونزي',m6_t2:'فضي',m6_t3:'ذهبي',m6_rk1:'فضة',m6_rk2:'ذهب',m6_rk3:'ماسي',m6_goal:'الهدف: {0}',
+ m6_t1:'برونزي',m6_t2:'فضي',m6_t3:'ذهبي',m6_rk1:'طالب العلم',m6_rk2:'مثقّف',m6_rk3:'العالِم',m6_goal:'الهدف: {0}',
  m6_a_victor:'المنتصر',m6_a_castle:'سيد القلعة',m6_a_conqueror:'الفاتح',m6_a_scholar:'العلّامة',m6_a_duelist:'المبارز',m6_a_companion:'رفيق الدرب',m6_a_persistent:'المثابر',m6_a_ranked:'المصنّف',
  m6_s_ai:'ضد الذكاء الاصطناعي',m6_s_fr:'مع الأصدقاء',m6_s_rk:'مصنّف',m6_of:'{0} فوز من {1}',m6_best:'الأقوى: {0}',m6_weak:'الأضعف: {0}',
  m6_s_empty:'تبدأ إحصائياتك من مبارياتك القادمة.',nt_mis:'مهمة مكتملة: {0}',nt_misb:'مكافأة المهام الأسبوعية جاهزة',nt_ach:'إنجاز جديد: {0}',nt_k_mis:'المهام والإنجازات'});
@@ -21,7 +21,7 @@ Object.assign(I18N.en,{m6_title:'Missions',m6_day:'Daily',m6_week:'Weekly',m6_in
  m6_w_win:'Win 10 matches',m6_w_correct:'Get 120 correct answers',m6_w_lands:'Capture 60 lands',m6_w_castle:'Take the Green Castle twice',
  m6_w_friends:'Play 5 matches with friends',m6_w_rwin:'Win 3 ranked matches',m6_w_duel:'Win 5 duels',m6_w_days:'Play on 5 different days',
  m6_pt_rw:'Rewards',m6_pt_ach:'Achievements',m6_pt_st:'Stats',m6_pin:'Tap a badge to show it on your profile (up to 3).',m6_pin_max:'Only 3 badges can show',
- m6_t1:'Bronze',m6_t2:'Silver',m6_t3:'Gold',m6_rk1:'Silver',m6_rk2:'Gold',m6_rk3:'Diamond',m6_goal:'Goal: {0}',
+ m6_t1:'Bronze',m6_t2:'Silver',m6_t3:'Gold',m6_rk1:'Seeker of Knowledge',m6_rk2:'Intellectual',m6_rk3:'Scientist',m6_goal:'Goal: {0}',
  m6_a_victor:'Victor',m6_a_castle:'Castle lord',m6_a_conqueror:'Conqueror',m6_a_scholar:'Scholar',m6_a_duelist:'Duelist',m6_a_companion:'Companion',m6_a_persistent:'Persistent',m6_a_ranked:'Ranked',
  m6_s_ai:'Vs AI',m6_s_fr:'With friends',m6_s_rk:'Ranked',m6_of:'{0} wins of {1}',m6_best:'Best: {0}',m6_weak:'Weakest: {0}',
  m6_s_empty:'Your stats start with your next matches.',nt_mis:'Mission complete: {0}',nt_misb:'Weekly missions bonus is ready',nt_ach:'New achievement: {0}',nt_k_mis:'Missions & achievements'});

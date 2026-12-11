@@ -4,21 +4,19 @@ Object.assign(I18N.en,{mode_rk:'Ranked',rk_find:'Find match',rk_cancel:'Cancel s
 // ---------- six original rank emblems (inline SVG; one shield family, ornament grows with rank) ----------
 let _eb=0;
 const EBM=[['#f0b27a','#8a4a1c','#5b2f10'],['#fafbff','#96a1b5','#59647a'],['#fff0a0','#d4a017','#8a5a00'],['#effcff','#6ec3de','#2f6f8f'],['#d6f4ff','#4f93e8','#2446a8'],['#fff3b0','#e0b030','#b3261e']];
-// rank badges: illustrated artwork (bronze, silver, gold, platinum, diamond, legendary). The rank name is live, localized text
-// laid over each badge's label plate (never part of the image). The box keeps the old emblem footprint: width = size,
+// rank badges (Dec 2026): the six scientific ranks drawn by the game's designer (learner → guardian of knowledge), cut out of his
+// artwork with clean transparent edges (tools/cut_ranks.py). The Arabic rank name is part of each badge; in English the name is
+// shown as text beside the badge wherever the rank appears. The box keeps the old emblem footprint: width = size,
 // height = size*134/128, so every screen keeps its layout; division pips (I-III) sit under the badge as before.
 const RK_IMG=['__ASSET_rw_rk_bronze__','__ASSET_rw_rk_silver__','__ASSET_rw_rk_gold__','__ASSET_rw_rk_platinum__','__ASSET_rw_rk_diamond__','__ASSET_rw_rk_legend__'],RK_URL=RK_IMG.map(kcBlobUrl);
-const RK_PLATE=[[9.47, 92.42, 53.81, 72.59, 0.67], [9.41, 91.37, 56.02, 73.46, 0.6267], [10.15, 90.98, 57.76, 73.99, 0.6333], [10.04, 91.51, 57.24, 74.58, 0.6167], [10.5, 90.5, 57.8, 75.0, 0.65], [14.53, 89.62, 60.34, 76.97, 0.6167]];   // label plate box (percent of the badge image): left, right, top, bottom; then image aspect w/h
-const RK_LABEL={ar:['برونز','فضة','ذهب','بلاتين','ماسي','أسطوري'],en:['Bronze','Silver','Gold','Platinum','Diamond','Legendary']};
+const RK_AR=[0.7129,0.7048,0.6794,0.6845,0.6759,0.5974];   // width / height of each badge picture
+const RK_LABEL={ar:['متعلّم', 'طالب العلم', 'مثقّف', 'الباحث', 'العالِم', 'حارس المعرفة'],en:['Learner', 'Seeker of Knowledge', 'Intellectual', 'Researcher', 'Scientist', 'Guardian of Knowledge']};
 const rkLabel=t=>(RK_LABEL[LANG]||RK_LABEL.ar)[t];
-function emblemSVG(tier,div,size){tier=Math.max(0,Math.min(5,tier|0));const s=size||48,h=Math.round(s*134/128),P=RK_PLATE[tier],pip=div>0&&s>=30,ih=Math.round(pip?h*.86:h),iw=Math.round(ih*P[4]),ph=ih*(P[3]-P[2])/100,
-  nm=rkLabel(tier),en=LANG==='en',pw=iw*(P[1]-P[0])/100*.86,fh=ph*.6,est=fh*(nm.length*(en?.66:.6)+.3),k=pw/est,sx=k<1?Math.max(.7,k):1,fs=fh*Math.min(1,k/sx);
+function emblemSVG(tier,div,size){tier=Math.max(0,Math.min(5,tier|0));const s=size||48,h=Math.round(s*134/128),pip=div>0&&s>=30,ih=Math.round(pip?h*.86:h),iw=Math.min(s,Math.round(ih*RK_AR[tier])),nm=rkLabel(tier);
  let pips='';if(pip){for(let i=0;i<3;i++)pips+='<i class="'+(i<4-div?'on':'')+'"></i>';pips='<span class="rkpips">'+pips+'</span>';}
  return'<span class="emblem rkb rkb'+tier+'" style="--s:'+s+'px;--h:'+h+'px;--ih:'+ih+'px;--iw:'+iw+'px" role="img" aria-label="'+esc(nm)+'" title="'+esc(nm)+'">'+
-  '<span class="rkbi"><img src="'+RK_URL[tier]+'" alt="" draggable="false">'+
-  (fs>=5?'<b class="rkbn" lang="'+(en?'en':'ar')+'" dir="'+(en?'ltr':'rtl')+'" style="left:'+P[0]+'%;width:'+(P[1]-P[0]).toFixed(2)+'%;top:'+P[2]+'%;height:'+(P[3]-P[2]).toFixed(2)+'%;font-size:'+fs.toFixed(1)+'px"><span'+(sx<1?' style="transform:scaleX('+sx.toFixed(2)+')"':'')+'>'+esc(nm)+'</span></b>':'')+
-  '</span>'+pips+'</span>';}
-const TIERS_AR=['برونز','فضة','ذهب','بلاتين','ماسي','أسطوري'];
+  '<span class="rkbi"><img src="'+RK_URL[tier]+'" alt="" draggable="false"></span>'+pips+'</span>';}
+const TIERS_AR=['متعلّم', 'طالب العلم', 'مثقّف', 'الباحث', 'العالِم', 'حارس المعرفة'];
 const rkName=rt=>PRG.rankName(rt,LANG);
 // ---------- state ----------
 Object.assign(I18N.ar,{rk_ends:'ينتهي الموسم بعد {0} يوم',rk_ends1:'ينتهي الموسم اليوم',rk_hist:'المواسم السابقة',rk_hist_none:'لا توجد مواسم سابقة بعد',sr_title:'لقب الموسم: {0}',rk_newseason:'بدأ الموسم {0}! تم تقليص تصنيفك إلى {1}'});Object.assign(I18N.en,{rk_ends:'Season ends in {0} days',rk_ends1:'Season ends today',rk_hist:'Past seasons',rk_hist_none:'No past seasons yet',sr_title:'Season title: {0}',rk_newseason:'Season {0} started! Your rating was soft-reset to {1}'});
