@@ -21,7 +21,7 @@ async def main():
     ck('the map uses the island picture',await pg.evaluate("FEA_ISL===true&&ISL_IMG.naturalWidth===MAP_W"))
     # spy on the flag painter for one frame
     await pg.evaluate("""(()=>{const T=G.map.tiles;const set=(id,o)=>{const t=T.find(q=>q.id===id);t.owner=o;t.chg=0;};set('T02',0);set('T04',1);set('T14',2);G.cos=G.cos||{};G.cos[0]={flag:'flag_royal'};
-      window.__fl=[];const o=waveFlag;waveFlag=function(c,x,y,w,h,col,royal){__fl.push({x:Math.round(x),y:Math.round(y),col,royal});return o.apply(this,arguments);};
+      window.__fl=[];const o=waveFlag;waveFlag=function(c,x,y,w,h,col,royal){__fl.push({x:Math.round(x),y:Math.round(y),w:+w.toFixed(2),col,royal});return o.apply(this,arguments);};
       cam.tx=MAP_W/2;cam.ty=MAP_H/2;cam.tz=.55;})()""")
     await pg.wait_for_timeout(1200);await pg.evaluate("window.__fl=[]");await pg.wait_for_timeout(150)
     fl=await pg.evaluate("__fl.slice(0,40)")
@@ -35,6 +35,13 @@ async def main():
     c0,c1=await pg.evaluate("[G.players[0].color,G.players[1].color]")
     lands=[f for f in fl if (f['x'],f['y']) not in [(pos[k][0],pos[k][1]) for k in pos]]
     ck('conquered lands fly the same flag in the owner colour (%d)'%len(lands),any(f['col']==c0 and f['royal'] for f in lands) and any(f['col']==c1 and not f['royal'] for f in lands))
+    # land flags: castle size, planted on the ground, same size whatever the zoom
+    lw=sorted(set(f['w'] for f in lands));cw=[pos[k][2] for k in pos]
+    ck('land flags are as big as the castle flags %s vs %s'%(lw,cw),len(lw)==1 and min(cw)-3<=lw[0]<=max(cw)+3)
+    await pg.evaluate("(()=>{const t=G.map.tiles.find(q=>q.id==='T02');cam.tz=cam.z=1.8;cam.tx=cam.x=t.x;cam.ty=cam.y=t.y;})()");await pg.wait_for_timeout(500);await pg.evaluate("window.__fl=[]");await pg.wait_for_timeout(150)
+    lw2=sorted(set(f['w'] for f in await pg.evaluate("__fl") if f['w'] not in cw))
+    ck('land flag size does not change with zoom %s'%lw2,lw2==lw)
+    ck('land flag pole stands on the ground of its land',await pg.evaluate("LAND_FLAG.pole>=50&&LAND_FLAG.dy>0"))
     # the flag really moves: pixels of the blue castle flag differ between two moments
     await pg.evaluate("cam.tx=430;cam.ty=60;cam.tz=3;cam.x=cam.tx;cam.y=cam.ty;cam.z=cam.tz");await pg.wait_for_timeout(700)
     a=await pg.screenshot(clip={'x':380,'y':60,'width':260,'height':140});await pg.wait_for_timeout(260);bb=await pg.screenshot(clip={'x':380,'y':60,'width':260,'height':140})

@@ -41,7 +41,21 @@ function waveFlag(c,x,y,w,h,col,royal,seed){if(typeof VIEW!=='undefined'&&VIEW&&
   const d=Math.min(.42,Math.max(0,sl*.55)),l=Math.min(.3,Math.max(0,-sl*.4));
   if(d>.02){c.globalAlpha=d;c.drawImage(T.dark,i*sw,0,sw,FTH,xx,yy,dw+.6/cam.z,hh);c.globalAlpha=1;}
   if(l>.02){c.globalAlpha=l;c.drawImage(T.lite,i*sw,0,sw,FTH,xx,yy,dw+.6/cam.z,hh);c.globalAlpha=1;}}}
-// the flag of a conquered land: a pole with a gold finial and the same banner in the owner's colour
-function landFlag(c,x,by,s,col,royal){const ph=36*s,top=by-ph;c.lineCap='round';c.strokeStyle='#5a3b12';c.lineWidth=3.4*s;c.beginPath();c.moveTo(x,by+2*s);c.lineTo(x,top);c.stroke();
- c.strokeStyle='#e9d3a0';c.lineWidth=1.6*s;c.stroke();c.fillStyle='#ffd34d';c.strokeStyle='#7a4d06';c.lineWidth=1*s;c.beginPath();c.arc(x,top-1.5*s,2.6*s,0,7);c.fill();c.stroke();
- waveFlag(c,x+1*s,top+1.5*s,28*s,16.5*s,col,royal,x*.05);}
+// the flag of a conquered land: the same banner at the same size as on the castles, on a wooden pole planted in a small
+// mound of earth on the ground of the land (fixed map size: it does not grow when the camera zooms out)
+const LAND_FLAG={dx:-62,dy:46,pole:64,w:56,h:31};
+function landFlag(c,tx,ty,col,royal){const L=LAND_FLAG,x=tx+L.dx,by=ty+L.dy,top=by-L.pole;
+ if(typeof VIEW!=='undefined'&&VIEW&&(x-12>VIEW[2]||x+L.w<VIEW[0]||top-6>VIEW[3]||by+8<VIEW[1]))return;
+ c.save();
+ // soft shadow of the pole and flag on the ground
+ c.fillStyle='rgba(20,30,10,.28)';c.beginPath();c.ellipse(x+14,by+1.5,22,4.2,0,0,7);c.fill();
+ // the pole goes into a mound of earth with a ring of stones and tufts of grass
+ const mg=c.createRadialGradient(x-2,by-2,1,x,by,11);mg.addColorStop(0,'#a07a4a');mg.addColorStop(1,'#5e4123');c.fillStyle=mg;c.beginPath();c.ellipse(x,by,10.5,4.6,0,0,7);c.fill();
+ [[-9,1],[-5,3.4],[0,4.2],[5,3.4],[9,1],[7,-2.6],[-7,-2.6]].forEach(([sx,sy])=>{c.fillStyle='#b9b2a4';c.strokeStyle='#6d665b';c.lineWidth=.6;c.beginPath();c.ellipse(x+sx,by+sy,2.3,1.5,0,0,7);c.fill();c.stroke();});
+ c.strokeStyle='#3f7f2a';c.lineWidth=1;c.lineCap='round';[[-11,2],[-10.5,-1],[10.5,1.5],[11,-1.2]].forEach(([sx,sy])=>{c.beginPath();c.moveTo(x+sx,by+sy);c.lineTo(x+sx-1.2,by+sy-3.4);c.moveTo(x+sx,by+sy);c.lineTo(x+sx+1.3,by+sy-3);c.stroke();});
+ // wooden pole with a highlight and a gold finial
+ const pg=c.createLinearGradient(x-1.8,0,x+1.8,0);pg.addColorStop(0,'#4a2f12');pg.addColorStop(.45,'#c8a06a');pg.addColorStop(1,'#5a3a16');c.fillStyle=pg;c.fillRect(x-1.7,top,3.4,by-top);
+ c.fillStyle='rgba(60,35,10,.55)';c.beginPath();c.ellipse(x,by,2.4,1,0,0,7);c.fill();
+ const fg=c.createRadialGradient(x-1,top-3.6,.5,x,top-2.6,3.6);fg.addColorStop(0,'#fff6c0');fg.addColorStop(.5,'#ffd34d');fg.addColorStop(1,'#a8700c');c.fillStyle=fg;c.strokeStyle='#6b4506';c.lineWidth=.7;c.beginPath();c.arc(x,top-2.6,3.3,0,7);c.fill();c.stroke();
+ c.restore();
+ waveFlag(c,x+1.7,top+1,L.w,L.h,col,royal,tx*.05);}
