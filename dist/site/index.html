@@ -1909,6 +1909,31 @@ small.on{color:#7dff9b!important}small.on .frdot{background:#3fe06a;box-shadow:0
  font-weight:900;font-size:clamp(.66rem,3vh,.86rem);color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(170deg,var(--c1),var(--c2));border:2px solid #f6c443;box-shadow:0 3px 6px rgba(0,0,0,.4)}
 .mdchip:empty{display:none}
 @media (prefers-reduced-motion:reduce){.setsheet.mddrop,.setsheet.mdup,.mdcard{animation:none!important;opacity:1}}
+/* back and forward (Dec 2026): one round back arrow at the top on the reading-start side of every screen and window
+   (0908-nav.js moves the old back / close button there); the forward button keeps its look, smaller, bottom reading-end corner */
+#app .nvBk,#app .shead>.ibtn.nvBk,#app .tch>.ibtn.nvBk{position:absolute;z-index:6;top:50%;transform:translateY(-50%);inset-inline-start:clamp(8px,1.6vw,14px);inset-inline-end:auto;
+ width:clamp(30px,8.8vh,44px)!important;height:clamp(30px,8.8vh,44px)!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:50%!important;cursor:pointer;
+ display:grid!important;place-items:center;color:#ffe9a8!important;font-size:0!important;background:radial-gradient(circle at 50% 30%,#3a7be0 0%,#123c8c 60%,#0a2459 100%)!important;border:2.5px solid #f6c443!important;
+ box-shadow:0 3px 0 #6a4207,0 6px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)!important;-webkit-tap-highlight-color:transparent}
+#app .nvBk[hidden]{display:none!important}
+#app .nvBk::before,#app .nvBk::after{display:none!important}
+#app .nvBk svg{width:56%;height:56%;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+#app[dir=rtl] .nvBk svg{transform:scaleX(-1)}
+#app .nvBk:hover{filter:brightness(1.12)}#app .nvBk:active{transform:translateY(calc(-50% + 2px));box-shadow:0 1px 0 #6a4207,0 3px 6px rgba(0,0,0,.45)!important}
+#app .nvBk:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.setsheet{position:relative}
+#app .shead,#app .tch{position:relative;justify-content:center;min-height:clamp(40px,12vh,58px)}
+#app .shead>h2,#app .tch>b{text-align:center;padding-inline:clamp(40px,10vh,54px)}
+#app #tBack{display:none!important}
+#setup .mdchip{inset-inline-start:auto;inset-inline-end:clamp(10px,2vw,18px)}
+/* the panel and window footers lose their back / cancel / close buttons */
+#modes .setFoot,#statsModal .sfoot,#statsClose,#setCancel{display:none!important}
+#app .nvFoot{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px}
+#app .nvFoot .nvFw{flex:none!important;width:auto!important;margin-inline-start:auto;min-width:clamp(104px,15vw,150px);min-height:clamp(34px,9.5vh,44px)!important;height:auto;
+ padding:4px 20px!important;border-radius:999px!important;font-size:clamp(.82rem,3.8vh,1rem)!important;gap:8px}
+#app .nvFoot .nvFw svg{width:1.05em;height:1.05em}
+#app .nvFoot .nvSec{flex:none!important;width:auto!important;min-width:0!important;padding:4px 10px!important;background:none!important;border:0!important;box-shadow:none!important;color:#cfe0ff!important;
+ text-decoration:underline;text-underline-offset:4px;font-size:clamp(.74rem,3.3vh,.88rem)!important}
 </style>
 <div id="app" dir="rtl">
 <canvas id="map"></canvas>
@@ -5934,5 +5959,35 @@ document.addEventListener('keydown',e=>{if(e.code!=='Escape')return;const m=$('#
  if(!$('#setup').hidden&&$('#dlg').hidden&&(!$('#helpModal')||$('#helpModal').hidden)&&$('#setModal').hidden&&!inGame()){e.stopImmediatePropagation();mdFromSetup();}},true);
 {const _sm=setMode;setMode=function(){const r=_sm.apply(this,arguments);mdChip();return r;};}
 {const _aa=applyAll;applyAll=function(){const r=_aa.apply(this,arguments);mdChip();const g=$('#mdGrid');if(g&&!$('#modes').hidden){g.innerHTML=mdTiles();g.classList.add('nomove');mdFit();}document.querySelectorAll('#modes [data-i]').forEach(e=>e.textContent=t(e.dataset.i));return r;};}
+
+// ---- Back and forward (Dec 2026) ----
+// Every screen and window has one way back: a round arrow at the top, on the reading-start side (right in Arabic, pointing
+// right; left in English, pointing left). It is the old back / close button itself, restyled and moved, so every handler,
+// Escape and the code that hides it keep working; the old «Back» bars and ✕ buttons are gone. The forward button (the
+// screen's main action) stays as it was, without an arrow, smaller, in the bottom corner on the reading-end side.
+// Windows with pages inside (tribes) use the one arrow for both: a page back first, then close.
+const NV_ARW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4.5 3 12l7.5 7.5 2.1-2.1L8.7 13.5H21v-3H8.7l3.9-3.9z" fill="currentColor"/></svg>';
+function nvArrow(b){if(!b||b.classList.contains('nvBk'))return;b.classList.add('nvBk');b.removeAttribute('data-i');b.innerHTML=NV_ARW;b.dataset.ia='back';
+ b.setAttribute('aria-label',t('back'));b.dataset.l=t('back');}
+// full screens: the back button goes into the panel, level with the title plaque
+const NV_SCR=[['#modes','#mdBack'],['#setup','#sBack'],['#profile','#pfBack']];
+function nvScreens(){NV_SCR.forEach(([s,id])=>{const b=$(id),sh=$(s+' .setsheet');if(!b||!sh)return;nvArrow(b);b.classList.add('nvTop');if(b.parentElement!==sh)sh.appendChild(b);});}
+function nvPlace(){NV_SCR.forEach(([s])=>{const sc=$(s);if(!sc||sc.hidden)return;const sh=sc.querySelector('.setsheet'),b=sh&&sh.querySelector('.nvTop'),pl=sh&&sh.querySelector('.setHead .plaque');
+ if(!b||!pl||!sh.clientHeight)return;const r=sh.getBoundingClientRect(),p=pl.getBoundingClientRect(),k=sh.offsetHeight?r.height/sh.offsetHeight:1;b.style.top=((p.top+p.height/2-r.top)/k).toFixed(1)+'px';});}
+// windows: their ✕ becomes the arrow
+function nvWindows(){document.querySelectorAll('.shead>.ibtn:not(#tBack),.tch>.ibtn').forEach(nvArrow);}
+// forward: the main action of the screen, the other buttons of its footer stay or go
+const NV_FW=['#sGo','#pfSave','#setSave','#helpClose'];
+function nvForward(){NV_FW.forEach(s=>{const b=$(s);if(b){b.classList.add('nvFw');b.parentElement.classList.add('nvFoot');}});const r=$('#setReset');if(r)r.classList.add('nvSec');}
+function nvScan(){nvScreens();nvWindows();nvForward();}
+nvScan();
+{const _show=show;show=function(s,v){const r=_show.apply(this,arguments);if(v)requestAnimationFrame(nvPlace);return r;};}
+{const _aa=applyAll;applyAll=function(){const r=_aa.apply(this,arguments);document.querySelectorAll('.nvBk').forEach(b=>{b.setAttribute('aria-label',t('back'));b.dataset.l=t('back');});requestAnimationFrame(nvPlace);return r;};}
+addEventListener('resize',()=>requestAnimationFrame(nvPlace));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(nvPlace);
+// windows made later (they build their markup on first use) get the arrow too
+if(window.MutationObserver){let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;nvWindows();});}).observe(document.body,{childList:true,subtree:true});}
+// tribes: one arrow — back a page while there is one (the old ‹ button, now hidden), otherwise close
+document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('#tX'),b=$('#tBack');if(x&&b&&!b.hidden){e.stopImmediatePropagation();e.preventDefault();b.click();}},true);
 
 </script>

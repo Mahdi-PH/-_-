@@ -35,8 +35,8 @@ async def run(b,w,h,lang):
   want=await pg.evaluate("['mode_ai','mode_fr','mode_rk'].map(k=>t(k))")
   ck('%s: tiles keep the mode names %s'%(tag,names),names==want)
   ck('%s: tiles inside the screen, no overlap'%tag,all(x['l']>=0 and x['r']<=w and x['t']>=0 and x['b']<=h for x in R) and all(R[i]['r']<=R[j]['l'] or R[j]['r']<=R[i]['l'] for i in range(3) for j in range(i+1,3)))
-  bk=await pg.evaluate("(()=>{const r=$('#mdBack').getBoundingClientRect(),c=[...document.querySelectorAll('#mdGrid .mdcard')].map(e=>e.getBoundingClientRect());return r.bottom<=innerHeight&&c.every(x=>x.bottom<=r.top)})()")
-  ck('%s: Back sits below the tiles, on the screen'%tag,bk)
+  bk=await pg.evaluate("(()=>{const r=$('#mdBack').getBoundingClientRect(),c=[...document.querySelectorAll('#mdGrid .mdcard')].map(e=>e.getBoundingClientRect());return r.top>=0&&r.bottom<=innerHeight&&c.every(x=>r.bottom<=x.top+x.height*.2||r.right<=x.left||r.left>=x.right)})()")
+  ck('%s: the back arrow sits at the top, clear of the cards'%tag,bk)
   ck('%s: ranked card shows the rating'%tag,await pg.evaluate("/1000/.test($('#mdGrid .md-rk .mdrk').textContent)"))
   # the designer's mode cards: each picture loaded at its own proportions; the words on each plate fit their line,
   # also with a much wider font (a phone font that loads late)
