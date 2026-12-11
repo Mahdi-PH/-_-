@@ -21,7 +21,7 @@ async def main():
     await clk('#mPlay',900);await clk('#mdGrid .md-fr',900)
     ck('setup friends pane shown',await v()=='#setup [fr]')
     await clk('#frMk');ck('room settings open',(await v()).startswith('#roomModal'))
-    await clk('#rFoot [data-r="cancel"]',800);s=await v();print('  after back:',s);ck('back from room settings → setup (friends)',s=='#setup [fr]')
+    await clk('#roomModal .nvBk',800);s=await v();print('  after back:',s);ck('back from room settings → setup (friends)',s=='#setup [fr]')
     # 2) settings X
     await clk('#frMk');await clk('#rX',800);s=await v();print('  after X:',s);ck('X on room settings → setup (friends)',s=='#setup [fr]')
     # 3) create room → lobby → leave
@@ -35,7 +35,7 @@ async def main():
     # 6) menu → tribe → create room → back → tribe → X → menu
     await pg.evaluate("trOpen('tribe')");await pg.wait_for_timeout(600);ck('tribe open over menu',await v()=='#menu,#tribeModal')
     await clk('#tFoot [data-a="room"]');ck('room settings from tribe',(await v()).find('#roomModal')>=0)
-    await clk('#rFoot [data-r="cancel"]',800);s=await v();print('  after back:',s);ck('back from room settings → tribe',s=='#menu,#tribeModal')
+    await clk('#roomModal .nvBk',800);s=await v();print('  after back:',s);ck('back from room settings → tribe',s=='#menu,#tribeModal')
     await clk('#tX');ck('tribe X → menu',await v()=='#menu')
     # 7) tribe → chat → X → tribe → X → menu
     await pg.evaluate("trOpen('tribe')");await pg.wait_for_timeout(600)
@@ -43,7 +43,7 @@ async def main():
     await clk('#tcX',700);s=await v();print('  after chat X:',s);ck('chat X → tribe',s=='#menu,#tribeModal')
     await clk('#tX');ck('tribe X → menu again',await v()=='#menu')
     # 8) the reported path: setup → friends → room settings → back, then tribe (via friends pane is not needed) → chat → X
-    await clk('#mPlay',900);await clk('#mdGrid .md-fr',900);await clk('#frMk');await clk('#rFoot [data-r="cancel"]',800)
+    await clk('#mPlay',900);await clk('#mdGrid .md-fr',900);await clk('#frMk');await clk('#roomModal .nvBk',800)
     await pg.evaluate("trOpen('tribe')");await pg.wait_for_timeout(600);s=await v();print('  tribe over setup:',s)
     await clk('#tFoot [data-a="chat"]');s=await v();ck('chat from tribe over setup not blank',s.startswith('#setup') and '#tchat' in s)
     await clk('#tcX',700);s=await v();ck('chat X → tribe over setup',s.startswith('#setup,#tribeModal'))

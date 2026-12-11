@@ -3861,19 +3861,19 @@ document.addEventListener('click',async e=>{const x=e.target;
 document.addEventListener('input',e=>{if(e.target.id==='tfQ'){clearTimeout(trSearch.h);trSearch.h=setTimeout(trSearch,250);}});
 function promptName(){return new Promise(res=>{const v=window.prompt?window.prompt(t('tr_name'),TR.tribe.name):null;res(v&&v.trim()||null);});}
 // ---------- setup: AI vs friends ----------
-function setMode(m){const s=$('#setup');if(m!=='rk')rkCancel();s.classList.toggle('fr',m==='fr');s.classList.toggle('rk',m==='rk');document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();else if(m==='rk')rkPaint();}
-async function frPaint(){const P=$('#frPane');await trInit();if(!TR.tribe){P.innerHTML='<p class="tdemo">'+t('fr_need')+'</p><button class="gbtn" id="frTribes" type="button">'+t('fr_open')+'</button>';return;}
+function setMode(m){const s=$('#setup');s.classList.toggle('fr',m==='fr');s.classList.toggle('rk',m==='rk');if(m!=='rk')rkCancel();document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();else if(m==='rk')rkPaint();}
+async function frPaint(){await trInit();const P=$('#frPane');if(!P||!$('#setup').classList.contains('fr'))return;if(!TR.tribe){P.innerHTML='<p class="tdemo">'+t('fr_need')+'</p><button class="gbtn" id="frTribes" type="button">'+t('fr_open')+'</button>';return;}
  let rooms=[];try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div><div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>';}
 // ---------- rooms ----------
-function roomCfg(){trClose();show('#setup',0);TR.rc=TR.rc||{players:Math.min(4,Math.max(2,ST.opps+1)),rounds:ST.rounds,qdiff:0,timer:ST.timer,turnTime:ST.turnTime,cats:ST.cats.slice()};const c=TR.rc;
+function roomCfg(){TR.rfrom=!$('#setup').hidden?'setup':($('#tribeModal')&&!$('#tribeModal').hidden)?'tribe':null;trClose();show('#setup',0);TR.rc=TR.rc||{players:Math.min(4,Math.max(2,ST.opps+1)),rounds:ST.rounds,qdiff:0,timer:ST.timer,turnTime:ST.turnTime,cats:ST.cats.slice()};const c=TR.rc;
  $('#rTitle').textContent=t('rm_cfg');const B=$('#rBody');
  B.innerHTML='<div class="rcfg"><div class="set"><label>'+t('rm_players')+'</label><div class="seg" id="rcP">'+[2,3,4].map(n=>'<button data-n="'+n+'" aria-checked="'+(c.players===n)+'">'+n+'</button>').join('')+'</div></div>'+
  '<div class="set"><label><span>'+t('rounds')+'</span><b class="val" id="rcRv">'+c.rounds+'</b></label><input type="range" id="rcR" min="6" max="30" value="'+c.rounds+'"></div>'+
  '<div class="set"><label>'+t('qdiff')+'</label><div class="seg" id="rcD">'+[0,1,2,3].map(n=>'<button data-n="'+n+'" aria-checked="'+(c.qdiff===n)+'">'+t('d'+n)+'</button>').join('')+'</div></div>'+
  '<div class="set"><label><span>'+t('timer')+'</span><b class="val" id="rcTv">'+c.timer+'</b></label><input type="range" id="rcT" min="10" max="45" value="'+c.timer+'"></div>'+
  '<div class="set"><label><span>'+t('turnTime')+'</span><b class="val" id="rcUv">'+c.turnTime+'</b></label><input type="range" id="rcU" min="15" max="60" value="'+c.turnTime+'"></div></div>';
- $('#rFoot').innerHTML='<button class="gbtn" data-r="create">'+t('rm_do')+'</button><button class="gbtn ghost" data-r="cancel">'+t('tr_back')+'</button>';show('#roomModal',1);TR.rview='cfg';}
+ const F=$('#rFoot');F.innerHTML='<button class="gbtn nvFw" data-r="create">'+t('rm_do')+'</button>';F.classList.add('nvFoot');show('#roomModal',1);TR.rview='cfg';}
 document.addEventListener('input',e=>{const i=e.target,c=TR.rc;if(!c||!i.closest('#roomModal'))return;if(i.id==='rcR'){c.rounds=+i.value;$('#rcRv').textContent=i.value;}if(i.id==='rcT'){c.timer=+i.value;$('#rcTv').textContent=i.value;}if(i.id==='rcU'){c.turnTime=+i.value;$('#rcUv').textContent=i.value;}});
 document.addEventListener('click',e=>{const b=e.target.closest('#rcP button,#rcD button');if(!b||!TR.rc)return;const g=b.parentNode;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));if(g.id==='rcP')TR.rc.players=+b.dataset.n;else TR.rc.qdiff=+b.dataset.n;});
 async function roomJoin(code){try{const r=await NB.roomJoin(code);roomOpen(r);}catch(e){trErr(e);}}
@@ -3884,7 +3884,7 @@ function roomClose(silent){roomWatchStop();show('#roomModal',0);TR.room=null;TR.
 function roomPaint(){const r=TR.room;if(!r||TR.rview!=='lobby')return;const me=TR.me.uid,host=r.host===me,mine=r.players.find(p=>p.uid===me),s=r.settings;
  $('#rTitle').innerHTML=t('rm_title')+' <span dir="ltr" class="rcode">'+r.code+'</span>';
  $('#rBody').innerHTML='<div class="rchips"><span>👥 '+r.players.length+'/'+s.players+'</span><span>🔁 '+s.rounds+'</span><span>🎯 '+t('d'+(s.qdiff||0))+'</span><span>⏱ '+s.timer+' '+t('sec')+'</span><span>⌛ '+s.turnTime+' '+t('sec')+'</span></div><div class="tlist rplayers">'+r.players.map(p=>'<div class="mrow">'+avOf(p.av,30)+'<div class="mi"><b>'+esc(p.name)+(p.uid===r.host?' <em>'+kcCrown()+' '+t('rm_host')+'</em>':'')+'</b></div><span class="rd '+(p.ready?'ok':'')+'">'+(p.ready?'✓ '+t('rm_ready'):'…')+'</span>'+(host&&p.uid!==me?'<button class="mini bad" data-r="kick" data-u="'+p.uid+'" type="button">'+t('tr_kick')+'</button>':'')+'</div>').join('')+(r.players.length<s.players?'<p class="tdemo">'+t('rm_wait')+'</p>':'')+'</div>';
- $('#rFoot').innerHTML=(host?'<button class="gbtn" data-r="start">'+t('rm_start')+'</button>':'<button class="gbtn" data-r="ready">'+(mine&&mine.ready?t('rm_unready'):t('rm_ready'))+'</button>')+'<button class="gbtn ghost" data-r="send">'+t('rm_send')+'</button><button class="gbtn ghost bad" data-r="leave">'+t('rm_leave')+'</button>';}
+ $('#rFoot').classList.remove('nvFoot');$('#rFoot').innerHTML=(host?'<button class="gbtn" data-r="start">'+t('rm_start')+'</button>':'<button class="gbtn" data-r="ready">'+(mine&&mine.ready?t('rm_unready'):t('rm_ready'))+'</button>')+'<button class="gbtn ghost" data-r="send">'+t('rm_send')+'</button><button class="gbtn ghost bad" data-r="leave">'+t('rm_leave')+'</button>';}
 async function roomAct(k,u){try{const r=TR.room;
  if(k==='cancel'){roomClose();trOpen('tribe');}
  else if(k==='create'){const nr=await NB.roomCreate(TR.tribe?TR.tribe.id:null,Object.assign({},TR.rc,{cats:ST.cats.slice()}));roomOpen(nr);if(TR.tribe)await NB.msgSend(TR.tribe.id,{type:'room',text:nr.code,data:{code:nr.code,s:nr.settings}});}
@@ -3894,7 +3894,7 @@ async function roomAct(k,u){try{const r=TR.room;
  else if(k==='send'){await NB.msgSend(TR.tribe.id,{type:'room',text:r.code,data:{code:r.code,s:r.settings}});toast(t('tr_copied'));}
  else if(k==='leave'){const c=r.code;roomClose();await NB.roomLeave(c);}
  }catch(e){trErr(e);}}
-$('#rX')&&0;document.addEventListener('click',e=>{if(e.target.closest('#rX')){const r=TR.room;if(TR.rview==='lobby'&&r){NB.roomLeave(r.code).catch(()=>{});}roomClose();}});
+$('#rX')&&0;document.addEventListener('click',e=>{if(e.target.closest('#rX')){if(TR.rview==='cfg'){const f=TR.rfrom;roomClose();if(f==='tribe')trOpen('tribe');else if(f==='setup'){show('#setup',1);try{setMode('fr');}catch(_){}}return;}const r=TR.room;if(TR.rview==='lobby'&&r){NB.roomLeave(r.code).catch(()=>{});}roomClose();}});
 // ---------- synchronized match ----------
 function startOnline(room){const uid=NB.uid(),k=room.players.findIndex(p=>p.uid===uid);if(k<0)return;const n=room.players.length;
  ONLINE={code:room.code,k,n,s:room.settings,names:room.players.map((_,j)=>room.players[(k+j)%n].name),host:room.host===uid,queue:[],tribeId:room.tribeId,ranked:!!(room.settings&&room.settings.ranked),uids:room.players.map(p=>p.uid)};
@@ -4000,7 +4000,8 @@ function rkCard(){const m=rkMe(),r=m.rating==null?1000:m.rating,rt=PRG.tierOf(r)
 function rkEnds(){const dl=Math.ceil((PRG.seasonEnds(PRG.seasonOf())-Date.now())/864e5);return dl<=1?t('rk_ends1'):t('rk_ends',dl);}
 async function rkHist(){let h=[];try{h=await(await pgBackend()).seasons();}catch(e){}
  return'<details class="rkhist"><summary>'+t('rk_hist')+'</summary>'+(h.length?h.map(x=>{const rt=PRG.tierOf(x.final==null?1000:x.final);return'<div class="mrow">'+emblemSVG(rt.tier,rt.div,30)+'<div class="mi"><b>'+t('rk_season',x.season)+'</b><small>'+t('sr_title',esc(PRG.rankName(rt,LANG)))+'</small></div><div class="mx"><b>'+x.final+'</b><small>'+t('rk_rating')+'</small></div></div>';}).join(''):'<p class="tdemo">'+t('rk_hist_none')+'</p>')+'</details>';}
-async function rkPaint(){const P=$('#frPane');const HST=await rkHist();await pgRefresh();const bad=TR.off||!Profile.exists();
+async function rkPaint(){const HST=await rkHist();await pgRefresh();const P=$('#frPane');if(!P||!$('#setup').classList.contains('rk'))return;   // the player may have left the ranked setup meanwhile
+ const bad=TR.off||!Profile.exists();
  if(RKS.q){P.innerHTML=rkCard()+'<div class="rkq"><div class="spin"></div><div><b>'+t('rk_search')+'</b><small id="rkInfo"></small></div><b id="rkTime" class="rkt">0:00</b></div><button class="gbtn ghost" id="rkCancel" type="button">'+t('rk_cancel')+'</button>';return;}
  P.innerHTML=rkCard()+(KC_ONLINE&&TR.off?netErrBox():'<p class="tdemo">'+(bad?t('rk_need_net'):t('rk_rules'))+'</p>')+(NB.kind==='local'&&!bad?'<p class="tdemo">'+t('rk_demo')+'</p>':'')+'<button class="gbtn" id="rkFind" type="button"'+(bad?' disabled':'')+'>'+t('rk_find')+'</button>'+HST;
  try{const cur=PRG.seasonOf(),last=+localStorage.getItem('kc-seen-season')||0;if(last&&last<cur&&!bad)toast(t('rk_newseason',cur,(rkMe().rating==null?1000:rkMe().rating)),3500);localStorage.setItem('kc-seen-season',cur);}catch(e){}}
@@ -5558,8 +5559,9 @@ async function frLoad1(){if(frOff())return;try{await trInit();if(frOff())return;
  try{ntRefresh();}catch(e){}frRepaint();frEndBtn();}
 function frRepaint(){const P=$('#frPane');if(P&&!$('#setup').hidden&&$('#setup').classList.contains('fr')&&P.querySelector('.frf'))frPaintList();const w=$('#puWrap');if(w&&!w.hidden&&$('#puPop .frpick'))frPick();}
 // ---------- Start playing → With friends ----------
-frPaint=async function(){const P=$('#frPane');await trInit();
+frPaint=async function(){await trInit();
  let rooms=[];if(TR.tribe){try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}}
+ const P=$('#frPane');if(!P||!$('#setup').classList.contains('fr'))return;   // painted only if the player is still on the friends setup
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div>'+
   '<div class="frcols'+(TR.tribe?'':' one')+'"><div class="frf"></div>'+(TR.tribe?'<div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>':'')+'</div>';
  frPaintList();if(!frOff())frLoad();};

@@ -26,8 +26,9 @@ async function frLoad1(){if(frOff())return;try{await trInit();if(frOff())return;
  try{ntRefresh();}catch(e){}frRepaint();frEndBtn();}
 function frRepaint(){const P=$('#frPane');if(P&&!$('#setup').hidden&&$('#setup').classList.contains('fr')&&P.querySelector('.frf'))frPaintList();const w=$('#puWrap');if(w&&!w.hidden&&$('#puPop .frpick'))frPick();}
 // ---------- Start playing → With friends ----------
-frPaint=async function(){const P=$('#frPane');await trInit();
+frPaint=async function(){await trInit();
  let rooms=[];if(TR.tribe){try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}}
+ const P=$('#frPane');if(!P||!$('#setup').classList.contains('fr'))return;   // painted only if the player is still on the friends setup
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div>'+
   '<div class="frcols'+(TR.tribe?'':' one')+'"><div class="frf"></div>'+(TR.tribe?'<div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>':'')+'</div>';
  frPaintList();if(!frOff())frLoad();};
