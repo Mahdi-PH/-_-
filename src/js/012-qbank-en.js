@@ -5,7 +5,9 @@
 // The «Arabic language» category becomes «English language» (antonyms and synonyms). Categories that have no English
 // questions yet are skipped in English.
 const QEN=__QDATA_EN__;
-const BANK_EN=[];BANK.forEach(r=>{const e=QEN[r[2]];if(e)BANK_EN.push([r[0],r[1]].concat(e));});
+const BANK_EN=[];{const seen=new Set(),add=r=>{const k=r[2].toLowerCase();if(!seen.has(k)){seen.add(k);BANK_EN.push(r);}};
+BANK.forEach(r=>{const e=QEN[r[2]];if(e)add([r[0],r[1]].concat(e));});   // two Arabic wordings of one question become one English question
+(QEN.__extra__||[]).forEach(add);}   // questions written for English players (English language, English-speaking world)
 const BY_EN={};BANK_EN.forEach(r=>{(BY_EN[r[0]]=BY_EN[r[0]]||{1:[],2:[],3:[]})[r[1]].push(r);});
 const CAPS_EN=[['Iraq','Baghdad',1],['Egypt','Cairo',1],['Saudi Arabia','Riyadh',1],['Jordan','Amman',1],['Syria','Damascus',1],['Lebanon','Beirut',1],['Qatar','Doha',1],['UAE','Abu Dhabi',1],['Tunisia','Tunis',1],['Algeria','Algiers',1],['Morocco','Rabat',1],['Turkey','Ankara',1],['Iran','Tehran',1],['France','Paris',1],['Germany','Berlin',1],['Italy','Rome',1],['Spain','Madrid',1],['United Kingdom','London',1],['Russia','Moscow',1],['China','Beijing',1],['Japan','Tokyo',1],['Greece','Athens',1],
  ['Kuwait','Kuwait City',2],['Oman','Muscat',2],['Yemen','Sanaa',2],['Bahrain','Manama',2],['Libya','Tripoli',2],['Sudan','Khartoum',2],['India','New Delhi',2],['Pakistan','Islamabad',2],['Afghanistan','Kabul',2],['Canada','Ottawa',2],['Brazil','Brasília',2],['Argentina','Buenos Aires',2],['Mexico','Mexico City',2],['Australia','Canberra',2],['Kenya','Nairobi',2],['Ethiopia','Addis Ababa',2],['Portugal','Lisbon',2],['Netherlands','Amsterdam',2],['Belgium','Brussels',2],['Austria','Vienna',2],['Sweden','Stockholm',2],['Norway','Oslo',2],['Denmark','Copenhagen',2],['Poland','Warsaw',2],['Ukraine','Kyiv',2],['Hungary','Budapest',2],['South Korea','Seoul',2],['Malaysia','Kuala Lumpur',2],['Thailand','Bangkok',2],['Vietnam','Hanoi',2],['Philippines','Manila',2],

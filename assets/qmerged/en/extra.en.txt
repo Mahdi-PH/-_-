@@ -1,0 +1,116 @@
+lang | 1 | Which is the right spelling of the word meaning "for the reason that"? | Because | Becuase | Becaus | Beacause
+lang | 1 | Which is the right spelling of the word meaning "a person you like and trust"? | Friend | Freind | Frend | Friennd
+lang | 1 | Which is the right spelling of the word meaning "very pretty"? | Beautiful | Beautifull | Beutiful | Beatiful
+lang | 2 | Which is the right spelling of the word meaning "needed"? | Necessary | Neccessary | Necesary | Neccesary
+lang | 2 | Which is the right spelling of the word meaning "apart"? | Separate | Seperate | Separete | Seperete
+lang | 2 | Which is the right spelling of the word meaning "without any doubt"? | Definitely | Definately | Definitly | Defenitely
+lang | 3 | Which is the right spelling of the word meaning "a place to stay"? | Accommodation | Accomodation | Acommodation | Accommadation
+lang | 3 | Which is the right spelling of the word meaning "careful and hard-working"? | Conscientious | Conscientous | Consciencious | Conscientiuos
+lang | 3 | Which is the right spelling of the word meaning "playfully naughty"? | Mischievous | Mischievious | Mischevous | Mischeivous
+lang | 1 | What is the plural of "child"? | Children | Childs | Childes | Childen
+lang | 1 | What is the plural of "mouse"? | Mice | Mouses | Mousen | Meese
+lang | 1 | What is the plural of "foot"? | Feet | Foots | Feets | Footes
+lang | 2 | What is the plural of "tooth"? | Teeth | Tooths | Teeths | Toothes
+lang | 2 | What is the plural of "woman"? | Women | Womans | Womens | Woman
+lang | 3 | What is the plural of "cactus"? | Cacti | Cactae | Cactuss | Cactis
+lang | 3 | What is the plural of "phenomenon"? | Phenomena | Phenomenae | Phenomenas | Phenomenum
+lang | 1 | What is the past tense of "go"? | Went | Goed | Gone | Goes
+lang | 1 | What is the past tense of "eat"? | Ate | Eated | Eaten | Eats
+lang | 1 | What is the past tense of "see"? | Saw | Seed | Seen | Sees
+lang | 2 | What is the past tense of "bring"? | Brought | Brang | Bringed | Brung
+lang | 2 | What is the past tense of "catch"? | Caught | Catched | Cought | Caughted
+lang | 3 | What is the past participle of "write"? | Written | Wrote | Writed | Writen
+lang | 3 | What is the past participle of "swim"? | Swum | Swam | Swimmed | Swims
+lang | 1 | Which word is a noun? | Table | Quickly | Happy | Run
+lang | 1 | Which word is a verb? | Jump | Blue | Slowly | Chair
+lang | 1 | Which word is an adjective? | Bright | Swim | Carefully | Window
+lang | 2 | Which word is an adverb? | Quietly | Quiet | Quietness | Quieten
+lang | 2 | Which word is a preposition? | Under | Run | Green | Happily
+lang | 2 | Which sentence is correct? | She doesn't like coffee. | She don't like coffee. | She not like coffee. | She doesn't likes coffee.
+lang | 2 | Which sentence has no grammar mistake? | They are going to school. | They is going to school. | They am going to school. | They be going to school.
+lang | 2 | Choose the right word: "I have ___ apple." | an | a | two | many
+lang | 1 | Choose the right word: "She is ___ teacher." | a | an | some | much
+lang | 3 | Pick the correct sentence. | Neither of the answers is right. | Neither of the answers are being right. | Neither of the answer is right. | Neither the answers is right.
+lang | 3 | Choose the right word: "___ coming tomorrow." (they are) | They're | Their | There | Theirs
+lang | 2 | Choose the right word: "It's raining, so take ___ umbrella." | your | you're | yours | you
+lang | 3 | Choose the right word: "The ___ of the rain was huge." | effect | affect | infect | defect
+lang | 1 | What is the comparative of "big"? | Bigger | More big | Biggest | Bigest
+lang | 1 | What is the superlative of "good"? | Best | Goodest | Better | Most good
+lang | 2 | What is the comparative of "bad"? | Worse | Badder | Worst | More bad
+lang | 3 | What is the superlative of "little" (amount)? | Least | Littlest | Less | Lesser
+lang | 2 | What does the idiom "a piece of cake" mean? | Something very easy | A dessert | A small part | A birthday party
+lang | 2 | What does "break the ice" mean? | Start a conversation in an awkward situation | Damage something frozen | Stop a fight | Go skating
+lang | 2 | What does "under the weather" mean? | Feeling ill | Outside in the rain | Very happy | Far away
+lang | 3 | What does "bite the bullet" mean? | Face something hard bravely | Eat too fast | Get angry | Tell a secret
+lang | 3 | What does "the ball is in your court" mean? | It's your turn to decide | You are winning | Play outside | You lost the game
+lang | 3 | What does "let the cat out of the bag" mean? | Reveal a secret | Free a pet | Start an argument | Go shopping
+lang | 2 | What does "once in a blue moon" mean? | Very rarely | Every night | At midnight | In winter
+lang | 1 | Which letter is a vowel? | E | B | K | T
+lang | 1 | How many letters are in the English alphabet? | 26 | 24 | 28 | 30
+lang | 2 | Which word rhymes with "cat"? | Hat | Cut | Cot | Kit
+lang | 2 | Which word is a synonym of "big"? | Huge | Tiny | Thin | Short
+lang | 3 | What is a word that sounds like another but has a different meaning called? | Homophone | Synonym | Antonym | Acronym
+lang | 3 | What is a word formed from the first letters of other words, like NASA, called? | Acronym | Homophone | Palindrome | Simile
+lang | 3 | Which word is a palindrome (reads the same both ways)? | Level | Lever | Label | Lemon
+lang | 3 | Which of these is a simile? | As brave as a lion | He is a lion | Brave, braver, bravest | The lion roared
+lang | 2 | What is the opposite of "ancient"? | Modern | Old | Historic | Antique
+lang | 2 | Which word means "very hungry"? | Starving | Thirsty | Sleepy | Full
+lang | 1 | Which word is the opposite of "up"? | Down | Over | Top | High
+lang | 3 | Which suffix turns "happy" into a noun? | -ness | -ly | -ful | -er
+geo | 1 | What is the capital of the United Kingdom? | London | Manchester | Edinburgh | Liverpool
+geo | 1 | What is the capital of Australia? | Canberra | Sydney | Melbourne | Perth
+geo | 2 | What is the capital of Scotland? | Edinburgh | Glasgow | Aberdeen | Dundee
+geo | 2 | What is the capital of Wales? | Cardiff | Swansea | Newport | Bangor
+geo | 2 | What is the capital of Canada? | Ottawa | Toronto | Vancouver | Montreal
+geo | 1 | Which is the longest river in the United Kingdom? | Severn | Thames | Trent | Tyne
+geo | 2 | What is the highest mountain in the United Kingdom? | Ben Nevis | Snowdon | Scafell Pike | Slieve Donard
+geo | 2 | How many states make up the United States? | 50 | 48 | 52 | 51
+geo | 3 | Which is the largest US state by area? | Alaska | Texas | California | Montana
+geo | 2 | Which US state is made up of islands in the Pacific? | Hawaii | Alaska | Florida | Maine
+geo | 3 | Which English city is home to the oldest university in the English-speaking world? | Oxford | Cambridge | London | York
+geo | 1 | In which country is New York City? | United States | Canada | United Kingdom | Australia
+geo | 2 | Which river flows through Washington, D.C.? | Potomac | Hudson | Mississippi | Ohio
+geo | 3 | Which Canadian province is mainly French-speaking? | Quebec | Ontario | Alberta | Manitoba
+geo | 2 | Which ocean lies off the east coast of the United States? | Atlantic | Pacific | Indian | Arctic
+his | 2 | In which year did the Battle of Hastings take place? | 1066 | 1215 | 1415 | 1588
+his | 2 | Which document limiting the king's power was sealed in England in 1215? | Magna Carta | Bill of Rights | Domesday Book | Act of Union
+his | 1 | In which year did the United States declare independence? | 1776 | 1789 | 1812 | 1865
+his | 2 | Who was the US president during the Civil War? | Abraham Lincoln | George Washington | Thomas Jefferson | Theodore Roosevelt
+his | 2 | Who was the British prime minister for most of World War II? | Winston Churchill | Neville Chamberlain | Clement Attlee | David Lloyd George
+his | 3 | Which English queen reigned during the defeat of the Spanish Armada? | Elizabeth I | Mary I | Victoria | Anne
+his | 2 | Which British monarch reigned for over 70 years until 2022? | Elizabeth II | Victoria | George VI | Edward VII
+his | 2 | Who gave the "I Have a Dream" speech in 1963? | Martin Luther King Jr. | Malcolm X | John F. Kennedy | Nelson Mandela
+his | 3 | In which year did the Great Fire of London happen? | 1666 | 1066 | 1766 | 1606
+his | 3 | Which ship carried English Pilgrims to America in 1620? | Mayflower | Endeavour | Victory | Beagle
+his | 2 | Who was the first woman to become UK prime minister? | Margaret Thatcher | Theresa May | Queen Victoria | Emmeline Pankhurst
+his | 3 | Which wall fell in 1989, a symbol of the end of the Cold War? | Berlin Wall | Hadrian's Wall | Great Wall | Western Wall
+art | 1 | Who wrote "Hamlet"? | William Shakespeare | Charles Dickens | Jane Austen | Mark Twain
+art | 1 | Who wrote "Alice's Adventures in Wonderland"? | Lewis Carroll | J. R. R. Tolkien | C. S. Lewis | Roald Dahl
+art | 2 | Who wrote "The Lord of the Rings"? | J. R. R. Tolkien | C. S. Lewis | J. K. Rowling | George Orwell
+art | 2 | Who wrote "A Christmas Carol"? | Charles Dickens | Oscar Wilde | Thomas Hardy | H. G. Wells
+art | 2 | Who wrote "To Kill a Mockingbird"? | Harper Lee | Toni Morrison | Margaret Mitchell | Maya Angelou
+art | 2 | Who wrote "The Chronicles of Narnia"? | C. S. Lewis | J. R. R. Tolkien | Roald Dahl | Enid Blyton
+art | 3 | Who wrote "The Great Gatsby"? | F. Scott Fitzgerald | Ernest Hemingway | John Steinbeck | William Faulkner
+art | 3 | Who wrote "Frankenstein"? | Mary Shelley | Emily Brontë | Bram Stoker | Jane Austen
+art | 3 | Who wrote "Wuthering Heights"? | Emily Brontë | Charlotte Brontë | Anne Brontë | George Eliot
+art | 2 | Who wrote "Charlie and the Chocolate Factory"? | Roald Dahl | Lewis Carroll | Dr. Seuss | Beatrix Potter
+art | 1 | Which British band sang "Bohemian Rhapsody"? | Queen | The Beatles | Oasis | The Rolling Stones
+art | 3 | Which poet wrote "The Road Not Taken"? | Robert Frost | Walt Whitman | Emily Dickinson | Edgar Allan Poe
+spo | 1 | Which sport is played at Wimbledon? | Tennis | Golf | Cricket | Rugby
+spo | 2 | Which sport uses wickets, a bat and a ball? | Cricket | Baseball | Hockey | Polo
+spo | 2 | How many players are on a cricket team in a match? | 11 | 9 | 10 | 12
+spo | 2 | Which sport is the Super Bowl the championship of? | American football | Baseball | Basketball | Ice hockey
+spo | 3 | Which famous horse race is run at Aintree? | Grand National | Kentucky Derby | Epsom Derby | Melbourne Cup
+spo | 2 | Which country is the home of the Premier League? | England | Spain | Germany | Italy
+spo | 3 | Which ancient rivalry boat race is rowed on the Thames each year? | Oxford v Cambridge | Harvard v Yale | Eton v Harrow | London v York
+gen | 1 | What is the name of the famous clock tower in London? | Big Ben | Tower Bridge | London Eye | The Shard
+gen | 1 | What is the official home of the British monarch in London? | Buckingham Palace | Windsor Castle | Kensington Palace | Westminster Abbey
+gen | 2 | Where does the US president live and work? | The White House | The Capitol | The Pentagon | Camp David
+gen | 2 | Which holiday in the United States is celebrated with turkey in November? | Thanksgiving | Halloween | Independence Day | Easter
+gen | 2 | Which British dish is fried fish served with chips? | Fish and chips | Shepherd's pie | Bangers and mash | Sunday roast
+gen | 3 | What is the name of the London underground railway? | The Tube | The Metro | The Subway | The Overground only
+gen | 2 | Which famous London bridge opens to let ships pass? | Tower Bridge | London Bridge | Westminster Bridge | Millennium Bridge
+gen | 3 | What is the national flower of England? | Rose | Thistle | Daffodil | Shamrock
+gen | 3 | What is the national animal of Scotland? | Unicorn | Lion | Red deer | Eagle
+gen | 2 | Which US city is known as the Big Apple? | New York | Chicago | Los Angeles | Boston
+gen | 2 | What is the currency of the United Kingdom? | Pound sterling | Euro | Dollar | Shilling

@@ -1,0 +1,163 @@
+What does CPU stand for? | Central Processing Unit | Access memory | Hard disk | Graphics card
+Who founded Microsoft? | Bill Gates | Steve Jobs | Mark Zuckerberg | Elon Musk
+What is the language that structures web pages? | HTML | CSS | Python | SQL
+How many bits are in one byte? | 8 | 4 | 16 | 10
+What is the best-known open-source operating system? | Linux | Windows | Mac | iPhone
+What is the language that styles how web pages look? | CSS | HTML | Java | PHP
+What does GPS stand for? | Global Positioning System | Cellular calling system | The internet | Operating system
+Who invented the World Wide Web? | Tim Berners-Lee | Larry Page | Dennis Ritchie | Linus Torvalds
+Which storage unit is largest? | Terabyte | Gigabyte | Megabyte | Kilobyte
+How many bytes are in a kilobyte in binary? | 1024 | 1000 | 512 | 2048
+Which programming language shares its name with a snake? | Python | Java | Ruby | C
+What was the network that came before the internet? | ARPANET | Ethernet | Usenet | Bluetooth
+In which year was the first iPhone released? | 2007 | 2003 | 2010 | 2005
+Who created Linux? | Linus Torvalds | Richard Stallman | Dennis Ritchie | Ken Thompson
+Which of these is an input device? | Keyboard | Printer | Speakers | Monitor
+Which of these is an output device? | Printer | Mouse | Scanner | Microphone
+What does RAM stand for? | Random Access Memory | Read-only memory | Graphics processing unit | Permanent storage
+Which company makes the iPhone? | Apple | Samsung | Google | Sony
+Which company develops the Android operating system? | Google | Apple | Microsoft | Nokia
+Which of these is a web browser? | Chrome | Windows | Office | Linux
+What does a computer mouse do? | Controls the on-screen pointer | Prints documents | Stores files | Plays sound
+What does USB stand for? | Universal Serial Bus | Universal System Backup | United Storage Board | Unified Serial Browser
+Which extension is for an image file? | jpg | mp3 | docx | exe
+Which extension is for an audio file? | mp3 | png | pdf | zip
+What does the .exe extension usually mean? | A program's executable file | A digital photo | An audio clip | A compressed file
+What does PC stand for? | Personal Computer | Public Computer | Portable Circuit | Power Control
+Which symbol separates the user name from the domain in an email address? | @ | # | & | %
+Which of these is an operating system? | Windows | Excel | Photoshop | Chrome
+What are the physical parts of a computer called? | Hardware | Software | Algorithm | Network
+What are the programs and apps that run on a computer called? | Software | Hardware | Cables | Motherboard
+Which language is used to work with databases? | SQL | CSS | HTML | Photoshop
+In what unit is processor speed usually measured? | Gigahertz | Volts | Watts | Pixels
+What is the smallest element of a digital image? | Pixel | Byte | Hertz | Watt
+Which of these is used to store files? | USB flash drive | Mouse | Monitor | Speaker
+Which device shares the internet connection with devices at home? | Router | Printer | Scanner | Keyboard
+What is the attack that uses fake messages to trick users and steal their data? | Phishing | Encryption | Backup | Compression
+What is malware that copies itself and infects files called? | Virus | Browser | Editor | Compiler
+What is the main purpose of a password? | To block unauthorised access | To speed up the internet | To save storage space | To improve image quality
+What term describes machines imitating human intelligence? | Artificial intelligence | Virtual reality | Cloud computing | Internet of Things
+Which company developed Windows? | Microsoft | Apple | Google | IBM
+Which of these is a programming language? | Java | Windows | YouTube | WhatsApp
+Which device turns printed pages and photos into digital files? | Scanner | Printer | Router | Speaker
+What do we call the web page address we type into the browser? | URL | Subdomain | Email | Executable file
+What is a network covering a home or small office called? | LAN | WAN | RAM | URL
+Which component executes program instructions in a computer? | Processor | Monitor | Keyboard | Power supply
+Which of these keeps data after the computer is turned off? | Hard disk | RAM | Cache memory | CPU registers
+What does downloading a file mean? | Bringing it from the internet to your device | Uploading it to the internet | Deleting it for good | Printing it
+What is the Windows shortcut to copy selected text? | Ctrl+C | Ctrl+V | Ctrl+X | Ctrl+Z
+What is the keyboard shortcut to undo the last action? | Ctrl+Z | Ctrl+C | Ctrl+P | Ctrl+S
+Which company makes Galaxy phones? | Samsung | Huawei | Sony | Nokia
+Which company makes the PlayStation? | Sony | Nintendo | Microsoft | Sega
+What do the letters QR in "QR code" stand for? | Quick Response | Quality Record | Quantum Reader | Quick Redirect
+Which storage unit is smaller than a kilobyte? | Byte | Megabyte | Gigabyte | Terabyte
+What is the smallest unit of information in a computer? | Bit | Byte | Kilobyte | Megabyte
+Which number system do computers use internally? | Binary | Decimal | Sexagesimal | Roman
+Which two digits are used in binary? | 0 and 1 | 1 and 2 | 0 and 9 | 1 and 10
+Which device is used to input sound into a computer? | Microphone | Speaker | Printer | Monitor
+Which operating system do iPhones run? | iOS | Android | Windows | Linux
+What is the official app store for Android? | Google Play | App Store | Steam | Netflix
+Which short-range wireless technology commonly connects headphones to a phone? | Bluetooth | HDMI | Ethernet | VGA
+What is saving an extra copy of data in case it is lost called? | Backup | Phishing | Downloading | Digital cloning
+What is the main job of a GPU? | Processing graphics and images | Cooling the device | Storing files | Connecting to the internet
+With which extension are modern Word documents saved? | docx | xlsx | pptx | mp4
+With which extension are modern Excel spreadsheets saved? | xlsx | docx | pptx | jpg
+What does HTTP stand for? | Hypertext Transfer Protocol | File transfer protocol | Email protocol | Domain name system
+What does FTP stand for? | File Transfer Protocol | Hypertext transfer protocol | Internet protocol | Transmission control protocol
+What does DNS do? | Turns domain names into IP addresses | Encrypts connections | Protects networks from viruses | Compresses web pages
+What does an IP address do? | Identifies a device on a network | Speeds up the processor | Stores passwords | Prints documents
+What does the S in HTTPS stand for? | Secure | Speed | Server | Simple
+What does ALU stand for in a processor? | Arithmetic Logic Unit | Automatic Logic Unit | Access Local Unit | Advanced Load Unit
+What does ROM stand for? | Read-Only Memory | Random access memory | Cache memory | Video memory
+What does the BIOS do when a computer starts? | Sets up the hardware and starts loading the OS | Deletes temporary files | Updates the browser | Scans for viruses
+Which of these is NOT inside an SSD? | Spinning magnetic platters | Flash memory chips | A storage controller | A data connector
+Who created the Python language? | Guido van Rossum | Linus Torvalds | James Gosling | Bjarne Stroustrup
+Who created the Java language? | James Gosling | Guido van Rossum | Dennis Ritchie | Tim Berners-Lee
+Who founded the GNU project and the Free Software Foundation? | Richard Stallman | Linus Torvalds | Bill Gates | Steve Wozniak
+Who devised the theoretical model known as the Turing machine? | Alan Turing | Charles Babbage | John von Neumann | Claude Shannon
+Who designed the Analytical Engine and is called the father of the computer? | Charles Babbage | Alan Turing | Blaise Pascal | John Napier
+What electronic part did the ENIAC computer use for its calculations? | Vacuum tubes | Transistors | Integrated circuits | Microprocessors
+Who invented the computer mouse? | Douglas Engelbart | Steve Jobs | Bill Gates | Alan Kay
+What is binary 101 in decimal? | 5 | 3 | 6 | 7
+How many different symbols does hexadecimal use? | 16 | 8 | 10 | 12
+Which is the main language for adding interactivity to web pages in the browser? | JavaScript | SQL | C# | Swift
+Which kind of database stores data in tables of rows and columns? | Relational | Graph | Key-value | Hierarchical file
+What does a primary key do in a database table? | Uniquely identifies each record | Encrypts the data | Sorts the columns alphabetically | Deletes duplicates automatically
+Which SQL command retrieves data from a table? | SELECT | INSERT | DELETE | CREATE
+Which kernel is Android based on? | Linux | Windows NT | Darwin | MS-DOS
+What is cloud computing? | On-demand computing services over the internet | Storing data only on a local disk | An internal network with no internet | A device that simulates weather
+What does a firewall do? | Monitors and controls network traffic by rules | Speeds up the internet | Backs up files | Compresses files
+What is encryption? | Turning data into a form readable only with a key | Compressing files to shrink them | Deleting data for good | Copying data to another device
+What is two-factor authentication? | Verifying identity with two different factors | Using two similar passwords | Logging in from two devices at once | Changing the password twice
+What is malware that encrypts a victim's files and demands payment called? | Ransomware | Adware | Spyware | Firmware
+What is malware disguised as a useful program called? | Trojan horse | Worm | Adware | Compressed package
+What is machine learning? | Systems learning from data without explicit code for every case | Writing instructions by hand for every case | Building heavy machinery | Teaching students online
+What inspired artificial neural networks? | The human brain | Blood circulation | The digestive system | The magnetic field
+What does LED stand for? | Light-Emitting Diode | Liquid crystal display | Digital display unit | Laser lamp
+Which electronic component stores electric charge temporarily? | Capacitor | Resistor | Diode | Fuse
+Which HTML tag creates a hyperlink? | <a> | <p> | <img> | <div>
+What does JSON stand for? | JavaScript Object Notation | Java Standard Output Network | JavaScript Online Node | Joint System Object Name
+Which image format supports simple animations? | GIF | JPG | BMP | TIFF
+What is the main purpose of ZIP files? | Compressing and bundling files | Playing video | Editing images | Scanning for viruses
+How many bits long is an IPv4 address? | 32 | 64 | 128 | 16
+Which wired technology most commonly connects devices on a LAN? | Ethernet | Bluetooth | NFC | GPS
+What does a compiler do? | Turns source code into machine code | Only finds spelling mistakes | Stores variables | Designs the user interface
+What is a variable in programming? | A name for a memory place that holds a value | An input device | A kind of loop | An executable file
+What is a loop for? | Repeating a set of instructions | Stopping the program | Encrypting data | Only printing errors
+What is a bug in programming? | A mistake in a program causing wrong behaviour | A virus that infects the device | An old programming language | A testing device
+What is Git used for? | Version control of source code | Designing images | Managing databases | Hosting email
+Which colour model is usually used in printing? | CMYK | RGB | HSL | YUV
+Which language did Apple introduce in 2014 for building apps for its systems? | Swift | Kotlin | Dart | Go
+What does a SIM card do? | Identifies the subscriber on the phone network | Increases battery capacity | Improves camera quality | Runs games
+Which technology lets you pay by holding your phone near a reader? | NFC | GPS | HDMI | LAN
+Whose law predicts that the number of transistors on a chip doubles regularly? | Gordon Moore | Steve Wozniak | John von Neumann | Bill Joy
+What is the default port for SSH? | 22 | 80 | 443 | 25
+What is the default port for DNS? | 53 | 21 | 110 | 3306
+How many bits long is an IPv6 address? | 128 | 32 | 64 | 256
+How many bits long is a MAC address? | 48 | 32 | 64 | 128
+How many layers does the OSI model have? | 7 | 4 | 5 | 9
+Which OSI layer is responsible for routing between networks? | Network layer | Data link layer | Transport layer | Application layer
+Which transport protocol does not guarantee delivery or order of packets? | UDP | TCP | SCTP | TLS
+What is the order of messages in TCP's three-way handshake? | SYN, SYN-ACK, ACK | SYN, ACK, FIN | ACK, SYN, FIN | SYN, FIN, ACK
+In which year was the first message sent over ARPANET? | 1969 | 1971 | 1975 | 1983
+In which year did ARPANET officially adopt TCP/IP? | 1983 | 1969 | 1974 | 1991
+At which organisation did Tim Berners-Lee propose the web? | CERN | Stanford | MIT | Bell Labs
+Which modern firmware replaced the BIOS in most computers? | UEFI | CMOS | POST | MBR
+In which year did Linus Torvalds announce the Linux kernel? | 1991 | 1985 | 1995 | 1999
+What was Intel's first commercial microprocessor, from 1971? | Intel 4004 | Intel 8086 | Intel 8080 | Intel 286
+What is the key feature of the von Neumann architecture? | Instructions and data in one shared memory | Separate memories for instructions and data | No control unit | Parallel processing on thousands of cores
+What is the time complexity of binary search in a sorted array? | O(log n) | O(n) | O(n log n) | O(1)
+Which data structure works on the LIFO principle? | Stack | Queue | Tree | Hash table
+What is the average lookup time in a hash table? | O(1) | O(n) | O(log n) | O(n²)
+What is the worst-case time complexity of bubble sort? | O(n²) | O(n) | O(log n) | O(n log n)
+What does the A in the ACID database properties stand for? | Atomicity | Availability | Authentication | Accuracy
+What is the main goal of database normalisation? | Reducing repetition and keeping data consistent | Making tables larger | Encrypting records | Speeding up the network
+What does a foreign key do in a database? | Links one table to another by pointing to its primary key | Encrypts the column | Stops new records being added | Sorts the table in descending order
+Which SQL clause combines rows of two tables on a shared column? | JOIN | GROUP BY | ORDER BY | LIMIT
+How many bits per character does the original ASCII define? | 7 | 8 | 16 | 32
+How many bytes does UTF-8 use for one character? | 1 to 4 | Always 2 | Always 4 | 2 to 8
+Which maths problem makes RSA hard to break? | Factoring large numbers into primes | Adding prime numbers | Finding square roots | Multiplying matrices
+Which of these encryption algorithms is symmetric? | AES | RSA | ECC | Diffie-Hellman
+How long is the output of the SHA-256 hash, in bits? | 256 | 128 | 160 | 512
+With which key does the recipient decrypt a message encrypted with their public key? | Their private key | Their public key itself | The sender's public key | The sender's password
+Which attack floods a server with requests from many devices to take it down? | DDoS | XSS | SQL Injection | Phishing
+Which attack injects malicious JavaScript into pages other users view? | XSS | DDoS | Ransomware | Keylogging
+What is the fastest level of the memory hierarchy? | CPU registers | L2 cache | RAM | Hard disk
+Who developed C++ as an extension of C? | Bjarne Stroustrup | Dennis Ritchie | James Gosling | Rasmus Lerdorf
+Who created JavaScript at Netscape? | Brendan Eich | James Gosling | Guido van Rossum | Rasmus Lerdorf
+Which pioneer developed the first compiler for a programming language in 1952? | Grace Hopper | Ada Lovelace | Hedy Lamarr | Katherine Johnson
+Who is considered the founder of information theory with his famous 1948 paper? | Claude Shannon | Norbert Wiener | John von Neumann | Alan Turing
+Who invented Ethernet at Xerox PARC? | Robert Metcalfe | Vint Cerf | Bob Kahn | Tim Berners-Lee
+Who designed TCP/IP together with Vint Cerf? | Bob Kahn | Robert Metcalfe | Larry Roberts | Dennis Ritchie
+In which year did Turing publish the paper proposing the Turing test? | 1950 | 1943 | 1956 | 1965
+Who coined the term artificial intelligence? | John McCarthy | Alan Turing | Norbert Wiener | John von Neumann
+Who invented the perceptron in 1958? | Frank Rosenblatt | Geoffrey Hinton | Yann LeCun | John McCarthy
+In supervised learning, what data is the model trained on? | Data labelled with the correct outputs | Data with no labels at all | Rewards only | Random numbers
+What does overfitting mean in machine learning? | Great on training data but poor on new data | Poor on all data | Training with no data | Very fast training
+Which RAID level uses mirroring? | RAID 1 | RAID 0 | RAID 5 | RAID 6
+Which protocol is used to send outgoing email? | SMTP | IMAP | POP3 | FTP
+How many valid host addresses are in the network 192.168.1.0/24? | 254 | 256 | 255 | 253
+Which of these is a private address under RFC 1918? | 192.168.0.5 | 8.8.8.8 | 172.32.0.1 | 11.0.0.1
+What is the output of an XOR gate when both inputs are 1? | 0 | 1 | -1 | Undefined
+What does typeof null return in JavaScript? | object | null | undefined | number
+Which Python data type can be changed after it is created? | list | tuple | str | int
