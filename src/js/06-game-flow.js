@@ -34,12 +34,12 @@ const fixedQ=()=>ONLINE&&!ONLINE.ranked?(+(ONLINE.s&&ONLINE.s.qdiff)||0):0;
 function tileDiff(tt){if(fixedQ())return fixedQ();const e=1+2*progress()+(tt&&tt.owner>=0?.35:0);const w=[1,2,3].map(d=>Math.max(.04,1-Math.abs(d-e)*.95));let r=Math.random()*(w[0]+w[1]+w[2]),a=0;for(let i=0;i<3;i++){a+=w[i];if(r<a)return i+1;}return 2;}
 // Green Castle challenge: follows the match difficulty (a friends-room fixed level, or the scaled level for this point of the match)
 function chalSteps(){const f=fixedQ();if(f)return CHAL_DIFF.map(()=>f);const b=1+2*progress();return[-.3,-.3,0,0,.4].map(o=>clamp(Math.round(b+o),1,3));}
-function pickQ(diff){const cats=G.cats;
+function pickQ(diff){const cats=qCats(G.cats),BY=qBy(),GEN=qGen();
  for(let n=0;n<40;n++){const cat=pick(cats),gens=GEN[cat],cur=BY[cat];let q=null;
   if(gens&&(!cur||Math.random()<.5))q=pick(gens)(diff);
   else if(cur){for(const d of [diff,diff-1,diff+1,diff-2,diff+2]){if(d<1||d>3)continue;const pool=cur[d].filter(r=>!G.asked.has(r[2]));if(pool.length){const r=pick(pool);q=mk(r[0],r[1],r[2],r[3],r.slice(4));break;}}}
   if(q&&!G.asked.has(q.q)){G.asked.add(q.q);return q;}}
- const q=genMath(diff);G.asked.add(q.q);return q;}
+ const q=qMath(diff);G.asked.add(q.q);return q;}
 // legality of an action for player p on tile i ('' = allowed)
 function whyNot(p,i){const T=G.map.tiles,tt=T[i];if(tt.kind==='home')return'w_home';if(tt.owner===p.id)return'w_own';if(!tt.nb.some(n=>T[n].owner===p.id))return'w_adj';
  if(tt.kind==='center'&&terrCount(p)<NEED_TERR)return'w_need';return'';}
@@ -88,8 +88,8 @@ function ask(q,o){return new Promise((resolve,reject)=>{
    if(ak){b.innerHTML=esc(t(l)+kh(key))+' '+ak.html;b.classList.toggle('akarm',!!ak.armed);}else if(n>0&&typeof akToolTag==='function'){b.innerHTML=esc(t(l)+kh(key))+' <span class="aktag free"><b>'+esc(t('ak_free'))+'</b></span>';b.classList.remove('akarm');}else{b.textContent=t(l)+kh(key)+' ×'+n;b.classList.remove('akarm');}
    b.disabled=done||(G.q&&G.q.hold)||(k==='fifty'&&gone.size>0)||(!n&&!ak);});
   if(typeof akQPaint==='function')akQPaint();}
- function render(){$('#qcat').textContent=CATS[cur.cat][1]+' '+catName(cur.cat);$('#qdiff').textContent='★'.repeat(cur.diff)+'☆'.repeat(3-cur.diff);const qt=$('#qtext');qt.textContent=cur.q;qt.className=cur.ltr?'ltr':'';qt.dir=cur.ltr?'ltr':'rtl';
-  const box=$('#qopts');box.innerHTML='';sel=null;$('#qConfirm').hidden=true;cur.opts.forEach((tx,i)=>{const b=document.createElement('button');b.className='opt';b.dir='rtl';const n=document.createElement('i');n.textContent=i+1;const s=document.createElement('span');s.textContent=tx;b.append(n,s);b.onclick=()=>choose(i);box.appendChild(b);});gone.clear();pw();if(typeof calcSync==='function')calcSync(cur);if(typeof qrReset==='function')qrReset();}
+ function render(){$('#qcat').textContent=CATS[cur.cat][1]+' '+catName(cur.cat);$('#qdiff').textContent='★'.repeat(cur.diff)+'☆'.repeat(3-cur.diff);const qt=$('#qtext');qt.textContent=cur.q;const lt=cur.ltr||qEn();qt.className=lt?'ltr':'';qt.dir=lt?'ltr':'rtl';   // English questions read left to right
+  const box=$('#qopts');box.innerHTML='';sel=null;$('#qConfirm').hidden=true;cur.opts.forEach((tx,i)=>{const b=document.createElement('button');b.className='opt';b.dir=qEn()?'ltr':'rtl';const n=document.createElement('i');n.textContent=i+1;const s=document.createElement('span');s.textContent=tx;b.append(n,s);b.onclick=()=>choose(i);box.appendChild(b);});gone.clear();pw();if(typeof calcSync==='function')calcSync(cur);if(typeof qrReset==='function')qrReset();}
  function choose(i){if(done||gone.has(i)||(G.q&&G.q.hold))return;if(!ST.confirmAns){fin(i);return;}sel=i;SND.play('select');[...$('#qopts').children].forEach((b,k)=>b.classList.toggle('sel',k===i));const c=$('#qConfirm');c.textContent=t('confirm');c.hidden=false;}
  function confirmA(){if(sel!=null&&!done)fin(sel);}
  function fin(i,timeout){if(done)return;done=true;clearInterval(iv);const ok=i===cur.ans;$('#qConfirm').hidden=true;

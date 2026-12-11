@@ -4,7 +4,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rnd(a,b+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-const CATS={gen:['عام','🌍','General'],sci:['علوم','🔬','Science'],his:['تاريخ','🏛️','History'],geo:['جغرافيا','🗺️','Geography'],rel:['دين وثقافة','🕌','Faith & culture'],spo:['رياضة','⚽','Sports'],art:['أدب وفنون','🎭','Arts & letters'],tec:['تقنية','💻','Technology'],math:['حساب','➗','Math'],lang:['لغة عربية','📖','Arabic language']};
+const CATS={gen:['عام','🌍','General'],sci:['علوم','🔬','Science'],his:['تاريخ','🏛️','History'],geo:['جغرافيا','🗺️','Geography'],rel:['دين وثقافة','🕌','Faith & culture'],spo:['رياضة','⚽','Sports'],art:['أدب وفنون','🎭','Arts & letters'],tec:['تقنية','💻','Technology'],math:['حساب','➗','Math'],lang:['لغة عربية','📖','English language']};
 // [cat, difficulty, question, correct, wrong1, wrong2, wrong3]
 const BANK=[
 ['geo',1,'ما أكبر محيط في العالم؟','المحيط الهادئ','المحيط الأطلسي','المحيط الهندي','المحيط المتجمد الشمالي'],

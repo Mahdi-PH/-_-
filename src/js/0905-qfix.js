@@ -13,7 +13,7 @@ function qfApply(q,f){const old=q.opts||[],right=f.a,oldRight=old[q.ans];
  const _pq=pickQ;pickQ=function(){for(let n=0;n<8;n++){let q=_pq.apply(this,arguments),seen=new Set();
    while(q&&QF.map.has(q.q)&&!seen.has(q.q)){const f=QF.map.get(q.q);seen.add(q.q);if(f.del){q=null;break;}q=qfApply(q,f);}
    if(q)return q;}
-  return genMath(arguments[0]);};
+  return qMath(arguments[0]);};
  const _qh=qrLoadHidden;qrLoadHidden=async function(){await Promise.all([_qh.apply(this,arguments),qfLoad()]);qfHide();};
  qfLoad();
 })();

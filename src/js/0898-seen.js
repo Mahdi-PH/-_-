@@ -8,7 +8,7 @@ function qsLoad(){const k='kc-seen-q-'+(((typeof Profile!=='undefined'&&Profile.
 function qsSeen(text){qsLoad();return QS.set.has(qsHash(text));}
 function qsMark(text){qsLoad();const h=qsHash(text);if(QS.set.has(h)){QS.list.splice(QS.list.indexOf(h),1);}QS.list.push(h);
  while(QS.list.length>QS.max)QS.list.shift();QS.set=new Set(QS.list);try{localStorage.setItem(QS.key,JSON.stringify(QS.list));}catch(e){}}
-pickQ=function(diff){const cats=G.cats,hidden=(typeof QR!=='undefined'&&QR.hidden)||new Set();
+pickQ=function(diff){const cats=qCats(G.cats),BY=qBy(),GEN=qGen(),hidden=(typeof QR!=='undefined'&&QR.hidden)||new Set();
  const free=s=>!G.asked.has(s)&&!hidden.has(s);
  const take=q=>{G.asked.add(q.q);qsMark(q.q);return q;};
  for(let n=0;n<60;n++){const relax=n>=40,cat=pick(cats),gens=GEN[cat],cur=BY[cat];let q=null;
@@ -17,4 +17,4 @@ pickQ=function(diff){const cats=G.cats,hidden=(typeof QR!=='undefined'&&QR.hidde
     // unseen of this category and difficulty first; already-seen ones only when none are left
     const fresh=all.filter(r=>!qsSeen(r[2])),r=pick(fresh.length?fresh:all);q=mk(r[0],r[1],r[2],r[3],r.slice(4));break;}}
   if(q)return take(q);}
- return take(genMath(diff));};
+ return take(qMath(diff));};

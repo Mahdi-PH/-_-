@@ -27,7 +27,7 @@ def build(site):
         if k in js:js=js.replace(k,A(f))
     title=A(R('assets','title','title.webp'));menu=A(R('assets','menu-bg.webp'))
     js=(js.replace('__MAP_DATA_URI__',A(R('assets','kingdom-map.webp'))).replace('__ISLAND_DATA_URI__',A(R('assets','kingdom-map-island.webp'))).replace('__PLATE_DATA_URI__',A(R('assets','plate.webp')))
-          .replace('__MENU_DATA_URI__',menu).replace('__VOICE_LIB__',json.dumps(vl,ensure_ascii=False)).replace('__QDATA__',qdata)
+          .replace('__MENU_DATA_URI__',menu).replace('__VOICE_LIB__',json.dumps(vl,ensure_ascii=False)).replace('__QDATA__',qdata).replace('__QDATA_EN__',open(R('assets','qmerged','questions_en.json'),encoding='utf-8').read())
           .replace('__ARKAN_DATA_URI__',A(R('assets','arkan128.png'))))
     left=sorted(set(re.findall(r'__[A-Z_]+_DATA_URI__|__ASSET_[a-z0-9_]+__',js)))
     if left:raise SystemExit('unfilled placeholders: %s'%left)
