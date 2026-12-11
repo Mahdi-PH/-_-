@@ -1,13 +1,14 @@
-# Battle setup modes (Dec 2026): a slow ranked paint must never land on the friends setup (it did the first time after visiting
-# ranked: the friends screen turned into the ranked one, the second visit was right), and a slow friends paint never lands on
-# the ranked setup. Room settings: no bottom «Back» button; one small «Create room» button in the bottom reading-end corner,
+# Battle setup modes (Dec 2026): friends and ranked are fully separate — each has its own pane, and at no moment (while the
+# network is slow, right after switching) does the ranked setup show friends content or the friends setup show ranked content;
+# a pane not painted yet shows a loading mark. Room settings: no bottom «Back» button; one small «Create room» button in the bottom reading-end corner,
 # in the player's language; the top arrow returns to where the window was opened from (the friends setup).
 # Arabic and English at 851x393, 740x360 and 1180x820.
 import asyncio,os,sys
 from playwright.async_api import async_playwright
 URL='file://'+os.path.abspath('dist/index.html');FAIL=[]
 def ck(n,c):print(('PASS ' if c else 'FAIL ')+n);(None if c else FAIL.append(n))
-PANE="(()=>{const s=$('#setup'),p=$('#frPane');return [s.classList.contains('fr')?'fr':s.classList.contains('rk')?'rk':'ai',p?(p.querySelector('.rkcard')?'ranked':p.querySelector('#frCode,.frf,#frTribes')?'friends':'other'):'none']})()"
+PANE="""(()=>{const s=$('#setup'),vis=[...s.querySelectorAll('.rkcard,#rkFind,#frCode,.frf,#frTribes,.mdload')].filter(e=>e.getClientRects().length);
+ return [s.classList.contains('fr')?'fr':s.classList.contains('rk')?'rk':'ai',vis.some(e=>e.matches('.rkcard,#rkFind'))?'ranked':vis.some(e=>e.matches('#frCode,.frf,#frTribes'))?'friends':vis.some(e=>e.matches('.mdload'))?'loading':'none']})()"""
 SLOW="""(()=>{const slow=(o,k)=>{const f=o&&o[k];if(typeof f!=='function')return;o[k]=async function(){await new Promise(r=>setTimeout(r,900));return f.apply(this,arguments)}};
  ['roomList','rankedHistory'].forEach(k=>{slow(NB,k);slow(window.LocalBackend,k)});const pr=pgRefresh;pgRefresh=async function(){await new Promise(r=>setTimeout(r,900));return pr.apply(this,arguments)};
  const ti=trInit;trInit=async function(){await new Promise(r=>setTimeout(r,300));return ti.apply(this,arguments)};})()"""
@@ -23,12 +24,19 @@ async def run(b,w,h,lang):
   if lang=='en':await pg.evaluate("ST.lang='en';applyAll();saveST()")
   tag='%d%s'%(w,lang)
   await pg.evaluate(SLOW)
-  await pg.click('#mPlay');await pg.wait_for_timeout(700);await pg.click('#mdGrid .md-rk');await pg.wait_for_timeout(500)
-  await pg.click('#sBack');await pg.wait_for_timeout(500);await pg.click('#mdGrid .md-fr');await pg.wait_for_timeout(3200)
-  p=await pg.evaluate(PANE);ck('%s: friends after a quick look at ranked stays friends %s'%(tag,p),p==['fr','friends'])
-  await pg.click('#sBack');await pg.wait_for_timeout(500);await pg.click('#mdGrid .md-rk');await pg.wait_for_timeout(3200)
-  p=await pg.evaluate(PANE);ck('%s: ranked after a quick look at friends stays ranked %s'%(tag,p),p==['rk','ranked'])
-  await pg.click('#sBack');await pg.wait_for_timeout(500);await pg.click('#mdGrid .md-fr');await pg.wait_for_timeout(2600)
+  async def watch(card,want,other):
+    await pg.click(card);seen=[]
+    for _ in range(14):
+      await pg.wait_for_timeout(250);p=await pg.evaluate(PANE);seen.append(p[1])
+      if p[0]!=want:seen.append('mode:'+p[0])
+    return seen
+  await pg.click('#mPlay');await pg.wait_for_timeout(700)
+  for rnd in range(2):
+    for card,want,mine,other in [('#mdGrid .md-rk','rk','ranked','friends'),('#mdGrid .md-fr','fr','friends','ranked')]:
+      seen=await watch(card,want,other)
+      ck('%s: %s setup (visit %d) never shows %s content, ends on its own %s'%(tag,mine,rnd+1,other,sorted(set(seen))),other not in seen and not any(x.startswith('mode:') for x in seen) and seen[-1]==mine)
+      await pg.click('#sBack');await pg.wait_for_timeout(500)
+  await pg.click('#mdGrid .md-fr');await pg.wait_for_timeout(2600)
   await pg.click('#frMk');await pg.wait_for_timeout(700)
   i=await pg.evaluate("""(()=>{const s=$('#roomModal .sheet').getBoundingClientRect(),btns=[...document.querySelectorAll('#rFoot button')].filter(b=>b.offsetParent),c=btns[0]&&btns[0].getBoundingClientRect();
    return{n:btns.length,txt:btns.map(b=>b.textContent.trim()),x:c?(c.left+c.width/2-s.left)/s.width:-1,y:c?(c.top+c.height/2-s.top)/s.height:-1,w:c?c.width/s.width:1,h:c?c.height:99,inView:!!c&&c.bottom<=innerHeight+1&&c.right<=innerWidth+1,arrows:document.querySelectorAll('#roomModal .nvBk').length}})()""")

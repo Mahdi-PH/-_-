@@ -666,7 +666,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 #setX,#helpX,#statsX,.shead .ibtn{width:clamp(26px,8.5vh,36px)!important;height:clamp(26px,8.5vh,36px)!important;min-width:0!important;min-height:0!important;font-size:.95rem!important}
 #setup .setBody{display:grid;grid-auto-rows:min-content;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;align-content:start;justify-content:stretch;overflow-y:auto;overflow-x:hidden;padding:6px 12px 8px;scrollbar-width:thin;scrollbar-color:var(--kc-gold-2) transparent}
 #setup .set{padding:4px 8px 6px!important;gap:3px!important;border:1px solid var(--kc-line)!important;border-radius:11px;background:rgba(8,26,71,.38);margin:0!important;min-width:0}
-#setup .set:has(#catSeg),#setup #modeSet,#setup #frPane{grid-column:1/-1}
+#setup .set:has(#catSeg),#setup #modeSet,#setup #frPane,#setup #rkPane{grid-column:1/-1}
 #setup .set>label{display:flex;justify-content:space-between;align-items:center;font-size:clamp(.66rem,3.4vh,.8rem);line-height:1.15}
 #setup .seg{gap:4px}#setup .seg button{min-height:clamp(26px,8vh,34px);height:auto!important;font-size:clamp(.66rem,3.2vh,.78rem);padding:0 4px}
 #setup .set input[type=range]{min-height:20px}
@@ -784,7 +784,9 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 #roomModal .rcfg .seg button[aria-checked=true]{color:#2a1b00;background:linear-gradient(var(--g1),var(--g2) 40%,var(--g3));border-color:var(--g4);box-shadow:0 3px 0 var(--g4),inset 0 2px 0 rgba(255,255,255,.55)}
 .rcfg{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.rchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.rchips span{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.75rem}
 .rd{font-size:.75rem;opacity:.7}.rd.ok{color:#3ddc84;opacity:1}
-#setup #frPane{display:none}#setup.fr #frPane,#setup.rk #frPane{display:grid;gap:8px}#setup.fr .setBody>.set:not(#modeSet):not(#frPane),#setup.rk .setBody>.set:not(#modeSet):not(#frPane){display:none}
+#setup #frPane,#setup #rkPane{display:none}#setup.fr #frPane,#setup.rk #rkPane{display:grid;gap:8px}#setup.fr .setBody>.set:not(#modeSet):not(#frPane),#setup.rk .setBody>.set:not(#modeSet):not(#rkPane){display:none}
+#setup .mdload{display:grid;place-items:center;min-height:90px}#setup .mdload i{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,214,107,.25);border-top-color:var(--gold,#ffd66b);animation:mdspin .8s linear infinite}
+@keyframes mdspin{to{transform:rotate(360deg)}}
 .frrow{display:flex;gap:6px;align-items:center}.frrow input{flex:1}.frl{display:grid;gap:5px}.frl b{font-size:.8rem}
 .rcard2{display:flex;justify-content:space-between;align-items:center;font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--text);cursor:pointer}.rcard2 span{font-weight:800;letter-spacing:.15em}
 #setup.fr #sGo,#setup.rk #sGo{display:none}
@@ -3767,7 +3769,9 @@ const m=$('#menu');const chip=document.createElement('button');chip.id='tribeChi
 const tab=document.createElement('button');tab.id='chatTab2';tab.className='ctab';tab.hidden=true;tab.type='button';tab.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z" fill="currentColor"/></svg><i class="bdg" hidden></i>';m.appendChild(tab);
 // setup: match type switch + friends pane
 const body=document.querySelector('#setup .setBody');const ms=document.createElement('div');ms.className='set';ms.id='modeSet';ms.innerHTML='<label data-i="mode_t"></label><div class="seg" id="modeSeg"><button data-m="ai" data-i="mode_ai"></button><button data-m="fr" data-i="mode_fr"></button><button data-m="rk" data-i="mode_rk"></button></div>';body.insertBefore(ms,body.firstChild);
-const fp=document.createElement('div');fp.id='frPane';fp.className='set';body.appendChild(fp);}
+const fp=document.createElement('div');fp.id='frPane';fp.className='set';body.appendChild(fp);
+// ranked has its own pane: the friends and ranked setups never share (or flash) each other's content
+const rp=document.createElement('div');rp.id='rkPane';rp.className='set';body.appendChild(rp);}
 function trT(){document.querySelectorAll('#tribeModal [data-i],#roomModal [data-i],#modeSet [data-i],#mTribes [data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#tcSend').textContent=t('chat_send');$('#tcIn').placeholder=t('chat_ph');}
 // ---------- init / sync ----------
 function trInit(){if(TR.ready)return TR.initP||Promise.resolve();if(!Profile.exists())return Promise.resolve();TR.initP=trInit2();return TR.initP;}
@@ -3861,7 +3865,11 @@ document.addEventListener('click',async e=>{const x=e.target;
 document.addEventListener('input',e=>{if(e.target.id==='tfQ'){clearTimeout(trSearch.h);trSearch.h=setTimeout(trSearch,250);}});
 function promptName(){return new Promise(res=>{const v=window.prompt?window.prompt(t('tr_name'),TR.tribe.name):null;res(v&&v.trim()||null);});}
 // ---------- setup: AI vs friends ----------
-function setMode(m){const s=$('#setup');s.classList.toggle('fr',m==='fr');s.classList.toggle('rk',m==='rk');if(m!=='rk')rkCancel();document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();else if(m==='rk')rkPaint();}
+Object.assign(I18N.ar,{md_load:'جارٍ التحميل…'});Object.assign(I18N.en,{md_load:'Loading…'});
+function setMode(m){const s=$('#setup');s.classList.toggle('fr',m==='fr');s.classList.toggle('rk',m==='rk');
+ // a pane not painted yet shows a small loading mark until its own content arrives
+ const P=m==='fr'?$('#frPane'):m==='rk'?$('#rkPane'):null;if(P&&!P.childElementCount)P.innerHTML='<div class="mdload" role="status" aria-label="'+t('md_load')+'"><i></i></div>';
+ if(m!=='rk')rkCancel();document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();else if(m==='rk')rkPaint();}
 async function frPaint(){await trInit();const P=$('#frPane');if(!P||!$('#setup').classList.contains('fr'))return;if(!TR.tribe){P.innerHTML='<p class="tdemo">'+t('fr_need')+'</p><button class="gbtn" id="frTribes" type="button">'+t('fr_open')+'</button>';return;}
  let rooms=[];try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div><div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>';}
@@ -4000,7 +4008,7 @@ function rkCard(){const m=rkMe(),r=m.rating==null?1000:m.rating,rt=PRG.tierOf(r)
 function rkEnds(){const dl=Math.ceil((PRG.seasonEnds(PRG.seasonOf())-Date.now())/864e5);return dl<=1?t('rk_ends1'):t('rk_ends',dl);}
 async function rkHist(){let h=[];try{h=await(await pgBackend()).seasons();}catch(e){}
  return'<details class="rkhist"><summary>'+t('rk_hist')+'</summary>'+(h.length?h.map(x=>{const rt=PRG.tierOf(x.final==null?1000:x.final);return'<div class="mrow">'+emblemSVG(rt.tier,rt.div,30)+'<div class="mi"><b>'+t('rk_season',x.season)+'</b><small>'+t('sr_title',esc(PRG.rankName(rt,LANG)))+'</small></div><div class="mx"><b>'+x.final+'</b><small>'+t('rk_rating')+'</small></div></div>';}).join(''):'<p class="tdemo">'+t('rk_hist_none')+'</p>')+'</details>';}
-async function rkPaint(){const HST=await rkHist();await pgRefresh();const P=$('#frPane');if(!P||!$('#setup').classList.contains('rk'))return;   // the player may have left the ranked setup meanwhile
+async function rkPaint(){const HST=await rkHist();await pgRefresh();const P=$('#rkPane');if(!P||!$('#setup').classList.contains('rk'))return;   // the player may have left the ranked setup meanwhile
  const bad=TR.off||!Profile.exists();
  if(RKS.q){P.innerHTML=rkCard()+'<div class="rkq"><div class="spin"></div><div><b>'+t('rk_search')+'</b><small id="rkInfo"></small></div><b id="rkTime" class="rkt">0:00</b></div><button class="gbtn ghost" id="rkCancel" type="button">'+t('rk_cancel')+'</button>';return;}
  P.innerHTML=rkCard()+(KC_ONLINE&&TR.off?netErrBox():'<p class="tdemo">'+(bad?t('rk_need_net'):t('rk_rules'))+'</p>')+(NB.kind==='local'&&!bad?'<p class="tdemo">'+t('rk_demo')+'</p>':'')+'<button class="gbtn" id="rkFind" type="button"'+(bad?' disabled':'')+'>'+t('rk_find')+'</button>'+HST;

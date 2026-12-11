@@ -666,7 +666,7 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 #setX,#helpX,#statsX,.shead .ibtn{width:clamp(26px,8.5vh,36px)!important;height:clamp(26px,8.5vh,36px)!important;min-width:0!important;min-height:0!important;font-size:.95rem!important}
 #setup .setBody{display:grid;grid-auto-rows:min-content;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;align-content:start;justify-content:stretch;overflow-y:auto;overflow-x:hidden;padding:6px 12px 8px;scrollbar-width:thin;scrollbar-color:var(--kc-gold-2) transparent}
 #setup .set{padding:4px 8px 6px!important;gap:3px!important;border:1px solid var(--kc-line)!important;border-radius:11px;background:rgba(8,26,71,.38);margin:0!important;min-width:0}
-#setup .set:has(#catSeg),#setup #modeSet,#setup #frPane{grid-column:1/-1}
+#setup .set:has(#catSeg),#setup #modeSet,#setup #frPane,#setup #rkPane{grid-column:1/-1}
 #setup .set>label{display:flex;justify-content:space-between;align-items:center;font-size:clamp(.66rem,3.4vh,.8rem);line-height:1.15}
 #setup .seg{gap:4px}#setup .seg button{min-height:clamp(26px,8vh,34px);height:auto!important;font-size:clamp(.66rem,3.2vh,.78rem);padding:0 4px}
 #setup .set input[type=range]{min-height:20px}
@@ -784,7 +784,9 @@ html.lite .modal{background:rgba(5,13,36,.84)}
 #roomModal .rcfg .seg button[aria-checked=true]{color:#2a1b00;background:linear-gradient(var(--g1),var(--g2) 40%,var(--g3));border-color:var(--g4);box-shadow:0 3px 0 var(--g4),inset 0 2px 0 rgba(255,255,255,.55)}
 .rcfg{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.rchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.rchips span{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.75rem}
 .rd{font-size:.75rem;opacity:.7}.rd.ok{color:#3ddc84;opacity:1}
-#setup #frPane{display:none}#setup.fr #frPane,#setup.rk #frPane{display:grid;gap:8px}#setup.fr .setBody>.set:not(#modeSet):not(#frPane),#setup.rk .setBody>.set:not(#modeSet):not(#frPane){display:none}
+#setup #frPane,#setup #rkPane{display:none}#setup.fr #frPane,#setup.rk #rkPane{display:grid;gap:8px}#setup.fr .setBody>.set:not(#modeSet):not(#frPane),#setup.rk .setBody>.set:not(#modeSet):not(#rkPane){display:none}
+#setup .mdload{display:grid;place-items:center;min-height:90px}#setup .mdload i{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,214,107,.25);border-top-color:var(--gold,#ffd66b);animation:mdspin .8s linear infinite}
+@keyframes mdspin{to{transform:rotate(360deg)}}
 .frrow{display:flex;gap:6px;align-items:center}.frrow input{flex:1}.frl{display:grid;gap:5px}.frl b{font-size:.8rem}
 .rcard2{display:flex;justify-content:space-between;align-items:center;font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--text);cursor:pointer}.rcard2 span{font-weight:800;letter-spacing:.15em}
 #setup.fr #sGo,#setup.rk #sGo{display:none}

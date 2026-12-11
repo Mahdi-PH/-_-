@@ -28,7 +28,9 @@ const m=$('#menu');const chip=document.createElement('button');chip.id='tribeChi
 const tab=document.createElement('button');tab.id='chatTab2';tab.className='ctab';tab.hidden=true;tab.type='button';tab.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z" fill="currentColor"/></svg><i class="bdg" hidden></i>';m.appendChild(tab);
 // setup: match type switch + friends pane
 const body=document.querySelector('#setup .setBody');const ms=document.createElement('div');ms.className='set';ms.id='modeSet';ms.innerHTML='<label data-i="mode_t"></label><div class="seg" id="modeSeg"><button data-m="ai" data-i="mode_ai"></button><button data-m="fr" data-i="mode_fr"></button><button data-m="rk" data-i="mode_rk"></button></div>';body.insertBefore(ms,body.firstChild);
-const fp=document.createElement('div');fp.id='frPane';fp.className='set';body.appendChild(fp);}
+const fp=document.createElement('div');fp.id='frPane';fp.className='set';body.appendChild(fp);
+// ranked has its own pane: the friends and ranked setups never share (or flash) each other's content
+const rp=document.createElement('div');rp.id='rkPane';rp.className='set';body.appendChild(rp);}
 function trT(){document.querySelectorAll('#tribeModal [data-i],#roomModal [data-i],#modeSet [data-i],#mTribes [data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#tcSend').textContent=t('chat_send');$('#tcIn').placeholder=t('chat_ph');}
 // ---------- init / sync ----------
 function trInit(){if(TR.ready)return TR.initP||Promise.resolve();if(!Profile.exists())return Promise.resolve();TR.initP=trInit2();return TR.initP;}
@@ -122,7 +124,11 @@ document.addEventListener('click',async e=>{const x=e.target;
 document.addEventListener('input',e=>{if(e.target.id==='tfQ'){clearTimeout(trSearch.h);trSearch.h=setTimeout(trSearch,250);}});
 function promptName(){return new Promise(res=>{const v=window.prompt?window.prompt(t('tr_name'),TR.tribe.name):null;res(v&&v.trim()||null);});}
 // ---------- setup: AI vs friends ----------
-function setMode(m){const s=$('#setup');s.classList.toggle('fr',m==='fr');s.classList.toggle('rk',m==='rk');if(m!=='rk')rkCancel();document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();else if(m==='rk')rkPaint();}
+Object.assign(I18N.ar,{md_load:'جارٍ التحميل…'});Object.assign(I18N.en,{md_load:'Loading…'});
+function setMode(m){const s=$('#setup');s.classList.toggle('fr',m==='fr');s.classList.toggle('rk',m==='rk');
+ // a pane not painted yet shows a small loading mark until its own content arrives
+ const P=m==='fr'?$('#frPane'):m==='rk'?$('#rkPane'):null;if(P&&!P.childElementCount)P.innerHTML='<div class="mdload" role="status" aria-label="'+t('md_load')+'"><i></i></div>';
+ if(m!=='rk')rkCancel();document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));if(m==='fr')frPaint();else if(m==='rk')rkPaint();}
 async function frPaint(){await trInit();const P=$('#frPane');if(!P||!$('#setup').classList.contains('fr'))return;if(!TR.tribe){P.innerHTML='<p class="tdemo">'+t('fr_need')+'</p><button class="gbtn" id="frTribes" type="button">'+t('fr_open')+'</button>';return;}
  let rooms=[];try{rooms=await NB.roomList(TR.tribe.id);}catch(e){}
  P.innerHTML='<div class="frrow"><input id="frCode" maxlength="6" placeholder="'+t('fr_enter')+'" autocomplete="off" style="text-transform:uppercase;text-align:center;letter-spacing:.2em"><button class="gbtn" id="frJoin" type="button">'+t('fr_join')+'</button><button class="gbtn ghost" id="frMk" type="button">'+t('tr_mkroom')+'</button></div><div class="frl"><b>'+t('tr_nrooms')+'</b>'+(rooms.length?rooms.map(r=>'<button class="rcard2" data-rc="'+r.code+'" type="button"><span dir="ltr">'+r.code+'</span><small>'+r.players.length+'/'+r.settings.players+' · '+esc(r.players[0].name)+'</small></button>').join(''):'<small>'+t('tr_noroom')+'</small>')+'</div>';}
