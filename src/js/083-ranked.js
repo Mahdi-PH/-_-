@@ -5,17 +5,26 @@ Object.assign(I18N.en,{mode_rk:'Ranked',rk_find:'Find match',rk_cancel:'Cancel s
 let _eb=0;
 const EBM=[['#f0b27a','#8a4a1c','#5b2f10'],['#fafbff','#96a1b5','#59647a'],['#fff0a0','#d4a017','#8a5a00'],['#effcff','#6ec3de','#2f6f8f'],['#d6f4ff','#4f93e8','#2446a8'],['#fff3b0','#e0b030','#b3261e']];
 // rank badges (Dec 2026): the six scientific ranks drawn by the game's designer (learner → guardian of knowledge), cut out of his
-// artwork with clean transparent edges (tools/cut_ranks.py). The Arabic rank name is part of each badge; in English the name is
-// shown as text beside the badge wherever the rank appears. The box keeps the old emblem footprint: width = size,
+// artwork with clean transparent edges (tools/cut_ranks.py). In Arabic the badge is shown exactly as drawn (the name is part of it);
+// in English a copy with the Arabic letters lifted off the plate is used and the English name is written on the plate. The box keeps the old emblem footprint: width = size,
 // height = size*134/128, so every screen keeps its layout; division pips (I-III) sit under the badge as before.
 const RK_IMG=['__ASSET_rw_rk_bronze__','__ASSET_rw_rk_silver__','__ASSET_rw_rk_gold__','__ASSET_rw_rk_platinum__','__ASSET_rw_rk_diamond__','__ASSET_rw_rk_legend__'],RK_URL=RK_IMG.map(kcBlobUrl);
+const RK_URL_EN=['__ASSET_rw_rk_en_bronze__','__ASSET_rw_rk_en_silver__','__ASSET_rw_rk_en_gold__','__ASSET_rw_rk_en_platinum__','__ASSET_rw_rk_en_diamond__','__ASSET_rw_rk_en_legend__'].map(kcBlobUrl);
+// inside of the name plate (left, right, top, bottom in % of the picture) and the English name split into its lines
+const RK_PLATE=[[12.5,87.15,61.88,83.17],[12.64,87.73,61.07,82.7],[12.73,86.52,61.32,82.44],[12.64,86.99,61.07,82.7],[12.64,87.36,62.31,83.17],[14.63,84.45,60.11,77.78]];
+const RK_EN_LINES=[['Learner'],['Seeker of','Knowledge'],['Intellectual'],['Researcher'],['Scientist'],['Guardian of','Knowledge']];
+// width of a line in Cairo black at 1px (measured once): the English name is sized to fill the plate without overflowing
+const RK_TW={};function rkTextW(x){if(RK_TW[x])return RK_TW[x];let w=x.length*.58;try{const g=(rkTextW.c||(rkTextW.c=document.createElement('canvas').getContext('2d')));g.font='900 100px Cairo,sans-serif';w=g.measureText(x).width/100*1.04;}catch(e){}return RK_TW[x]=w;}
 const RK_AR=[0.7129,0.7048,0.6794,0.6845,0.6759,0.5974];   // width / height of each badge picture
 const RK_LABEL={ar:['متعلّم', 'طالب العلم', 'مثقّف', 'الباحث', 'العالِم', 'حارس المعرفة'],en:['Learner', 'Seeker of Knowledge', 'Intellectual', 'Researcher', 'Scientist', 'Guardian of Knowledge']};
 const rkLabel=t=>(RK_LABEL[LANG]||RK_LABEL.ar)[t];
-function emblemSVG(tier,div,size){tier=Math.max(0,Math.min(5,tier|0));const s=size||48,h=Math.round(s*134/128),pip=div>0&&s>=30,ih=Math.round(pip?h*.86:h),iw=Math.min(s,Math.round(ih*RK_AR[tier])),nm=rkLabel(tier);
+function emblemSVG(tier,div,size){tier=Math.max(0,Math.min(5,tier|0));const s=size||48,h=Math.round(s*134/128),pip=div>0&&s>=30,ih=Math.round(pip?h*.86:h),iw=Math.min(s,Math.round(ih*RK_AR[tier])),nm=rkLabel(tier),en=LANG==='en';
+ let lab='';if(en){const P=RK_PLATE[tier],L=RK_EN_LINES[tier],bw=iw*(P[1]-P[0])/100*.9,bh=ih*(P[3]-P[2])/100,wm=Math.max(...L.map(rkTextW)),
+   fs=Math.min(bh*(L.length>1?.37:.5),bw/wm);
+  if(fs>=2.5)lab='<b class="rkbn" lang="en" dir="ltr" style="left:'+P[0]+'%;width:'+(P[1]-P[0]).toFixed(2)+'%;top:'+P[2]+'%;height:'+(P[3]-P[2]).toFixed(2)+'%;font-size:'+fs.toFixed(1)+'px">'+L.map(x=>'<span>'+esc(x)+'</span>').join('')+'</b>';}
  let pips='';if(pip){for(let i=0;i<3;i++)pips+='<i class="'+(i<4-div?'on':'')+'"></i>';pips='<span class="rkpips">'+pips+'</span>';}
  return'<span class="emblem rkb rkb'+tier+'" style="--s:'+s+'px;--h:'+h+'px;--ih:'+ih+'px;--iw:'+iw+'px" role="img" aria-label="'+esc(nm)+'" title="'+esc(nm)+'">'+
-  '<span class="rkbi"><img src="'+RK_URL[tier]+'" alt="" draggable="false"></span>'+pips+'</span>';}
+  '<span class="rkbi"><img src="'+(en?RK_URL_EN:RK_URL)[tier]+'" alt="" draggable="false">'+lab+'</span>'+pips+'</span>';}
 const TIERS_AR=['متعلّم', 'طالب العلم', 'مثقّف', 'الباحث', 'العالِم', 'حارس المعرفة'];
 const rkName=rt=>PRG.rankName(rt,LANG);
 // ---------- state ----------

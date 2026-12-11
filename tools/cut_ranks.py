@@ -42,3 +42,33 @@ for n, f in zip(NAMES, masks):
     rgba = np.dstack([out, (np.clip(a, 0, 1) * 255).astype(np.uint8)])[y0:y1, x0:x1]
     cv2.imwrite(R('assets', 'rw_rk_%s.webp' % n), rgba, [cv2.IMWRITE_WEBP_QUALITY, 92])
     print(n, rgba.shape[1], 'x', rgba.shape[0], 'w/h %.4f' % (rgba.shape[1] / rgba.shape[0]))
+
+# ---- English copies: the same badges with the Arabic letters lifted off the name plate (the game writes the English name
+# there). Only the letters and their dark outline inside the plate's inner box are replaced, by a smooth model of the plate
+# itself (each row's own colour, slightly darker towards the ends); the frame, gems and art stay untouched. ----
+INNER = [[12.5, 87.15, 61.88, 83.17], [12.64, 87.73, 61.07, 82.7], [12.73, 86.52, 61.32, 82.44],
+         [12.64, 86.99, 61.07, 82.7], [12.64, 87.36, 62.31, 83.17], [14.63, 84.45, 60.11, 77.78]]   # plate inside, % of the picture
+for n, (xa, xb, ya, yb) in zip(NAMES, INNER):
+    im = cv2.imread(R('assets', 'rw_rk_%s.webp' % n), cv2.IMREAD_UNCHANGED); bgr = im[..., :3].copy(); H, W = bgr.shape[:2]
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV).astype(int)
+    X0, X1, Y0, Y1 = int(W * (xa + 3) / 100), int(W * (xb - 3) / 100), int(H * (ya + .8) / 100), int(H * (yb - .8) / 100)
+    zone = np.zeros((H, W), np.uint8); cv2.rectangle(zone, (X0, Y0), (X1, Y1), 1, -1)
+    goldish = ((hsv[..., 0] >= 5) & (hsv[..., 0] <= 45) & (hsv[..., 1] > 60) & (hsv[..., 2] > 90)) | ((hsv[..., 1] < 70) & (hsv[..., 2] > 170))
+    text = ((goldish | (hsv[..., 2] < 70)) & (zone > 0)).astype(np.uint8)
+    text = cv2.dilate(text, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))) & zone
+    clean = (zone > 0) & (text == 0); base = bgr.astype(np.float32)
+    ys, xs = np.nonzero(clean); xc = (X0 + X1) / 2; hw = (X1 - X0) / 2
+    rows = np.zeros((H, 3), np.float32); have = np.zeros(H, bool)
+    for y in range(Y0, Y1 + 1):
+        sel = clean[y] & (np.abs(np.arange(W) - xc) < hw * .7)
+        if sel.sum() > 5: rows[y] = np.median(base[y][sel], axis=0); have[y] = True
+    idx = np.arange(H)
+    for c in range(3): rows[:, c] = np.interp(idx, idx[have], rows[have, c])
+    rows = np.stack([np.convolve(np.pad(rows[:, c], 6, mode='edge'), np.ones(13) / 13, 'valid') for c in range(3)], 1)
+    u = ((np.arange(W) - xc) / hw) ** 2
+    k = np.clip(np.polyfit(u[xs], base[clean].mean(axis=1) / np.maximum(1, rows[ys].mean(1)), 1)[0], -.6, 0)
+    sm = rows[:, None, :] * (1 + k * u)[None, :, None]
+    a = cv2.GaussianBlur(text.astype(np.float32), (0, 0), 1.2)[..., None]
+    out = (base * (1 - a) + sm * a).clip(0, 255).astype(np.uint8)
+    cv2.imwrite(R('assets', 'rw_rk_en_%s.webp' % n), np.dstack([out, im[..., 3]]), [cv2.IMWRITE_WEBP_QUALITY, 92])
+print('English copies written')
