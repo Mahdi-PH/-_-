@@ -131,10 +131,7 @@ function rwFireworks(){const o=document.createElement('div');o.className='rwfw';
 // map overlays: royal flag emblem on lands + home-castle skins (drawn on top of the artwork, never altering it)
 function rwMapOverlay(c){if(!G||!G.cos||!G.map)return;const s=clamp(1/cam.z*.85,.9,5),now=performance.now()/1000;
  G.map.tiles.forEach(tt=>{if(tt.owner<0)return;const cz=G.cos[tt.owner];if(!cz)return;
-  if(cz.flag&&tt.kind==='land'){const x=tt.x-15*s+12*s,y=tt.y+38-32*s+2*s,k=s*(1+.06*Math.sin(now*3+tt.x*.05));c.save();c.shadowColor='rgba(255,215,90,.95)';c.shadowBlur=7*s;
-   const g=c.createLinearGradient(x,y-6*k,x,y+5*k);g.addColorStop(0,'#fff6c8');g.addColorStop(.5,'#ffd34d');g.addColorStop(1,'#b8780f');c.fillStyle=g;c.strokeStyle='#4a2a00';c.lineWidth=1*s;
-   c.beginPath();c.moveTo(x-6*k,y+4*k);c.lineTo(x-7*k,y-4*k);c.lineTo(x-3*k,y);c.lineTo(x,y-6.5*k);c.lineTo(x+3*k,y);c.lineTo(x+7*k,y-4*k);c.lineTo(x+6*k,y+4*k);c.closePath();c.fill();c.shadowBlur=0;c.stroke();
-   c.fillStyle='#e0182d';c.beginPath();c.arc(x,y+1.2*k,1.4*k,0,7);c.fill();c.restore();}
+  // the royal flag is drawn by landFlag (051-flags.js): gold edge and a ruby on the crown
   if(cz.castle&&tt.kind==='home'&&tt.seat===seatOf(tt.owner)){const x=tt.x,y=tt.y;c.save();
    if(cz.castle==='castle_throne'){const b=Math.sin(now*2)*4;c.translate(x,y-150+b);c.fillStyle='#ffd34d';c.strokeStyle='#6b4a00';c.lineWidth=3;c.beginPath();c.moveTo(-26,14);c.lineTo(-30,-12);c.lineTo(-14,0);c.lineTo(0,-22);c.lineTo(14,0);c.lineTo(30,-12);c.lineTo(26,14);c.closePath();c.fill();c.stroke();c.fillStyle='#3aa0ff';c.beginPath();c.arc(0,4,4,0,7);c.fill();}
    else{const ban=(bx,dir)=>{const top=y-150,len=105,wv=Math.sin(now*2.2+bx*.01)*4;c.save();c.lineCap='round';c.strokeStyle='#4a2a00';c.lineWidth=6;c.beginPath();c.moveTo(bx,y-20);c.lineTo(bx,top-8);c.stroke();c.strokeStyle='#ffd34d';c.lineWidth=3;c.stroke();

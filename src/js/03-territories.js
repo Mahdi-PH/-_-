@@ -8,10 +8,10 @@ const PLATE=new Image(),PLATE_SRC='__PLATE_DATA_URI__';
 // big images used from CSS go through short blob: URLs — a multi-MB data: string inside an inherited CSS
 // custom property made every style recalculation (each screen change / tap) re-process it on phones.
 function kcBlobUrl(d){if(typeof d!=='string'||!d.startsWith('data:'))return d;try{const i=d.indexOf(','),m=/^data:([^;,]+)/.exec(d),b=atob(d.slice(i+1)),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return URL.createObjectURL(new Blob([u],{type:m?m[1]:'image/png'}));}catch(e){return d;}}
-const MAP_IMG=new Image(),MAP_SRC='__MAP_DATA_URI__';const MAP_URL=kcBlobUrl(MAP_SRC);
+const MAP_IMG=new Image(),MAP_SRC='__MAP_DATA_URI__';const ISL_IMG=new Image(),ISL_SRC='__ISLAND_DATA_URI__';const MAP_URL=kcBlobUrl(MAP_SRC);
 // the map and the tile texture are not needed for the title screen or the menu: on the web site they start loading once the page has
 // finished loading (or at once when a match starts), so they never compete with the first screens; inlined builds load them straight away
-function kcLoadDeferred(){if(kcLoadDeferred.done)return;kcLoadDeferred.done=1;MAP_IMG.decoding='async';MAP_IMG.src=MAP_SRC;PLATE.src=PLATE_SRC;}
+function kcLoadDeferred(){if(kcLoadDeferred.done)return;kcLoadDeferred.done=1;MAP_IMG.decoding='async';MAP_IMG.src=MAP_SRC;ISL_IMG.decoding='async';ISL_IMG.src=ISL_SRC;PLATE.src=PLATE_SRC;}
 if(!window.__kcSite)kcLoadDeferred();
 const TERR=[
 {id:'T01',kind:'home',seat:0,name:'blue',x:400,y:150},{id:'T02',kind:'land',x:610,y:160},{id:'T03',kind:'land',x:840,y:165},{id:'T04',kind:'land',x:1065,y:160},{id:'T05',kind:'home',seat:1,name:'red',x:1270,y:150},
@@ -22,7 +22,6 @@ const TERR=[
 {id:'T28',kind:'land',x:720,y:690},{id:'T29',kind:'land',x:960,y:700}];
 // 4 faction castles (home bases: Blue, Red, Purple, Gold - never attackable) + 25 contested hexes (24 lands + the central Green Castle)
 const CENTER_ID='T14',NEED_TERR=4,WIN_TERR=6,CHAL_DIFF=[1,1,2,2,3];
-const FLAGS={T01:[398,14,56,34],T05:[1262,12,60,34],T14:[840,258,50,32],T23:[308,458,62,36],T27:[1326,456,64,36]};
 const FALLS=[[195,740,885,34],[448,805,905,28],[965,820,900,22],[1252,810,905,28],[1490,760,865,24]];
 function terrOverrides(){try{return JSON.parse(localStorage.getItem('qk-terr2')||'{}');}catch(e){return{};}}
 function clipHalf(P,nx,ny,c){const o=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],da=nx*a[0]+ny*a[1]-c,db=nx*b[0]+ny*b[1]-c;if(da<=0)o.push(a);if((da<0&&db>0)||(da>0&&db<0)){const f=da/(da-db);o.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);}}return o;}

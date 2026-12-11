@@ -33,7 +33,8 @@ function drawPips(c,x,y,n,col,s){for(let i=0;i<n;i++){const px=x+(i-(n-1)/2)*11*
 
 // ---- living-world helpers (everything below is an overlay; the artwork itself is never altered) ----
 let FEA=null,SKYP=null;
-function prepFeather(){if(FEA||!(MAP_IMG.complete&&MAP_IMG.naturalWidth))return;
+let FEA_ISL=false;const islReady=()=>ISL_IMG.complete&&ISL_IMG.naturalWidth>0;
+function prepFeather(){if((FEA&&(FEA_ISL||!islReady()))||!(MAP_IMG.complete&&MAP_IMG.naturalWidth))return;
  const f=document.createElement('canvas');f.width=MAP_W;f.height=MAP_H;const g=f.getContext('2d');g.drawImage(MAP_IMG,0,0,MAP_W,MAP_H);
  try{ // sky colour profile taken from the left/right edges of the artwork itself -> the surrounding sky is the same sky
   const N=26,hh=Math.floor(MAP_H/N),out=[];let last=[110,176,238];
@@ -43,6 +44,8 @@ function prepFeather(){if(FEA||!(MAP_IMG.complete&&MAP_IMG.naturalWidth))return;
   SKYP=out.map(c=>'rgb('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+')');}catch(e){}
  const ramp=(vert,a,b)=>{g.globalCompositeOperation='destination-in';const L=vert?MAP_H:MAP_W,gr=vert?g.createLinearGradient(0,0,0,L):g.createLinearGradient(0,0,L,0),sm=[[0,0],[.35,.12],[.7,.55],[1,1]];
   sm.forEach(([q,al])=>gr.addColorStop(q*a/L,'rgba(0,0,0,'+al+')'));sm.slice().reverse().forEach(([q,al])=>gr.addColorStop(1-q*b/L,'rgba(0,0,0,'+al+')'));g.fillStyle=gr;g.fillRect(0,0,MAP_W,MAP_H);};
+ // the island picture (tools/make_island.py): painted sky already faded out around the island, castle flags lifted out
+ if(islReady()){g.globalCompositeOperation='copy';g.drawImage(ISL_IMG,0,0,MAP_W,MAP_H);g.globalCompositeOperation='source-over';FEA=f;FEA_ISL=true;return;}
  ramp(false,74,74);ramp(true,96,150);FEA=f;}
 function drawSky(c){c.setTransform(dpr,0,0,dpr,0,0);const y0=(G.bob-cam.y)*cam.z+H/2,y1=(MAP_H+G.bob-cam.y)*cam.z+H/2;
  if(SKYP&&Math.abs(y1-y0)>1){const g=c.createLinearGradient(0,y0,0,y1);SKYP.forEach((col,i)=>g.addColorStop(i/(SKYP.length-1),col));c.fillStyle=g;}else c.fillStyle='#74b6ee';c.fillRect(0,0,W,H);}
@@ -78,7 +81,7 @@ function drawWater(c,gx,s){ // animated waterfalls + lake glints, laid on top of
  c.restore();}
 function drawWorldFront(c,gx,dt,s){
  if(gx.bg<1)return;
- if(gx.cloudN&&G.sky){G.sky.forEach(cl=>{if(!cl.front)return;if(!reduced()&&!G.paused){cl.x+=cl.v*1.5*dt;if(cl.x>MAP_W+460)cl.x=-460;}if(cl.y<MAP_H-40&&cl.y>40)return;skyCloud(c,cl,.45);});}
+ if(gx.cloudN&&G.sky){G.sky.forEach(cl=>{if(!cl.front)return;if(!reduced()&&!G.paused){cl.x+=cl.v*1.5*dt;if(cl.x>MAP_W+460)cl.x=-460;}if(cl.x+300*cl.s>-20&&cl.x-300*cl.s<MAP_W+20&&cl.y+120*cl.s>-20&&cl.y-120*cl.s<MAP_H+20)return;skyCloud(c,cl,.45);});}   // front clouds never pass over the island
  if(gx.shadows&&!reduced()){c.save();for(let i=0;i<3;i++){const x=((clock*22+i*620)%(MAP_W+900))-450;const g=c.createLinearGradient(x-90,0,x+90,MAP_H);g.addColorStop(0,'rgba(255,244,200,0)');g.addColorStop(.5,'rgba(255,244,200,.07)');g.addColorStop(1,'rgba(255,244,200,0)');c.fillStyle=g;c.beginPath();c.moveTo(x-40,0);c.lineTo(x+40,0);c.lineTo(x-230,MAP_H);c.lineTo(x-330,MAP_H);c.closePath();c.fill();}c.restore();}
  if(!reduced()){c.save();c.lineCap='round';c.lineJoin='round';BIRDS.forEach(b=>{if(!G.paused){b.x+=b.v*dt;if(b.x>MAP_W+260)b.x=-260;}const f=Math.sin(clock*7+b.ph)*.55,sz=b.sz*Math.max(1,s*.7);c.strokeStyle='rgba(20,40,80,.55)';c.lineWidth=2*Math.max(1,s*.6);c.beginPath();c.moveTo(b.x-sz,b.y-sz*f);c.quadraticCurveTo(b.x-sz*.4,b.y-sz*.1,b.x,b.y);c.quadraticCurveTo(b.x+sz*.4,b.y-sz*.1,b.x+sz,b.y-sz*f);c.stroke();});c.restore();}}
 const PERF=window.__perf={draws:0,skipped:0};let lastDraw=0,lastIn=0;
@@ -106,14 +109,14 @@ function frame(t){requestAnimationFrame(frame);if(!G||G.demo||document.hidden)re
   if(own||(a<1&&tt.prev>=0)){
    if(a<1&&tt.prev>=0){polyPath(c,tt.poly,x,cy,.96);c.strokeStyle=hexA(G.players[tt.prev].color,1-a);c.lineWidth=7*s;c.stroke();}
    if(own){polyPath(c,tt.poly,x,cy,.97);c.fillStyle=hexA(own,.1*a);c.fill();polyPath(c,tt.poly,x,cy,.95);c.strokeStyle=hexA(own,a*(G.turn===tt.owner?.72+.28*pulse:1));c.lineWidth=5*s;c.lineJoin='round';c.stroke();polyPath(c,tt.poly,x,cy,.9);c.strokeStyle='rgba(255,255,255,'+(.4*a).toFixed(2)+')';c.lineWidth=1.5*s;c.stroke();}}
-  if(own&&tt.kind==='land'){const by=cy+38;c.strokeStyle='#e8e3d6';c.lineWidth=2.2*s;c.lineCap='round';c.beginPath();c.moveTo(x-16*s,by+2*s);c.lineTo(x-16*s,by-32*s);c.stroke();cloth(c,x-15*s,by-32*s,24*s,16*s,own);}
+  if(own&&tt.kind==='land'){const cz=G.cos&&G.cos[tt.owner];landFlag(c,x-16*s,cy+38,s,own,!!(cz&&cz.flag));}
   if(own&&tt.kind!=='land'&&gx.fx>.5&&!reduced()){for(let k=0;k<3;k++){const ph=(clock*.45+k/3)%1,px=x+Math.sin(clock*1.4+k*2.1)*22,py=cy-10-ph*95;c.fillStyle='rgba(255,236,150,'+(.9*(1-ph)).toFixed(2)+')';const q=(2.6+2.4*(1-ph))*Math.max(1,s*.8);c.beginPath();c.moveTo(px,py-q);c.lineTo(px+q*.4,py);c.lineTo(px,py+q);c.lineTo(px-q*.4,py);c.closePath();c.fill();}}
   if(G.selectable.has(i)){polyPath(c,tt.poly,x,cy,.92);c.setLineDash([12*s,8*s]);c.lineDashOffset=-clock*20*s;c.strokeStyle='rgba(150,225,255,'+(.65+.35*pulse).toFixed(2)+')';c.lineWidth=4*s;c.stroke();c.setLineDash([]);c.fillStyle='rgba(95,208,255,'+(.07+.09*pulse).toFixed(2)+')';c.fill();}
   if(i===G.selected||i===G.focus){polyPath(c,tt.poly,x,cy,.98);c.strokeStyle='#5fd0ff';c.lineWidth=7*s;c.stroke();c.fillStyle='rgba(95,208,255,.14)';c.fill();const my=cy-(tt.tall?120:50)-(reduced()?0:Math.abs(Math.sin(clock*4))*8*s);c.fillStyle='#5fd0ff';c.strokeStyle='#0d2a6b';c.lineWidth=2*s;c.beginPath();c.moveTo(x-10*s,my-14*s);c.lineTo(x+10*s,my-14*s);c.lineTo(x,my);c.closePath();c.fill();c.stroke();}});
 
- // castle banners (faction colours drawn over the banner slices of the artwork) + capture crown animation
- for(const id in FLAGS){const ti=tl.findIndex(q=>q.id===id);if(ti<0)continue;const tt=tl[ti],f=FLAGS[id],col=tt.owner>=0?G.players[tt.owner].color:tt.kind==='center'?NEUT_GREEN:PCOL[tt.seat];
-  cloth(c,f[0]+2,f[1]+3,f[2]-8,f[3]-6,col);}
+ // castle flags: the painted flags (lifted out of the picture) fly here as real waving flags, in the castle's or owner's colour
+ for(const id in CASTLE_FLAGS){const ti=tl.findIndex(q=>q.id===id);if(ti<0)continue;const tt=tl[ti],f=CASTLE_FLAGS[id],col=tt.owner>=0?G.players[tt.owner].color:tt.kind==='center'?NEUT_GREEN:PCOL[tt.seat];
+  waveFlag(c,f[0],f[1],f[2],f[3],col,false,ti*1.3);}
  if(typeof rwMapOverlay==='function')rwMapOverlay(c);
  if(G.crown){const cr=G.crown,p=(now-cr.t0)/2600;if(p>=1)G.crown=null;else{const tt=tl[cr.i],x=tt.x,y=tt.y;c.save();c.globalCompositeOperation='lighter';
   for(let k=0;k<14;k++){const an=k/14*6.283+p*2.2,L=(260+120*Math.sin(p*9+k))*(.4+p),g=c.createLinearGradient(x,y,x+Math.cos(an)*L,y+Math.sin(an)*L*.6);g.addColorStop(0,'rgba(255,230,120,'+(.55*(1-p)).toFixed(2)+')');g.addColorStop(1,'rgba(255,230,120,0)');c.strokeStyle=g;c.lineWidth=14*s;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(an)*L,y+Math.sin(an)*L*.6);c.stroke();}
