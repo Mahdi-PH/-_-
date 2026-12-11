@@ -38,13 +38,15 @@ async def run(b,w,h,lang):
   bk=await pg.evaluate("(()=>{const r=$('#mdBack').getBoundingClientRect(),c=[...document.querySelectorAll('#mdGrid .mdcard')].map(e=>e.getBoundingClientRect());return r.top>=0&&r.bottom<=innerHeight&&c.every(x=>r.bottom<=x.top+x.height*.2||r.right<=x.left||r.left>=x.right)})()")
   ck('%s: the back arrow sits at the top, clear of the cards'%tag,bk)
   ck('%s: ranked card shows the rating'%tag,await pg.evaluate("/1000/.test($('#mdGrid .md-rk .mdrk').textContent)"))
+  rk=await pg.evaluate("(()=>{const c=document.querySelector('#mdGrid .md-rk'),e=c.querySelector('.mdbadge .emblem'),u=c.querySelector('.mdrkr');const r=c.getBoundingClientRect(),b=e&&e.getBoundingClientRect(),n=c.querySelector('.mdname').getBoundingClientRect();return[!!c.querySelector('.mdbadge .rkb1'),!u.hidden&&u.textContent===t('rk_uncal',0,PRG.CAL),!!b&&b.top>=r.top&&b.bottom<=n.top+2&&Math.abs((b.left+b.right)/2-(r.left+r.width*.509))<r.width*.03]})()")
+  ck('%s: ranked card shows the player\'s rank badge in its art (Seeker at 1000), «unranked 0/10» on the plate %s'%(tag,rk),all(rk))
   # the designer's mode cards: each picture loaded at its own proportions; the words on each plate fit their line,
   # also with a much wider font (a phone font that loads late)
   im=await pg.evaluate("[...document.querySelectorAll('#mdGrid .mdcard')].map(c=>{const i=c.querySelector('.mdimg'),r=c.getBoundingClientRect();return[i.complete&&i.naturalWidth>0,Math.abs(r.width/r.height-i.naturalWidth/i.naturalHeight)<.02]})")
   ck('%s: the three card pictures show at their proportions %s'%(tag,im),len(im)==3 and all(x[0] and x[1] for x in im))
-  FIT="[...document.querySelectorAll('#mdGrid .mdname>b,#mdGrid .mdname>small')].map(l=>{const cs=getComputedStyle(l),w=l.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);return[l.textContent,l.firstChild.scrollWidth<=w+1,parseFloat(cs.fontSize)]})"
+  FIT="[...document.querySelectorAll('#mdGrid .mdname>b,#mdGrid .mdname>i:not([hidden]),#mdGrid .mdname>small')].map(l=>{const cs=getComputedStyle(l),w=l.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);return[l.textContent,l.firstChild.scrollWidth<=w+1,parseFloat(cs.fontSize)]})"
   f=await pg.evaluate(FIT)
-  ck('%s: words fit their plate lines %s'%(tag,[(x[0],round(x[2],1)) for x in f]),len(f)==6 and all(x[1] for x in f) and all(x[2]>=9 for x in f))
+  ck('%s: words fit their plate lines %s'%(tag,[(x[0],round(x[2],1)) for x in f]),len(f)==7 and all(x[1] for x in f) and all(x[2]>=9 for x in f))
   pl=await pg.evaluate("[...document.querySelectorAll('#mdGrid .mdcard')].every(c=>{const r=c.getBoundingClientRect(),n=c.querySelector('.mdname').getBoundingClientRect();return n.left>=r.left+r.width*.08&&n.right<=r.right-r.width*.08&&n.top>=r.top+r.height*.6&&n.bottom<=r.bottom-r.height*.12})")
   ck('%s: the words sit on the name plate'%tag,pl)
   await pg.add_style_tag(content="#mdGrid .mdname>b,#mdGrid .mdname>small{font-family:'DejaVu Sans',sans-serif!important;letter-spacing:.06em}")

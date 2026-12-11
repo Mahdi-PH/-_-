@@ -6,7 +6,10 @@ Text: the plate inside its gold frame is found by flood fill, the letters (and t
 from the plate's own smooth colour, and they are filled from the plate around them (two passes, edges blended).
 Cut-out: the black ground is flood filled from the picture edge; glow over it keeps its light as soft alpha; the thin pale
 halo the source has round its outline is peeled off a pixel layer at a time, ragged specks go, the edge is softened by under
-one pixel.  Run:  python3 tools/cut_modes.py   (needs opencv-python and numpy)
+one pixel.
+The ranked card's scroll-and-quill emblem is taken out too (the game shows the player's own rank badge there): the emblem is
+what is not purple in the art area; it is filled from the purple round it, turning into a soft glow with rays at the centre.
+Run:  python3 tools/cut_modes.py   (needs opencv-python and numpy)
 """
 import cv2, numpy as np, os
 R = lambda *p: os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', *p)
@@ -115,3 +118,39 @@ for k,(a,b) in segs.items():
     ys,xs=np.where(a>0.03);bb=(xs.min(),ys.min(),xs.max()+1,ys.max()+1)
     out=np.dstack([rgb,a*255]).astype(np.uint8)[bb[1]:bb[3],bb[0]:bb[2]]
     cv2.imwrite(R('assets','rw_md_%s.webp'%k),out,[cv2.IMWRITE_WEBP_QUALITY,90]);print(k,out.shape)
+
+# ---- the ranked card: take the scroll-and-quill emblem out of the art (the player's rank badge goes there) ----
+a=cv2.imread(R('assets','rw_md_rk.webp'),cv2.IMREAD_UNCHANGED);H,W=a.shape[:2]
+c=a[...,:3].copy();hsv=cv2.cvtColor(c,cv2.COLOR_BGR2HSV).astype(int);h,s,v=hsv[...,0],hsv[...,1],hsv[...,2]
+box=np.zeros((H,W),bool);box[112:462,100:462]=True
+purple=(h>=128)&(h<=165)&(s>60)
+em=box&~purple
+em=em.astype(np.uint8)
+em=cv2.morphologyEx(em,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(15,15)))
+n,lab,st,_=cv2.connectedComponentsWithStats(em,8);big=1+np.argmax(st[1:,cv2.CC_STAT_AREA]);em=(lab==big).astype(np.uint8)
+inv=1-em;m=np.zeros((H+2,W+2),np.uint8);cv2.floodFill(inv,m,(0,0),2);em=(em|(inv==1)).astype(np.uint8)
+em=cv2.dilate(em,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13)))
+# keep the plate-top diamond and the frame: limit to the box
+em=em.astype(bool)&box
+f=c.astype(np.float32)
+ring=cv2.dilate(em.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(41,41))).astype(bool)&~em&(a[...,3]>250)&box
+def nconv(w,s):
+    num=cv2.GaussianBlur(f*w[...,None],(0,0),s);den=cv2.GaussianBlur(w.astype(np.float32),(0,0),s)[...,None];return num/np.maximum(den,1e-4)
+base=nconv(ring,70)
+# a soft light behind the badge: a glow at the emblem's centre and rays round it (the badge will stand in front)
+cx,cy=281,290;yy,xx=np.mgrid[0:H,0:W].astype(np.float32);dx,dy=xx-cx,yy-cy;r=np.sqrt(dx*dx+dy*dy);ang=np.arctan2(dy,dx)
+rays=np.clip(np.cos(ang*9)*1.0,0,1)**6*np.exp(-r/210)
+glow=np.exp(-(r/120)**2)
+light=np.array([255,190,250],np.float32)   # BGR: pink-white
+base=base*(1-0.42*glow[...,None])+light*(0.42*glow[...,None])
+base=base+ (light-base)*(0.30*rays[...,None])
+rng=np.random.default_rng(7);base=base+rng.normal(0,2.2,base.shape).astype(np.float32)
+# near the edge of the removed area the fill takes the colours right next to it, deeper in it becomes the glow
+outside=(~em)&(a[...,3]>250)
+loc=nconv(outside,9);loc2=nconv(outside,22);d9=cv2.GaussianBlur(outside.astype(np.float32),(0,0),9)[...,None];loc=loc*np.clip(d9/0.3,0,1)+loc2*(1-np.clip(d9/0.3,0,1))
+dist=cv2.distanceTransform(em.astype(np.uint8),cv2.DIST_L2,5);tt=np.clip(dist/55,0,1)[...,None];tt=tt*tt*(3-2*tt)
+fillc=loc*(1-tt)+base*tt
+blend=cv2.GaussianBlur(em.astype(np.float32),(0,0),2.5)[...,None]
+out=f*(1-blend)+fillc*blend
+o=a.copy();o[...,:3]=np.clip(out,0,255).astype(np.uint8)
+cv2.imwrite(R('assets','rw_md_rk.webp'),o,[cv2.IMWRITE_WEBP_QUALITY,90])

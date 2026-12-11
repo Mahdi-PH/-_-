@@ -2,6 +2,7 @@
 # side (right in Arabic, left in English), pointing that way; no old «Back» bar, ✕, ‹ or «Cancel» button is left showing; the
 # arrow goes back (closes the window / returns to the screen before); in tribes it goes a page back first, then closes; the
 # forward button (the screen's main action) has no arrow, is relatively small and sits in the bottom reading-end corner.
+# Also the account recovery page, the goodbye screen and the small player / invite popup.
 # Arabic and English at 851x393, 740x360 and 1180x820.
 import asyncio,os,sys
 from playwright.async_api import async_playwright
@@ -53,6 +54,23 @@ async def run(b,w,h,lang):
       ck('%s tribes: the arrow goes a page back first'%tag,await pg.evaluate("!$('#tribeModal').hidden&&TR.view==='home'"))
     await pg.click(panel.split(' ')[0]+' .nvBk' if root not in ('#modes','#setup','#profile') else root+' .nvBk');await pg.wait_for_timeout(900)
     ck('%s %s: the arrow goes back'%(tag,name),await pg.evaluate("$(%r).hidden"%root))
+  # the account screen's recovery page, the goodbye screen and the small player / invite popup
+  await pg.evaluate("document.querySelectorAll('.modal:not([hidden])').forEach(m=>m.hidden=true);auOpen('login');AU.tab='rec';auPaint()");await pg.wait_for_timeout(900)
+  i=await pg.evaluate(INFO,['#auth .setsheet',None])
+  st=(i['side'] or 0)>.8 if lang=='ar' else (i['side'] or 1)<.2
+  ck('%s recovery: one back arrow at the top reading-start side, no old link %s'%(tag,i['old']),i['n']==1 and not i['old'] and i['top'] is not None and i['top']<.2 and st and i['inView'] and not await pg.evaluate("!!document.querySelector('.aurecb button')"))
+  await pg.click('#auRecBack');await pg.wait_for_timeout(400)
+  ck('%s recovery: the arrow goes back to sign-in, and hides there'%tag,await pg.evaluate("AU.tab==='login'&&$('#auRecBack').hidden&&!$('#auth').hidden"))
+  await pg.evaluate("show('#auth',0);show('#exitScr',1)");await pg.wait_for_timeout(400)
+  e=await pg.evaluate("(()=>{const b=$('#exBack'),r=b.getBoundingClientRect();return[b.classList.contains('nvBk'),r.top<innerHeight*.2,(r.left+r.width/2)/innerWidth,!![...document.querySelectorAll('#exitScr button')].find(x=>x!==b&&x.offsetParent)]})()")
+  ck('%s goodbye screen: the back arrow in the top reading-start corner, no other button %s'%(tag,e),e[0] and e[1] and (e[2]>.8 if lang=='ar' else e[2]<.2) and not e[3])
+  await pg.click('#exBack');await pg.wait_for_timeout(400)
+  ck('%s goodbye screen: the arrow goes back to the game'%tag,await pg.evaluate("$('#exitScr').hidden"))
+  await pg.evaluate("['#tap','#exitScr'].forEach(s=>show(s,0));show('#menu',1);renderMenu();puOpen('someone','Sara')");await pg.wait_for_timeout(500)
+  u=await pg.evaluate("(()=>{const b=document.querySelector('#puPop .nvBk'),p=$('#puPop').getBoundingClientRect(),r=b&&b.getBoundingClientRect();return r?[(r.left+r.width/2-p.left)/p.width,(r.top-p.top)/p.height,[...document.querySelectorAll('#puPop button')].filter(x=>x.textContent.trim()==='✕').length,getComputedStyle(b.querySelector('svg')).transform]:null})()")
+  ck('%s popup: the ✕ is the back arrow, top reading-start side %s'%(tag,u),bool(u) and (u[0]>.8 if lang=='ar' else u[0]<.2) and u[1]<.3 and u[2]==0 and ((u[3]!='none')==(lang=='ar')))
+  await pg.click('#puPop .nvBk');await pg.wait_for_timeout(300)
+  ck('%s popup: the arrow closes it'%tag,await pg.evaluate("$('#puWrap').hidden"))
   ck('%s: no page errors %s'%(tag,errs[:2]),not errs)
   await pg.close()
 async def main():

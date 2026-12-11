@@ -56,6 +56,7 @@ async def main():
     await pg.evaluate("lbClose()");await pg.wait_for_timeout(300)
     await pg.click('#mPlay');await pg.wait_for_timeout(1400)
     ck('modes card shows the rating',await pg.evaluate("/1650/.test($('#mdGrid .md-rk .mdrk').textContent)"))
+    ck('modes card shows the Researcher badge in its art, no «unranked» line',await pg.evaluate("!!document.querySelector('#mdGrid .md-rk .mdbadge .rkb3')&&$('#mdGrid .md-rk .mdrkr').hidden"))
     await pg.click('#mdGrid .md-rk');await pg.wait_for_timeout(1300)
     ck('ranked card: badge and name',await pg.evaluate("!!document.querySelector('.rkcard .rkb3')&&/الباحث/.test($('.rkcard').textContent)"))
     ck('no page errors %s'%errs[:2],not errs)
