@@ -14,12 +14,18 @@ const RK_URL_EN=['__ASSET_rw_rk_en_bronze__','__ASSET_rw_rk_en_silver__','__ASSE
 const RK_PLATE=[[12.5,87.15,61.88,83.17],[12.64,87.73,61.07,82.7],[12.73,86.52,61.32,82.44],[12.64,86.99,61.07,82.7],[12.64,87.36,62.31,83.17],[14.63,84.45,60.11,77.78]];
 const RK_EN_LINES=[['Learner'],['Seeker of','Knowledge'],['Intellectual'],['Researcher'],['Scientist'],['Guardian of','Knowledge']];
 // width of a line in Cairo black at 1px (measured once): the English name is sized to fill the plate without overflowing
-const RK_TW={};function rkTextW(x){if(RK_TW[x])return RK_TW[x];let w=x.length*.58;try{const g=(rkTextW.c||(rkTextW.c=document.createElement('canvas').getContext('2d')));g.font='900 100px Cairo,sans-serif';w=g.measureText(x).width/100*1.04;}catch(e){}return RK_TW[x]=w;}
+// (kept only once the game font has loaded; until then a wide estimate is used). rkFit then checks every name actually shown.
+const RK_TW={};function rkTextW(x){if(RK_TW[x])return RK_TW[x];let w=x.length*.62,ok=false;try{ok=!document.fonts||document.fonts.check('900 20px Cairo');const g=(rkTextW.c||(rkTextW.c=document.createElement('canvas').getContext('2d')));g.font='900 100px Cairo,sans-serif';w=Math.max(ok?0:w,g.measureText(x).width/100*1.08);}catch(e){}if(ok)RK_TW[x]=w;return w;}
+// shrink any English name that still runs past its plate (other fonts on some phones), wherever a badge is put on screen
+function rkFit(root,again){(root||document).querySelectorAll(again?'.rkbn':'.rkbn:not([data-fit])').forEach(b=>{const w=b.clientWidth;if(!w)return;b.dataset.fit='1';let fs=parseFloat(b.style.fontSize)||0;
+ for(let i=0;i<6&&fs>2;i++){const over=Math.max(...[...b.children].map(c=>c.scrollWidth));if(over<=w*.96)break;fs*=Math.max(.6,w*.94/over);b.style.fontSize=fs.toFixed(1)+'px';}});}
+if(window.MutationObserver){let q=0;new MutationObserver(m=>{if(q)return;q=requestAnimationFrame(()=>{q=0;if(LANG==='en')rkFit();});}).observe(document.documentElement,{childList:true,subtree:true});}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in RK_TW)delete RK_TW[k];rkFit(null,true);});
 const RK_AR=[0.7129,0.7048,0.6794,0.6845,0.6759,0.5974];   // width / height of each badge picture
 const RK_LABEL={ar:['متعلّم', 'طالب العلم', 'مثقّف', 'الباحث', 'العالِم', 'حارس المعرفة'],en:['Learner', 'Seeker of Knowledge', 'Intellectual', 'Researcher', 'Scientist', 'Guardian of Knowledge']};
 const rkLabel=t=>(RK_LABEL[LANG]||RK_LABEL.ar)[t];
 function emblemSVG(tier,div,size){tier=Math.max(0,Math.min(5,tier|0));const s=size||48,h=Math.round(s*134/128),pip=div>0&&s>=30,ih=Math.round(pip?h*.86:h),iw=Math.min(s,Math.round(ih*RK_AR[tier])),nm=rkLabel(tier),en=LANG==='en';
- let lab='';if(en){const P=RK_PLATE[tier],L=RK_EN_LINES[tier],bw=iw*(P[1]-P[0])/100*.9,bh=ih*(P[3]-P[2])/100,wm=Math.max(...L.map(rkTextW)),
+ let lab='';if(en){const P=RK_PLATE[tier],L=RK_EN_LINES[tier],bw=iw*(P[1]-P[0])/100*.84,bh=ih*(P[3]-P[2])/100,wm=Math.max(...L.map(rkTextW)),
    fs=Math.min(bh*(L.length>1?.37:.5),bw/wm);
   if(fs>=2.5)lab='<b class="rkbn" lang="en" dir="ltr" style="left:'+P[0]+'%;width:'+(P[1]-P[0]).toFixed(2)+'%;top:'+P[2]+'%;height:'+(P[3]-P[2]).toFixed(2)+'%;font-size:'+fs.toFixed(1)+'px">'+L.map(x=>'<span>'+esc(x)+'</span>').join('')+'</b>';}
  let pips='';if(pip){for(let i=0;i<3;i++)pips+='<i class="'+(i<4-div?'on':'')+'"></i>';pips='<span class="rkpips">'+pips+'</span>';}

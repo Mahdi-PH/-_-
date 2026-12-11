@@ -17,7 +17,7 @@ async def main():
     fx=[{'q':keep,'nq':'سؤال مصحَّح؟','a':'الجواب الصحيح','w':['خطأ ١','خطأ ٢','خطأ ٣'],'del':False}]+[{'q':r,'del':True} for r in rows[1:]]
     await pg.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('kc-db')||'{}');d.qfix=%s;localStorage.setItem('kc-db',JSON.stringify(d));})()"%json.dumps(fx,ensure_ascii=False))
     await pg.evaluate("qrLoadHidden()");await pg.wait_for_timeout(600)
-    ck('fixes loaded, deleted ones hidden',await pg.evaluate("QF.map.size===%d&&QR.hidden.has(%s)"%(len(fx),json.dumps(rows[1]))))
+    ck('fixes loaded, deleted ones hidden',await pg.evaluate("QF.map.size===%d&&QR.hidden.has(%s)"%(len(set(f["q"] for f in fx)),json.dumps(rows[1]))))
     got=await pg.evaluate("(()=>{G={cats:[%s],asked:new Set()};const out=[];for(let i=0;i<6;i++){const q=pickQ(2);out.push([q.q,q.opts[q.ans],q.opts.length,q.cat]);G.asked=new Set();}G=null;return out})()"%json.dumps(cat))
     ck('only the fixed question is asked, with its new text and right answer %s'%got[:1],all(g[0]=='سؤال مصحَّح؟' and g[1]=='الجواب الصحيح' and g[2]==4 for g in got if g[3]==cat) and any(g[3]==cat for g in got))
     # a fix with only a new right answer keeps the other options (the old right one becomes wrong)
