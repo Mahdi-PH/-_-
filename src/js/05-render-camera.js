@@ -91,8 +91,13 @@ function gfxSample(dt,gap){if(dt>400||AUTO_GFX>=3||ST.perf)return;if(GOV.cool>0)
  if(GOV.n>=50){if(GOV.slow>=30){AUTO_GFX++;try{localStorage.setItem('kc-autogfx',AUTO_GFX);}catch(e){}PERF.auto=AUTO_GFX;GOV.cool=40;if(G)G.motes=null;}GOV.n=GOV.slow=0;}}
 ['pointerdown','pointermove','wheel','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=performance.now();},{passive:true}));
 function modalOpen(){return['qmodal','setModal','helpModal','statsModal','endModal','tribeModal','roomModal','lbModal','akModal','acModal'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden;})||!!document.getElementById('layEd');}
-setInterval(()=>{document.documentElement.classList.toggle('lite',psOn()||modalOpen());},400);
-function frame(t){requestAnimationFrame(frame);if(!G||G.demo||document.hidden)return;
+setInterval(()=>{const h=document.documentElement,mo=modalOpen();h.classList.toggle('lite',psOn()||mo);h.classList.toggle('kcov',mo);},400);
+// the map's frame loop runs only during a match: on the menus (G is the demo) or with the app in the background it stops
+// asking for frames, so the phone does no drawing work at all there; frameKick() (and a light check 6 times a second) restarts it
+let FRAME_ON=true;function frameKick(){if(!FRAME_ON){FRAME_ON=true;requestAnimationFrame(frame);}}
+setInterval(()=>{if(!FRAME_ON&&G&&!G.demo&&!document.hidden)frameKick();},150);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)frameKick();});
+function frame(t){if(!G||G.demo||document.hidden){FRAME_ON=false;return;}requestAnimationFrame(frame);
  if(modalOpen()){PERF.skipped++;return;}
  const busy=t-lastIn<900||Math.abs(cam.tx-cam.x)>.4||Math.abs(cam.ty-cam.y)>.4||Math.abs(cam.tz-cam.z)>.002||(G.effects&&G.effects.length)||(G.parts&&G.parts.length)||G.crown;
  const gap=1000/(busy?(psOn()?45:60):(psOn()?24:30));if(t-lastDraw<gap-2)return;

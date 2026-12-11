@@ -1093,6 +1093,7 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app #mPlay,#app #sGo,#app #auGo{font-family:var(--fd);font-weight:400;font-size:1.5rem;letter-spacing:.01em;overflow:hidden;isolation:isolate}
 #app #mPlay::after,#app #sGo::after{display:block;content:"";position:absolute;z-index:-1;top:-30%;bottom:-30%;left:0;width:34%;height:auto;border:0;border-radius:0;
  background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-160%) skewX(-18deg);animation:kShine 4.2s ease-in-out infinite;pointer-events:none}
+html.kcov #mPlay::after{animation-play-state:paused}
 @keyframes kShine{0%,60%{transform:translateX(-160%) skewX(-18deg)}88%,100%{transform:translateX(420%) skewX(-18deg)}}
 /* floating / icon buttons */
 #app .fbtn{border:2.5px solid transparent;background:linear-gradient(180deg,#2c66cc,#123b86 55%,#0b2862) padding-box,linear-gradient(180deg,#ffe9a0,#b07418) border-box;
@@ -1117,8 +1118,8 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app .sfoot,#app .setFoot{border-top:0;position:relative}
 #app .sfoot::before,#app .setFoot::before{content:"";position:absolute;left:28px;right:28px;top:0;height:2px;background:linear-gradient(90deg,transparent,rgba(224,164,40,.7) 25%,rgba(255,233,160,.9) 50%,rgba(224,164,40,.7) 75%,transparent);pointer-events:none}
 /* opening: a short scale + fade (transform/opacity only, so it stays smooth on weak phones) */
-#app .modal:not([hidden]){animation:kDim .2s ease both}
-#app .modal:not([hidden])>.sheet{animation:kWin .34s cubic-bezier(.2,.9,.25,1.15) both}
+#app .modal:not([hidden]){animation:kDim .14s ease both}
+#app .modal:not([hidden])>.sheet{animation:kWin .24s cubic-bezier(.2,.9,.25,1.15) both}
 #app #qmodal:not([hidden])>.sheet{animation-duration:.2s}
 #app .screen:not([hidden])>.box>.setsheet{animation:kWin .34s cubic-bezier(.2,.9,.25,1.15) both}
 @keyframes kDim{from{opacity:0}}@keyframes kWin{from{opacity:0;transform:scale(.9) translateY(12px)}to{opacity:1;transform:none}}
@@ -1196,9 +1197,9 @@ html.nopress #app .mbtn:active,html.nopress #app .gbtn:active,html.nopress #app 
 #app #menu .stat:nth-child(3) svg{background:radial-gradient(#c9f2ff,#3aa0e0)}#app #menu .stat:nth-child(4) svg{background:radial-gradient(#d9ffd0,#3fb36a)}
 #app #menu .stat b{order:2;font-size:1.15rem;color:#fff;line-height:1.15}
 #app #menu .stat span{order:3;font-size:.66rem;line-height:1.15;white-space:normal;text-wrap:balance}
-#app #menu.kenter :is(.menubtns>.mbtn,.stat){animation:kEnter .5s cubic-bezier(.2,.9,.3,1.2) both}
-#app #menu.kenter .menubtns>.mbtn:nth-child(2){animation-delay:.07s}#app #menu.kenter .menubtns>.mbtn:nth-child(3){animation-delay:.14s}#app #menu.kenter .menubtns>.mbtn:nth-child(4){animation-delay:.21s}
-#app #menu.kenter .stat:nth-child(1){animation-delay:.26s}#app #menu.kenter .stat:nth-child(2){animation-delay:.31s}#app #menu.kenter .stat:nth-child(3){animation-delay:.36s}#app #menu.kenter .stat:nth-child(4){animation-delay:.41s}
+#app #menu.kenter :is(.menubtns>.mbtn,.stat){animation:kEnter .3s cubic-bezier(.2,.9,.3,1.2) both}
+#app #menu.kenter .menubtns>.mbtn:nth-child(2){animation-delay:.035s}#app #menu.kenter .menubtns>.mbtn:nth-child(3){animation-delay:.07s}#app #menu.kenter .menubtns>.mbtn:nth-child(4){animation-delay:.105s}
+#app #menu.kenter .stat:nth-child(1){animation-delay:.12s}#app #menu.kenter .stat:nth-child(2){animation-delay:.145s}#app #menu.kenter .stat:nth-child(3){animation-delay:.17s}#app #menu.kenter .stat:nth-child(4){animation-delay:.195s}
 @keyframes kEnter{from{opacity:0;transform:translateX(-24px) scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#app #mPlay::after,#app #sGo::after,#app #menu.kenter *,#app .modal:not([hidden]),#app .modal:not([hidden])>.sheet,#app .screen>.box>.setsheet{animation:none!important}#app .kslide::before{transition:none}}
 
@@ -1879,15 +1880,15 @@ small.on{color:#7dff9b!important}small.on .frdot{background:#3fe06a;box-shadow:0
 #modes .setHead{min-height:0}
 @keyframes mdDrop{0%{transform:translateY(-108%);opacity:.2}62%{transform:translateY(2.5%);opacity:1}82%{transform:translateY(-.8%)}100%{transform:none}}
 @keyframes mdUp{to{transform:translateY(-108%);opacity:.2}}
-.setsheet.mddrop{animation:mdDrop .46s cubic-bezier(.2,.8,.25,1) both}
-.setsheet.mdup{animation:mdUp .23s cubic-bezier(.5,0,.9,.4) both}
+.setsheet.mddrop{animation:mdDrop .32s cubic-bezier(.2,.8,.25,1) both}
+.setsheet.mdup{animation:mdUp .14s cubic-bezier(.5,0,.9,.4) both}
 .mdgrid{--dx:1;--gap:clamp(8px,2.4vw,22px);flex:1;min-height:0;container-type:size;display:flex;justify-content:center;align-items:center;gap:var(--gap);margin:clamp(4px,1.6vh,14px) clamp(6px,1.6vw,16px)}
 #app[dir=ltr] .mdgrid{--dx:-1}
 @keyframes mdIn{from{opacity:0;transform:translateX(calc(var(--dx)*80px)) scale(.9)}to{opacity:1;transform:none}}
 /* a card: the artwork at its own proportions, as big as the panel allows (three side by side) */
 .mdcard{position:relative;flex:none;height:min(100cqh,(100cqw - 2*var(--gap))/3/var(--ar));width:min(100cqh*var(--ar),(100cqw - 2*var(--gap))/3);min-width:0;padding:0;margin:0;border:0;background:none;cursor:pointer;
  container-type:size;color:#fff;font:inherit;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55));
- opacity:0;animation:mdIn .42s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(.3s + var(--i)*.14s);transition:transform .15s,filter .15s}
+ opacity:0;animation:mdIn .3s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(.12s + var(--i)*.07s);transition:transform .15s,filter .15s}
 .mdgrid.nomove .mdcard{animation:none;opacity:1}
 .mdimg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none}
 .mdcard:hover{filter:drop-shadow(0 6px 10px rgba(0,0,0,.55)) brightness(1.08)}.mdcard:active{transform:translateY(3px) scale(.975)}

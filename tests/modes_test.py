@@ -24,7 +24,7 @@ async def run(b,w,h,lang):
   ck('%s: «Play» opens the modes panel over the menu art'%tag,await pg.evaluate(VIS)=='#modes')
   ck('%s: the panel drops down'%tag,await pg.evaluate("$('#modes .setsheet').classList.contains('mddrop')"))
   # mid-animation: the first tile is in, the last is not yet (one after another)
-  await pg.wait_for_timeout(420);op=await pg.evaluate("[...document.querySelectorAll('#mdGrid .mdcard')].map(e=>+getComputedStyle(e).opacity)")
+  await pg.wait_for_timeout(150);op=await pg.evaluate("[...document.querySelectorAll('#mdGrid .mdcard')].map(e=>+getComputedStyle(e).opacity)")
   ck('%s: tiles arrive one after another %s'%(tag,[round(x,2) for x in op]),op[0]>op[2])
   dx=await pg.evaluate("getComputedStyle($('#mdGrid')).getPropertyValue('--dx').trim()")
   ck('%s: tiles come from the %s side'%(tag,'right' if lang=='ar' else 'left'),dx==('1' if lang=='ar' else '-1'))

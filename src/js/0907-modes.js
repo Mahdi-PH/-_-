@@ -38,17 +38,20 @@ function mdDom(){if($('#modes'))return;const d=document.createElement('div');
 // the sheet of a screen: drop down when it opens, roll up before it closes
 function mdDrop(scr){const s=$(scr+' .setsheet');if(!s)return;s.classList.remove('mdup','mddrop');void s.offsetWidth;s.classList.add('mddrop');}
 function mdUp(scr){return new Promise(res=>{const s=$(scr+' .setsheet');if(!s||$(scr).hidden||matchMedia('(prefers-reduced-motion: reduce)').matches){res();return;}
- s.classList.remove('mddrop');void s.offsetWidth;s.classList.add('mdup');setTimeout(()=>{s.classList.remove('mdup');res();},230);});}
+ s.classList.remove('mddrop');void s.offsetWidth;s.classList.add('mdup');setTimeout(()=>{s.classList.remove('mdup');res();},140);});}
 function mdChip(){const c=$('#mdChip');if(!c)return;const s=$('#setup'),m=s.classList.contains('fr')?'fr':s.classList.contains('rk')?'rk':'ai';
  c.className='mdchip md-'+m;c.textContent=t('mode_'+m);}
-function mdOpen(){if(MD.busy)return;mdDom();SND.init();SND.resume();
- $('#mdGrid').classList.remove('nomove');$('#mdGrid').innerHTML=mdTiles();document.querySelectorAll('#modes [data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+function mdOpen(back){if(MD.busy)return;mdDom();SND.init();SND.resume();
+ $('#mdGrid').classList.toggle('nomove',back===true);$('#mdGrid').innerHTML=mdTiles();document.querySelectorAll('#modes [data-i]').forEach(e=>e.textContent=t(e.dataset.i));
  show('#menu',0);show('#setup',0);show('#modes',1);mdBadge();mdFit();mdDrop('#modes');
  if(typeof pgRefresh==='function')Promise.resolve(pgRefresh()).then(()=>{const e=document.querySelector('#mdGrid .md-rk');if(!e||$('#modes').hidden)return;const k=mdRk();
   e.querySelector('.mdrk').textContent=t('md_rk_s',k.r);const u=e.querySelector('.mdrkr');u.hidden=k.cal;u.firstChild.textContent=mdRkUncal();mdBadge();mdFit();}).catch(()=>{});}
-async function mdPick(m){if(MD.busy)return;MD.busy=true;try{SND.play('click');await mdUp('#modes');show('#modes',0);show('#setup',1);try{setMode(m);}catch(e){}syncUI();mdChip();mdDrop('#setup');}finally{MD.busy=false;}}
+async function mdPick(m){if(MD.busy)return;MD.busy=true;try{SND.play('click');await mdUp('#modes');show('#modes',0);show('#setup',1);try{setMode(m);}catch(e){}syncUI();mdChip();mdDrop('#setup');mdWarm();}finally{MD.busy=false;}}
+// the match map (its picture decoded and its edge prepared) is made ready once, in a quiet moment after the setup has dropped in
+function mdWarm(){if(MD.warm||typeof prepFeather!=='function')return;MD.warm=1;const go=()=>{const d=i=>i&&i.decode?i.decode().catch(()=>{}):Promise.resolve();
+ Promise.all([d(MAP_IMG),d(ISL_IMG)]).then(()=>{try{prepFeather();}catch(e){}});};setTimeout(()=>window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):go(),450);}
 async function mdToMenu(){if(MD.busy)return;MD.busy=true;try{await mdUp('#modes');show('#modes',0);show('#menu',1);renderMenu();}finally{MD.busy=false;}}
-async function mdFromSetup(){if(MD.busy)return;MD.busy=true;try{await mdUp('#setup');show('#setup',0);saveST();}finally{MD.busy=false;}mdOpen();}
+async function mdFromSetup(){if(MD.busy)return;MD.busy=true;try{await mdUp('#setup');show('#setup',0);saveST();}finally{MD.busy=false;}mdOpen(true);}
 mdDom();addEventListener('resize',()=>{if(!$('#modes').hidden)requestAnimationFrame(()=>{mdBadge();mdFit();});});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!$('#modes').hidden)mdFit();});
 $('#mPlay').onclick=mdOpen;$('#sBack').onclick=mdFromSetup;
