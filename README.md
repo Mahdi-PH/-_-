@@ -1,7 +1,36 @@
-# قلاع المعرفة — Knowledge Castles
+<div align="center">
 
-لعبة أسئلة واستيلاء على أراضٍ (خريطة سداسية) تعمل في المتصفح، ملف HTML واحد.
+<img src="assets/share.jpg" alt="قلاع المعرفة" width="640">
 
+# قلاع المعرفة · Knowledge Castles
+
+**جاوِب صح، واكسب الأرض، واجعل الجزيرة كلّها لك.**
+Answer right, take the land, make the whole island yours.
+
+[**▶ العب الآن · Play now**](https://mahdi-ph.github.io/-_-/)  &nbsp;|&nbsp;  [**⬇ أندرويد · Android (APK)**](https://github.com/Mahdi-PH/-_-/releases/latest/download/knowledge-castles.apk)
+
+</div>
+
+لعبة أسئلة واستيلاء على أراضٍ على خريطة سداسية. تعمل بالمتصفح وعلى أندرويد، بالعرض فقط.
+A quiz and territory-conquest game on a hex map. Runs in the browser and on Android, landscape only.
+
+| ضد الذكاء الاصطناعي · vs AI | مع الأصدقاء · Friends | مصنف · Ranked |
+|:--:|:--:|:--:|
+| العب فورًا | غرفة خاصة حتى 4 لاعبين | ست رتب وترتيب عالمي |
+| Instant match | Private room, up to 4 | Six ranks, world ladder |
+
+<p align="center">
+<img src="docs/shot-question.jpg" width="32%"> <img src="docs/shot-battle.jpg" width="32%"> <img src="docs/shot-conquest.jpg" width="32%">
+</p>
+
+**تثبيت أندرويد · Android install:** نزّل `knowledge-castles.apk` من الزر أعلاه وثبّته (اسمح بالتثبيت من مصدر غير معروف). إن كانت عندك نسخة قديمة فاحذفها أولًا.
+Download `knowledge-castles.apk` with the button above and install it (allow installs from unknown sources). If an older copy is installed, remove it first.
+
+أحدث إصدار وملاحظاته · Latest release: [Releases](https://github.com/Mahdi-PH/-_-/releases/tag/latest-apk)
+
+---
+
+## للمطوّرين
 ## التشغيل
 افتح `dist/index.html` في المتصفح مباشرة.
 
@@ -23,9 +52,9 @@ python3 tests/strat_test.py   # يحتاج Playwright
 
 ## تطبيق أندرويد (APK)
 يُبنى تلقائيًا بـ GitHub Actions (Capacitor): الاتجاه أفقي فقط، ملء الشاشة، الشاشة تبقى مضاءة.
-1. تبويب **Actions** ← **Build Android APK** ← **Run workflow**.
-2. بعد اكتمال البناء (نحو 5–8 دقائق) افتح التشغيلة ونزّل **knowledge-castles-apk** من قسم Artifacts.
-3. فك الضغط وثبّت `knowledge-castles.apk` على الهاتف (اسمح بالتثبيت من مصدر غير معروف).
+عند كل تعديل على `main` يُنشر الناتج في صفحة **Releases** برابط ثابت للتحميل:
+`https://github.com/Mahdi-PH/-_-/releases/latest/download/knowledge-castles.apk`
+للبناء يدويًا: تبويب **Actions** ← **Build Android APK** ← **Run workflow**.
 
 ## القبائل والأونلاين (Supabase)
 1. أنشئ مشروعًا مجانيًا على supabase.com.

@@ -49,6 +49,7 @@ keep=set(used)|set(prev)
 for f in os.listdir(R('dist','site','a')):
     if f not in keep:os.remove(R('dist','site','a',f))
 json.dump({'current':used,'previous':[x for x in prev if x not in used]},open(man,'w'),indent=0)
+import shutil;shutil.copyfile(R('assets','share.jpg'),R('dist','site','share.jpg'))   # the picture shown when the link is shared (og:image)
 open(R('dist','site','sw.js'),'w',encoding='utf-8').write(open(R('src','sw.js'),encoding='utf-8').read())
 # ---- the admin page: a separate page at /admin/ (never loaded by the game), same Supabase project ----
 cfg=open(R('src','js','079-config.js'),encoding='utf-8').read()
